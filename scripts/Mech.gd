@@ -399,6 +399,9 @@ func apply_pilot_skills() -> void:
 	if is_instance_valid(_energy_shield) and _energy_shield.get("_active") == true:
 		_energy_shield.max_shield_hp *= 1.0 + skill("shield_capacity")
 		_energy_shield.shield_hp      = _energy_shield.max_shield_hp
+	if is_instance_valid(_shield) and _shield.shield_hp > 0.0:  # T570: a physical shield (Everest) too
+		_shield.max_shield_hp *= 1.0 + skill("shield_capacity")
+		_shield.shield_hp      = _shield.max_shield_hp
 
 func has_lock_weapon() -> bool:
 	for w in _weapons:

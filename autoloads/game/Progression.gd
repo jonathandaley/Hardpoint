@@ -30,7 +30,7 @@ const SKILL_TREE: Dictionary = {
 	"repair_rate":      {"parents": ["health"],                     "any_parent": false, "label": "Repair Rate",       "per_level": 0.5,
 		"desc": "After 3 s without taking damage, your mech repairs itself at this rate."},
 	"shield_capacity":  {"parents": ["health"],                     "any_parent": false, "label": "Shield Capacity",   "per_level": 0.05,
-		"desc": "An energy shield (on mechs that have one) soaks up more damage."},
+		"desc": "Shields (energy or physical, on mechs that have one) soak up more damage."},
 	"move_speed":       {"parents": ["damage", "health"],           "any_parent": true,  "label": "Move Speed",        "per_level": 0.01,
 		"desc": "Your mech walks faster."},
 	"beacon_capture":   {"parents": ["move_speed"],                 "any_parent": false, "label": "Beacon Capture",    "per_level": 0.05,

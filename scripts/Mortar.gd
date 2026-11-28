@@ -187,7 +187,7 @@ func marker_lift(g: Vector3) -> float:
 func _process(_delta: float) -> void:
 	var src: Node = owner_mech.get("_input_source") if owner_mech != null else null
 	var mine: bool = src != null and src.has_method("is_human_input") and src.is_human_input() \
-			and not owner_mech.get("is_dead") and is_visible_in_tree()
+			and not owner_mech.get("is_dead") and is_visible_in_tree() and shows_marker()
 	if not mine:
 		if _marker != null:
 			_marker.visible = false
@@ -200,6 +200,14 @@ func _process(_delta: float) -> void:
 	var g := aim_point()
 	_marker.global_position = g
 	(_marker.get_child(0) as Node3D).position.y = marker_lift(g)
+
+## T567 (user: "only one arrow/circle regardless of the number of mortars equipped"): the mech's
+## first mortar draws the landing marker, the rest none.
+func shows_marker() -> bool:
+	for w in owner_mech.get("_weapons") if owner_mech != null else []:
+		if w is Mortar and is_instance_valid(w):
+			return w == self
+	return true
 
 func damage_range() -> Vector2:  # T538: splash alone .. direct + splash
 	return Vector2(splash_damage, maxf(damage, splash_damage))  # T562: a direct hit takes no splash

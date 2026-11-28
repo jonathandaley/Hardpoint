@@ -13,4 +13,4 @@ rm -rf deploy/out.local/web && mkdir -p deploy/out.local/web  # T422: the browse
 deploy/web_http.sh deploy/out.local/web  # T566: runs from the plain-http page
 cp -L "$GODOT" deploy/out.local/godot
 git rev-parse --short HEAD > deploy/out.local/version.txt
-echo "Built $(cat deploy/out.local/version.txt). Next: sudo deploy/install.sh"
+echo "Built $(cat deploy/out.local/version.txt). Next, as root: deploy/install.sh"

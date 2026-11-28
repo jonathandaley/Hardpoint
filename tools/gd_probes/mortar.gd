@@ -185,6 +185,17 @@ func _ready() -> void:
 	var lr: float = f.get("lob_range")
 	if lr < 30.0 + 2.0 * Mortar.LOB_STEP - 0.01:
 		bad.append("held wheel input left lob_range at %.1f (from 30)" % lr)
+	# T567 (user: "only one arrow/circle regardless of the number of mortars equipped"): of two mortars
+	# only the first draws the landing marker
+	var slot2 := SlotDef.new()
+	slot2.slot_size = 1
+	slot2.position = Vector3(-0.6, 1.8, 0)
+	slot2.weapon_scene = slot.weapon_scene
+	b.call("configure_weapons", [slot, slot2])
+	await get_tree().physics_frame
+	var shows: Array = b.call("get_weapons").filter(func(w): return w is Mortar).map(func(w): return w.shows_marker())
+	if shows != [true, false]:
+		bad.append("two mortars: shows_marker %s, want [true, false] (one marker)" % [shows])
 	var arrow := Mortar._arrow(5.0)
 	if not ((arrow.get_child(0) as MeshInstance3D).material_override as BaseMaterial3D).disable_fog:
 		bad.append("the landing arrow's material doesn't ignore fog")
