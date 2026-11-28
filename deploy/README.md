@@ -36,7 +36,7 @@ It starts on its own at every boot, and restarts itself five seconds after a cra
 From the project folder, after pulling new commits:
 
     deploy/build.sh            # as yourself: runs the attack suite, then packs the game
-    sudo deploy/install.sh     # installs the new pack and restarts the server
+    sudo deploy/install.sh     # as root (sudo, or su then deploy/install.sh): installs the new pack and restarts the server
 
 `build.sh` refuses to build if the attack suite finds a problem. Accounts, settings, the
 ban list and the key are kept.

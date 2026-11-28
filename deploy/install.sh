@@ -11,12 +11,14 @@ USERDIR="$DATA/godot/app_userdata/Hardpoint"
 id hardpoint >/dev/null 2>&1 || useradd --system --home-dir "$DATA" --shell /usr/sbin/nologin hardpoint
 install -d -o root -g root -m 755 /opt/hardpoint /etc/hardpoint
 install -d -o hardpoint -g hardpoint -m 700 "$DATA" "$DATA/godot" "$DATA/godot/app_userdata" "$USERDIR"
-# T556: match recordings go to their own folder that the admin (whoever ran sudo) can read, for
+# T556: match recordings go to their own folder that the admin (whoever ran sudo, else the project folder's owner) can read, for
 # tools/mine_sessions.py -- accounts and the identity key stay in $DATA (700). The admin can read
 # the journal too (the server's errors and F9 MARK lines); they have sudo, so nothing new.
 SESS=/var/lib/hardpoint-sessions
 install -d -o hardpoint -g hardpoint -m 750 "$SESS"
 ADMIN="${SUDO_USER:-}"
+# run from a root shell (su, no sudo): the admin is whoever owns the project folder
+[ -n "$ADMIN" ] && [ "$ADMIN" != root ] || ADMIN="$(stat -c %U "$HERE/..")"
 if [ -n "$ADMIN" ] && [ "$ADMIN" != root ]; then
 	command -v setfacl >/dev/null 2>&1 || apt-get install -y acl
 	setfacl -R -m "u:$ADMIN:rX" -m "d:u:$ADMIN:rX" "$SESS"
