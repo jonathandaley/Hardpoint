@@ -10,7 +10,7 @@ extends Node3D
 # Compatibility renderer, no glow: renders matched) -- the energies are kept for T523 effects. Cosmetic, local on every peer;
 # none on a dedicated server. Full -> the oldest piece is reused.
 
-const CAP := [1024, 256, 256]  # spheres, boxes, soft (see-through) spheres
+const CAP := [1024, 512, 256]  # spheres, boxes (T568: + tracer trails), soft (see-through) spheres
 enum { SPHERE, BOX, SOFT }
 const LAYERS := 3
 
@@ -85,11 +85,18 @@ func follow(n: Node3D, radius: float, col: Color) -> void:
 const STREAK_M := 4.0
 const STREAK_R := 0.13
 const STREAK_COLOR := Color(1.0, 0.85, 0.35)
-var _streak: Array = []
+# T568 (user: "Tracer rounds are just brighter shots instead of a trail"): each streak also lays a trail
+# -- a beam from where it last laid one, every TRAIL_SEG_M, fading over TRAIL_S (the box set: no extra draw).
+# ponytail: ~speed / TRAIL_SEG_M x TRAIL_S boxes per shot in flight (an MG ~200); a longer segment if the cap bites
+const TRAIL_S := 0.8
+const TRAIL_SEG_M := 5.0
+const TRAIL_W := 0.09
+const TRAIL_COLOR := Color(1.0, 0.75, 0.3)
+var _streak: Array = []  # [node, where its trail ends (INF until its first frame)]
 var _streaks_made := 0
 
 func streak(n: Node3D) -> void:
-	_streak.append(n)
+	_streak.append([n, Vector3.INF])
 	_streaks_made += 1
 
 ## Streaks made so far (probe tracer_rounds). Was the live count, which a streak expiring in the same
@@ -162,7 +169,14 @@ func _process_impl(delta: float) -> void:
 					_follow.pop_back()
 			f = 0
 			while f < _streak.size():
-				if is_instance_valid(_streak[f]) and (_streak[f] as Node3D).is_inside_tree():
+				var st: Array = _streak[f]
+				if is_instance_valid(st[0]) and (st[0] as Node3D).is_inside_tree():
+					var at: Vector3 = (st[0] as Node3D).global_position
+					if st[1] == Vector3.INF:
+						st[1] = at
+					elif at.distance_squared_to(st[1]) >= TRAIL_SEG_M * TRAIL_SEG_M:
+						beam(st[1], at, TRAIL_W, TRAIL_W, TRAIL_COLOR, 0.0, TRAIL_S)  # T568
+						st[1] = at
 					f += 1
 				else:
 					_streak[f] = _streak[_streak.size() - 1]
@@ -201,10 +215,10 @@ func _process_impl(delta: float) -> void:
 				buf[o + 8] = 0.0; buf[o + 9] = 0.0; buf[o + 10] = r; buf[o + 11] = p.z
 				buf[o + 12] = c.r; buf[o + 13] = c.g; buf[o + 14] = c.b; buf[o + 15] = 1.0
 				n += 1
-			for sn in _streak:
+			for st in _streak:
 				if n >= CAP[k]:
 					break
-				var xf: Transform3D = (sn as Node3D).global_transform
+				var xf: Transform3D = (st[0] as Node3D).global_transform
 				var back: Vector3 = xf.basis.z.normalized()  # flight is -Z
 				var bs := Basis.looking_at(-back, Vector3.UP if absf(back.y) < 0.99 else Vector3.RIGHT) \
 					.scaled_local(Vector3(STREAK_R, STREAK_R, STREAK_M * 0.5))

@@ -4,6 +4,8 @@ extends Node
 # Tracer Rounds and has them on fires tracer shots -- rifle, sniper, MG, missile salvo, mortar shell -- and
 # the FX pool draws a streak for each; off, or without the skill, or from a shotgun: none. The skill is one
 # level (an unlock) and its "i" says so (probe skill_info).
+# T568 (user: "Tracer rounds are just brighter shots instead of a trail"): a tracer shot leaves fading
+# trail segments (FX pool beams) behind it that outlive the shot, then go.
 
 const SlotDef := preload("res://scripts/WeaponSlotDef.gd")
 const InputSource := preload("res://scripts/InputSource.gd")
@@ -74,6 +76,32 @@ func _ready() -> void:
 			bad.append("%s (skills %s, on %s): tracer %s (want %s)" % [c[0], c[1].keys(), c[2], traced, c[3]])
 		if fx != null and c[3] and int(fx.call("streaks")) <= s0:
 			bad.append("%s: tracer shots but no streak in the FX pool" % c[0])
+	if fx != null:
+		for i in int(2.0 * Engine.physics_ticks_per_second):  # the earlier shots' trails fade out
+			await get_tree().physics_frame
+		var b0: int = fx.call("beams").size()
+		var shot: Array = await _fire(m, "RifleLight", own, true)
+		var most := 0
+		var faded := false
+		for i in 20:  # 1/3 s of flight (physics ticks: headless process frames outrun real time)
+			await get_tree().physics_frame
+			var bs: Array = fx.call("beams")
+			most = maxi(most, bs.size() - b0)
+			faded = faded or bs.any(func(b): return float(b["alpha"]) < 0.9)
+		if most < 2 or not faded:
+			bad.append("a tracer rifle shot left %d trail segments (want 2+), faded %s" % [most, faded])
+		for i in int((fx.TRAIL_S + 0.3) * Engine.physics_ticks_per_second):
+			await get_tree().physics_frame
+		for p in shot:
+			if is_instance_valid(p):
+				p.queue_free()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if fx.call("beams").size() > b0 + 1:  # the freed shot's last segments are fading
+			for i in int((fx.TRAIL_S + 0.1) * Engine.physics_ticks_per_second):
+				await get_tree().physics_frame
+		if fx.call("beams").size() > b0:
+			bad.append("trail segments outlast the shot by more than %.1f s (%d left)" % [fx.TRAIL_S, fx.call("beams").size() - b0])
 	if not bad.is_empty():
 		_fail("; ".join(bad))
 		return
