@@ -38,6 +38,17 @@ var _music_player: AudioStreamPlayer = null
 
 const SFX_MAX_M := 80.0
 
+# T566: on a plain-http page (no secure context) the browser has no AudioWorklet, so the web's
+# sample playback plays nothing ("Failed to create PositionWorklet" per sound). There every player
+# mixes as a stream instead (Godot's ScriptProcessor fallback). https pages keep samples.
+func _enter_tree() -> void:
+	if OS.has_feature("web") and not bool(JavaScriptBridge.eval("window.isSecureContext === true")):
+		get_tree().node_added.connect(_stream_playback)
+
+func _stream_playback(n: Node) -> void:
+	if n is AudioStreamPlayer or n is AudioStreamPlayer2D or n is AudioStreamPlayer3D:
+		n.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+
 # 3D positional SFX - attenuates with distance from pos
 func play_sfx(key: String, pos: Vector3 = Vector3.ZERO, broadcast: bool = false) -> void:
 	if broadcast and multiplayer.has_multiplayer_peer() and multiplayer.is_server():
