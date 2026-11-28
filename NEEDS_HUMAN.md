@@ -18,7 +18,7 @@ Delete an entry once you've answered it (or answer inline and the agent will act
   -> (2026-11-18) Faster than half its walk speed -- with on/off movement that is simply "walking, not standing still" (a speed pickup, DASH or CHARGE count too). Standing still is quiet; firing is the big one (+3). Say if you want a different rule.
 - 2026-11-28 | T571-T573 dad's plan | Your dad's picks are queued: dehydrated + his DNS Made Easy fork (T571, https), Postfix through his mail server (T572, account email), Cloudflare Turnstile (T573, sign-up bot check). STILL NEEDED FROM HIM:
   1. **DNS record** in limedaley.com: CNAME **hardpoint** -> **lemon.limedaley.com**.
-  2. **For T571:** the URL of his Let's Encrypt fork for DNS Made Easy, and a DNS Made Easy **API key + secret** (it only writes the TXT record `_acme-challenge.hardpoint.limedaley.com`).
+  2. **For T571:** a DNS Made Easy **API key + secret** (his hook, github.com/jondaley/letsencrypt-DNSMadeEasy-hook, only writes the TXT record `_acme-challenge.hardpoint.limedaley.com`). Got the hook URL 2026-11-28.
   3. **For T572:** the relay's **host name and port**, a **username + password** for it, and the **From address** he allows (e.g. noreply@limedaley.com).
   4. **For T573:** a Turnstile **site key + secret key** (Cloudflare dashboard -> Turnstile -> add a widget for hostname `hardpoint.limedaley.com`). No Cloudflare DNS or proxy needed.
   5. **Check:** pomegranate always gets 10.243.0.88 (a DHCP reservation on lemon).
