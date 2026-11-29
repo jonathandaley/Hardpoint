@@ -27,6 +27,15 @@ func _ready() -> void:
 	if not r.get("ok") or String(r.get("session", "")).length() != 64 or r["profile"].get("pilot_name") != "Ace":
 		_fail("signup failed: %s" % r)
 	var ace_session: String = r.get("session", "")
+	# T576 (user: "Login should be blocked."): a closed server (Game.ACCOUNTS_OPEN off, the official
+	# server's default) refuses sign-up AND login from any client -- the title buttons only hid them (T552)
+	srv.accounts_open = false
+	for q in [{"op": "signup", "email": "eve@example.com", "password": pw, "callsign": "Eve"},
+			{"op": "login", "email": "ace@example.com", "password": pw}]:
+		var rr := _req(srv, q)
+		if rr.get("ok") or not String(rr.get("error", "")).contains("coming soon"):
+			_fail("a closed account server answered %s with %s" % [q["op"], rr])
+	srv.accounts_open = true
 	for bad in [{"email": "ace@example.com", "password": pw, "callsign": "X", "why": "duplicate email"},
 			{"email": "b@example.com", "password": "short", "callsign": "B", "why": "short password"},
 			{"email": "not-an-email", "password": pw, "callsign": "C", "why": "bad email"},

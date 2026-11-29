@@ -31,6 +31,9 @@ const SIGNUPS_PER_HOUR := 10     # per address (calibration knob: a household be
 const MAX_ACCOUNTS := 100000     # the store is one file rewritten on every change
 const CONN_TIMEOUT_MS := 10000
 
+# T576: closed = sign-up and login refused for every client (old builds' buttons too); start_dedicated
+# sets it from Game.ACCOUNTS_OPEN (tests open it). A sessionless store has nothing else to serve.
+var accounts_open := true
 var _hits: Dictionary = {}       # address -> {"req": [window start s, n], "signup": [window start s, n]}
 var _email_re := RegEx.create_from_string("^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(\\.[a-z0-9-]{1,63}){1,8}$")
 var _tcp := TCPServer.new()
@@ -183,6 +186,8 @@ func handle(line: String, addr: String = "") -> Dictionary:
 	if not req is Dictionary:
 		return _err("bad request")
 	var op := _s(req, "op")
+	if (op == "signup" or op == "login") and not accounts_open:
+		return _err("accounts coming soon - play as a guest for now")
 	if op in SKILL_OPS:  # T213: {op, session, key}; main thread only
 		var who := email_for(_s(req, "session"))
 		if who == "":

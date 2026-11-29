@@ -124,8 +124,15 @@ func _maybe_start_dedicated() -> void:
 			opts["bot_fill"] = false
 		elif a.begins_with("--mode="):  # T285: beacons | deathmatch
 			opts["mode"] = a.get_slice("=", 1)
+		elif a == "--accounts-open":  # T576: tests; the official server follows ACCOUNTS_OPEN
+			opts["accounts_open"] = true
 	if port > 0 and not has_node("MPHarness"):
 		start_dedicated.call_deferred(port, opts)
+
+## T552 / T576 (user: "Login should be blocked. ... those will go together."): one switch for accounts --
+## off, the title's LOG IN / SIGN UP say coming soon AND a dedicated server refuses sign-up and login
+## (any client version). On again once a mail server exists (T572).
+const ACCOUNTS_OPEN := false
 
 ## Also the harness's entry for "dedicated" scenarios (the same code path as --server).
 func start_dedicated(port: int, opts: Dictionary = {}) -> void:
@@ -146,6 +153,7 @@ func start_dedicated(port: int, opts: Dictionary = {}) -> void:
 	}
 	account_server = load("res://scripts/AccountServer.gd").new()  # T207: accounts on port + 1
 	account_server.name = "AccountServer"
+	account_server.accounts_open = bool(opts.get("accounts_open", ACCOUNTS_OPEN))  # T576
 	add_child(account_server)
 	account_server.start(port + 1)
 	print("[Server] dedicated on port %d: team size %d, bots %s, map %s, min players %d" % [port,

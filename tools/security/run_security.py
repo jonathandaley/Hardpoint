@@ -83,7 +83,8 @@ def main():
     slog = os.path.join(out, "server.log")
     try:
         server = spawn("server", [args.godot, "--headless", "--path", ROOT, "--",
-                                  "--server=%d" % args.port, "--team-size=2", "--min-players=2"])
+                                  "--server=%d" % args.port, "--team-size=2", "--min-players=2",
+                                  "--accounts-open"])  # T576: the account attacks need it open
         if not wait_port(args.port + 1, 30):
             say("server_start", "the dedicated server did not open its account port")
             return 1
@@ -134,7 +135,7 @@ def main():
         if "client" not in skip:
             hp = args.port + 10
             spawn("server2", [args.godot, "--headless", "--path", ROOT, "--", "--server=%d" % hp,
-                              "--team-size=2", "--min-players=1", "--lobby-idle=30"])
+                              "--team-size=2", "--min-players=1", "--lobby-idle=30", "--accounts-open"])
             if wait_port(hp + 1, 30):
                 for mode in ("idler", "victim"):
                     spawn(mode + "2", [args.godot, "--headless", "--path", ROOT, "res://tools/security/attacker.tscn", "--",

@@ -8,7 +8,8 @@
   "duration_ticks": 900,
   "server_opts": {
     "team_size": 2,
-    "min_players": 2
+    "min_players": 2,
+    "accounts_open": true
   },
   "actions": [
     {
