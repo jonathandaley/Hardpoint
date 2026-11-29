@@ -4,7 +4,7 @@
     report_v3.py build/balance/<run> [--recordings DIR]   -> <run>/report.html + <run>/lives.csv
 
 Win rates are per match side in duels (unfinished matches left out), per life in the mixed matches; every
-rate carries its 95% Wilson interval and n. Damage per minute = dealt / time alive. SKILL SENSITIVITY = Elite
+rate carries its 95% Wilson interval and n (counted per team per match, not per life). Damage per minute = dealt / time alive. SKILL SENSITIVITY = Elite
 damage per minute / human-like damage per minute (same seeds). Flags: STRONG / WEAK = the interval clears
 50% by 5 points; SKILL = sensitivity >= 1.3; FLAT = <= 1.1 (aim barely matters).
 """
@@ -61,6 +61,12 @@ def load(run):
     return matches
 
 
+def side_win(ls):
+    """Wilson over finished (match, team) sides, not lives: a 5-mech team's lives share one result."""
+    sides = {(l["match"], l["team"]): l["won"] for l in ls if l["finished"]}
+    return wilson(sum(sides.values()), len(sides))
+
+
 def group_stats(lives, key):
     """key -> per aim: {n, dpm (mean, ci), acc, kpl, surv, win (p, lo, hi, n)}, sensitivity."""
     g = defaultdict(lambda: defaultdict(list))
@@ -78,7 +84,7 @@ def group_stats(lives, key):
                         "alive": sum(l["alive_s"] for l in ls) / len(ls),
                         "beacon": sum(l.get("beacon_s", 0) for l in ls) / max(1.0, sum(l["alive_s"] for l in ls)) * 60,
                         "caps": sum(l.get("caps", 0) for l in ls) / len(ls), "abil": sum(l.get("abil", 0) for l in ls) / len(ls),
-                        "win": wilson(sum(1 for l in ls if l["won"] and l["finished"]), sum(1 for l in ls if l["finished"])),
+                        "win": side_win(ls),
                         "band": [sum(l.get("band", [0] * 4)[i] for l in ls) for i in range(4)]}
         e, h = row.get("elite"), row.get("human")
         row["sens"] = e["dpm"][0] / h["dpm"][0] if e and h and h["dpm"][0] > 0 else float("nan")

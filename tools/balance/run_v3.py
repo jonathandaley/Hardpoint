@@ -96,16 +96,16 @@ def run_job(job, raw, work):
     try:
         p = subprocess.run([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "res://tools/balance/balance_match.tscn",
                             "--fixed-bots=Pegasus", "--"] + args, capture_output=True, text=True, timeout=1800, env=env)
-        text = p.stdout
+        text, err = p.stdout, "exit %d\n%s" % (p.returncode, p.stderr[-4000:])
     except subprocess.TimeoutExpired:
-        text = ""
+        text, err = "", "timeout"
     rows = [dict(job, match_kind=job["kind"], kind="job")]  # the first line: the job
     for ln in text.splitlines():
         m = re.match(r"\[(bal(?:-\w+)?)\] (\{.*\})$", ln)
         if m:
             rows.append(dict(json.loads(m.group(2)), kind=m.group(1)))
     if not any(r["kind"] == "bal-match" for r in rows):
-        open(os.path.join(raw, job["id"] + ".err"), "w").write(text[-4000:])
+        open(os.path.join(raw, job["id"] + ".err"), "w").write(text[-4000:] + "\n--- stderr ---\n" + err)
         return "fail"
     tmp = path + ".tmp"
     with open(tmp, "w") as f:
