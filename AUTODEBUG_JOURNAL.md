@@ -77,3 +77,4 @@
 2026-11-28|release|DONE|(this commit)|0.8.1: config/version 0.8.1, NET_VERSION 8 released (T566-T570, T576; NET_SIG unchanged); suite 250/250 at dd4db3d; Linux + Windows exported, server pack built
 2026-11-28|T577|DONE|(this commit)|bots dodge straight shots they can physically clear (Elite always, lower tiers by chance), skip homing, jink under beams; probe ai_dodge red -> green; suite 251/251
 2026-11-28|inbox|queued T583-T587 (Kanch gun base fight + tilt restore, self-destruct death anim, mortar marker off-center, strike ring on ground, Kanch hip joint fight)
+2026-11-28|T588|queued|user: online server archived (keep LAN, tag online-archive then delete, cancel T571-T575); NEEDS_HUMAN: server shutdown commands
