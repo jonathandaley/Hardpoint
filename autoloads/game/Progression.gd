@@ -139,6 +139,7 @@ func _load_profile() -> void:
 	profile["level"]       = cfg.get_value("profile", "level",       1)
 	profile["coins"]       = cfg.get_value("profile", "coins",       0)
 	profile["skills"] = cfg.get_value("profile", "skills", {})
+	profile["tutorial_done"] = cfg.get_value("profile", "tutorial_done", [])  # T581: chapter ids
 	_check_level_up()  # T536: the level curve changed -- a save's level follows its XP
 
 func save_profile() -> void:
@@ -152,6 +153,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "level",       profile.get("level",       1))
 	cfg.set_value("profile", "coins",       profile.get("coins",       0))
 	cfg.set_value("profile", "skills",      profile.get("skills", {}))
+	cfg.set_value("profile", "tutorial_done", profile.get("tutorial_done", []))
 	cfg.save(_SAVE_PATH)
 	has_profile = true
 

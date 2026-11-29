@@ -2,7 +2,7 @@ extends Node
 # T175 probe: the title screen shows the logo lockup (design kit mark + Black Ops One
 # wordmark). Guards the imports: a missing/stale .import leaves a blank texture (cf. B54).
 # T192: icon + HARDPOINT only (no tagline). T588 (user 2026-11-28: "Change 'Play as guest' to 'Play': it is now
-# the only game mode."): PLAY is the only button, saved profile or not; no account buttons or note.
+# the only game mode."): PLAY is the only way in, saved profile or not; no account buttons or note. T581: + TUTORIAL.
 
 func _fail(msg: String) -> void:
 	push_error("[probe] title_logo: " + msg)
@@ -33,8 +33,8 @@ func _ready() -> void:
 		if play == null or play.text != "PLAY":
 			_fail("profile=%s: the play button reads '%s', want PLAY" % [known, play.text if play != null else "(none)"])
 		var buttons := s.find_children("*", "Button", true, false)
-		if buttons.size() != 1:
-			_fail("profile=%s: %d buttons on the title, want PLAY only" % [known, buttons.size()])
+		if buttons.size() != 2 or s.get_node_or_null("TutorialButton") == null:  # T581: + TUTORIAL
+			_fail("profile=%s: %d buttons on the title, want PLAY + TUTORIAL" % [known, buttons.size()])
 		for n in ["LoginButton", "SignupButton", "AccountsNote"]:
 			if s.get_node_or_null(n) != null:
 				_fail("%s is still on the title (accounts archived, T588)" % n)

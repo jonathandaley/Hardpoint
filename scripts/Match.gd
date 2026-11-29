@@ -58,6 +58,8 @@ func force_end(winning_team: int) -> void:
 	_end_match(winning_team)
 
 func _end_match(winning_team: int) -> void:
+	if Game.tutorial_hold_end:
+		return  # T581: a tutorial chapter ends when its steps do
 	running = false
 	match_ended.emit(winning_team)
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():

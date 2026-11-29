@@ -397,6 +397,13 @@ func _menu_connect(squad: Array = []) -> bool:
 		return false
 	if get_tree().current_scene.name == "TitleScreen":
 		_click("PlayButton")  # T192 / T588: PLAY -> callsign; a saved profile -> straight to the hangar
+		var idx := func() -> bool:  # T581: a first run is offered the tutorial first: SKIP it
+			var cs := get_tree().current_scene
+			return cs != null and cs.name in ["TutorialIndex", "SignIn", "Hangar"]
+		if not await _wait_until(idx, "scene TutorialIndex, SignIn or Hangar"):
+			return false
+		if get_tree().current_scene.name == "TutorialIndex":
+			_click("Center/Box/Back")
 		var next := func() -> bool:
 			var cs := get_tree().current_scene
 			return cs != null and (cs.name == "SignIn" or cs.name == "Hangar")

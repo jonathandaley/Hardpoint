@@ -10,4 +10,8 @@ func _ready() -> void:
 	Game.set_mouse_captured(false)
 
 func _on_play_pressed() -> void:
-	get_tree().change_scene_to_file("res://scenes/ui/Hangar.tscn" if Game.has_profile else "res://scenes/ui/SignIn.tscn")
+	# T581: a first run is offered the tutorial (its index has SKIP -> the callsign)
+	get_tree().change_scene_to_file("res://scenes/ui/Hangar.tscn" if Game.has_profile else "res://scenes/ui/TutorialIndex.tscn")
+
+func _on_tutorial_pressed() -> void:
+	get_tree().change_scene_to_file("res://scenes/ui/TutorialIndex.tscn")

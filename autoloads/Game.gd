@@ -1125,6 +1125,7 @@ func _check_mouse_lock() -> void:  # web only, every frame (Game's own _process 
 ## up (HUD: results, mech picker, spawn picker) nothing captures the mouse -- a possess landing then
 ## (a respawned mech, a late spawn) took it from under the picker, and the results screen never freed it.
 var ui_needs_pointer := false
+var tutorial_hold_end := false  # T581: a tutorial chapter's match never ends on its own (Match._end_match)
 
 func set_mouse_captured(on: bool) -> void:
 	if on and ui_needs_pointer:

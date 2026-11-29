@@ -1,0 +1,379 @@
+extends CanvasLayer
+## T581 (user 2026-11-28: "No f9 as part of tutorial. All weapons should be the same on each mech for
+## tutorial, until the tutorial for the number keys. Probably have a tutorial index, where you can play
+## through every one if you want, but can stop after each subsection and go play." / "The regular tutorial
+## should walk you through everything, from entering your callsign, then playing a match, then modifying
+## your hangar and beyond."): the tutorial director. CHAPTERS are data -- steps {text, check}; this node
+## sits under the root (it outlives scene changes), shows the step and polls its check (_c_<check>;
+## "" = a CONTINUE button). The real SignIn / Arena / Hangar / bots, no new map, offline (works in the browser).
+## Leaving the chapter's screens (pause > quit, another menu) ends it.
+
+const PEG := "res://resources/mechs/Pegasus.tres"
+const RIFLE := "res://scenes/weapons/RifleLight.tscn"
+const SHOTGUN := "res://scenes/weapons/ShotgunLight.tscn"
+const ARENA := "res://scenes/arena/Arena.tscn"
+const HANGAR := "res://scenes/ui/Hangar.tscn"
+const SIGNIN := "res://scenes/ui/SignIn.tscn"
+const MP_ENTRY := "res://scenes/ui/MPEntry.tscn"
+const INDEX := "res://scenes/ui/TutorialIndex.tscn"
+
+## arena: [ally bots, enemy bots] (an Arena chapter); mixed: the mech's two guns differ (else both the same);
+## pick: the player picks mech + drop point (else the first of each); scenes: the screens it may visit.
+const CHAPTERS := [
+	{"id": "welcome", "title": "WELCOME + CALLSIGN", "scenes": [SIGNIN, HANGAR], "steps": [
+		{"text": "Welcome to HARDPOINT. Type your callsign (the name other pilots see) and press ENTER.", "check": "in_hangar"}]},
+	{"id": "move", "title": "MOVE + LOOK", "arena": [0, 0], "pick": true, "steps": [
+		{"text": "Pick a mech, then the spot to drop in.", "check": "spawned"},
+		{"text": "Walk with {move_forward} {move_left} {move_back} {move_right}.", "check": "walked"},
+		{"text": "Look around with the mouse. Your legs walk; your torso and guns turn where you look.", "check": "looked"}]},
+	{"id": "shoot", "title": "SHOOT", "arena": [0, 0], "steps": [
+		{"text": "Hold {fire_primary} to fire. Both guns on this mech are the same, so one trigger fires them all.", "check": "fired"},
+		{"text": "Guns run dry and reload by themselves. Press {reload} to reload early.", "check": ""}]},
+	{"id": "groups", "title": "WEAPON GROUPS", "arena": [0, 0], "mixed": true, "steps": [
+		{"text": "This mech carries two different guns: a rifle and a shotgun. {fire_primary} fires both.", "check": "fired"},
+		{"text": "Press {weapon_slot_1} or {weapon_slot_2} to put that gun in your {fire_secondary} group. Its icon lights up, bottom right.", "check": "grouped"},
+		{"text": "Now hold {fire_secondary}: it fires only the group.", "check": "fired_group"}]},
+	{"id": "ability", "title": "ABILITY", "arena": [0, 0], "steps": [
+		{"text": "Press {ability_1} for your mech's ability. This one jumps and repairs.", "check": "ability"},
+		{"text": "Every mech has its own ability. Read what it does with the (i) in the hangar.", "check": ""}]},
+	{"id": "beacons", "title": "BEACONS", "arena": [0, 0], "steps": [
+		{"text": "The diamonds on your minimap are beacons. Stand on one until it turns your color.", "check": "captured"},
+		{"text": "Every beacon your team holds drains the enemy's score. Hold more than they do and you win.", "check": ""}]},
+	{"id": "fight", "title": "FIRST FIGHT", "arena": [0, 1], "pick": true, "steps": [
+		{"text": "Pick a mech and a drop point.", "check": "spawned"},
+		{"text": "One Easy bot is out there. Find it and destroy it.", "check": "kill"},
+		{"text": "Lose a mech and you pick the next one from your squad of five, then where it drops in. Lose all five and the match is lost.", "check": ""}]},
+	{"id": "hangar", "title": "HANGAR", "scenes": [HANGAR], "steps": [
+		{"text": "This is your hangar: a squad of five mechs. Click a squad slot, then pick a different mech for it.", "check": "mech_swapped"},
+		{"text": "Now change one of its weapons.", "check": "weapon_swapped"},
+		{"text": "Click an (i) to read what a mech or weapon does. The bars compare its stats.", "check": "info"}]},
+	{"id": "skills", "title": "PILOT SKILLS", "scenes": [HANGAR], "steps": [
+		{"text": "Open the PILOT tab. Every level you reach gives you one skill point.", "check": ""},
+		{"text": "Spend a point: click a skill, then buy it.", "check": "skill"}]},
+	{"id": "lan", "title": "PLAY WITH FRIENDS", "scenes": [HANGAR, MP_ENTRY], "steps": [
+		{"text": "FIND MATCH > SINGLE PLAYER plays against bots. HOST GAME and JOIN GAME play with friends on your network. Open one.", "check": "mp_entry"}]},
+]
+
+static func done_ids() -> Array:
+	return Game.profile.get("tutorial_done", [])
+
+## Start chapter i (ends any running one).
+static func start(i: int) -> void:
+	var tree := Game.get_tree()
+	for old in tree.get_nodes_in_group("tutorial"):
+		old.set("_handoff", true)
+		old.queue_free()
+	var t: CanvasLayer = load("res://scripts/Tutorial.gd").new()
+	t.set("chapter", i)
+	tree.root.add_child(t)
+
+var chapter := 0
+var step := 0
+var _handoff := false  # a next chapter takes over: keep the loadout we changed
+var _done := false
+var _arrived := false  # reached one of the chapter's screens (before that, the launch is still loading it)
+var _seen := {}  # per step: what its check has watched so far
+var _text: Label
+var _buttons: HBoxContainer
+
+func _ch() -> Dictionary:
+	return CHAPTERS[chapter]
+
+func _ready() -> void:
+	add_to_group("tutorial")
+	layer = 50
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var panel := PanelContainer.new()  # bottom center, between the weapon HUD and the edge: clear of the HUD bars and the pickers
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.05, 0.06, 0.1, 0.92)
+	bg.border_color = Color(0.2, 0.5, 1.0)
+	bg.set_border_width_all(1)
+	bg.set_content_margin_all(6)
+	panel.add_theme_stylebox_override("panel", bg)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	panel.offset_left = -190
+	panel.offset_right = 190
+	panel.offset_bottom = -4
+	add_child(panel)
+	var box := VBoxContainer.new()
+	panel.add_child(box)
+	var head := Label.new()
+	head.text = "TUTORIAL %d/%d  %s" % [chapter + 1, CHAPTERS.size(), _ch()["title"]]
+	head.add_theme_font_size_override("font_size", 10)
+	head.modulate = Color(0.6, 0.75, 1.0)
+	box.add_child(head)
+	_text = Label.new()
+	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_text.add_theme_font_size_override("font_size", 12)
+	_text.custom_minimum_size = Vector2(370, 0)
+	box.add_child(_text)
+	_buttons = HBoxContainer.new()
+	_buttons.alignment = BoxContainer.ALIGNMENT_END
+	box.add_child(_buttons)
+	if not Game.has_meta("tutorial_loadout"):  # the player's own picks, back when the tutorial ends
+		Game.set_meta("tutorial_loadout", {"team_size": Game.loadout.get("team_size", 1), "mode": Game.loadout.get("mode", "beacons"),
+			"sp_bots": Game.loadout.get("sp_bots"), "map_def": Game.loadout.get("map_def")})
+	_show_step()
+	_launch.call_deferred()
+
+func _launch() -> void:
+	var ch := _ch()
+	if ch.has("arena"):
+		Game.tutorial_hold_end = int(ch["arena"][1]) == 0  # no foe: nothing should end it; the fight ends like a match
+		Game.loadout["team_size"] = 1
+		Game.loadout["mode"] = "beacons"
+		Game.loadout["sp_bots"] = ch["arena"]
+		Game.loadout["map_def"] = load("res://resources/maps/MathTemple.tres")
+		Game.setup_sp_match()
+		var guns: Array = [RIFLE, SHOTGUN] if ch.get("mixed", false) else [RIFLE, RIFLE]
+		for e in Game.mp_active_match["roster"]:
+			if int(e["peer_id"]) != 0:
+				e["squad"] = range(5).map(func(_i): return {"mech": PEG, "weapons": guns.duplicate()})
+			else:
+				e["difficulty"] = 0  # Easy
+		get_tree().change_scene_to_file(ARENA)
+	else:
+		Game.tutorial_hold_end = false
+		var first: String = ch["scenes"][0]
+		if _scene_path() != first:
+			get_tree().change_scene_to_file(first)
+
+func _exit_tree() -> void:
+	if _handoff:
+		return
+	Game.tutorial_hold_end = false
+	Game.ui_needs_pointer = false
+	if Game.has_meta("tutorial_loadout"):
+		var keep: Dictionary = Game.get_meta("tutorial_loadout")
+		for k in keep:
+			if keep[k] == null:
+				Game.loadout.erase(k)
+			else:
+				Game.loadout[k] = keep[k]
+		Game.remove_meta("tutorial_loadout")
+
+func _scene_path() -> String:
+	var s := get_tree().current_scene
+	return s.scene_file_path if s != null else ""
+
+func _arena() -> Node:
+	var s := get_tree().current_scene
+	return s if s != null and s.scene_file_path == ARENA else null
+
+func _me() -> Node3D:
+	var a := _arena()
+	if a == null:
+		return null
+	var m = a.get("player_mech")
+	return m if m != null and is_instance_valid(m) and float(m.get("health")) > 0.0 else null
+
+# ---- steps ----
+
+func _show_step() -> void:
+	for b in _buttons.get_children():
+		b.queue_free()
+	_buttons.visible = false
+	if _done:
+		_text.text = "CHAPTER DONE."
+		if chapter + 1 < CHAPTERS.size():
+			_button("NEXT: " + CHAPTERS[chapter + 1]["title"], func() -> void: start(chapter + 1))
+		_button("GO PLAY", _go_play)
+		_button("INDEX", func() -> void: _leave(INDEX))
+		return
+	_text.text = bind_text(_ch()["steps"][step]["text"])
+	if _ch()["steps"][step]["check"] == "":
+		_button("CONTINUE", _advance)
+
+func _button(label: String, cb: Callable) -> void:
+	var b := Button.new()
+	b.text = label
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(cb)
+	_buttons.add_child(b)
+	_buttons.visible = true
+
+func _advance() -> void:
+	_seen = {}
+	step += 1
+	if step >= (_ch()["steps"] as Array).size():
+		_done = true
+		var ids: Array = done_ids().duplicate()
+		if not ids.has(_ch()["id"]):
+			ids.append(_ch()["id"])
+		Game.profile["tutorial_done"] = ids
+		Game.save_profile()
+	_show_step()
+
+func _go_play() -> void:
+	_leave(HANGAR)
+
+func _leave(path: String) -> void:
+	queue_free()
+	get_tree().change_scene_to_file(path)
+
+func _process(_delta: float) -> void:
+	var here := _scene_path()
+	var ok: Array = [ARENA] if _ch().has("arena") else _ch()["scenes"]
+	if ok.has(here):
+		_arrived = true
+	elif _arrived and here != "":
+		queue_free()  # the player left the chapter's screens
+		return
+	if _done:
+		if _arena() != null:  # buttons need the pointer; the arena would take it back
+			Game.ui_needs_pointer = true
+			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+				Game.set_mouse_captured(false)
+		return
+	var a := _arena()
+	if a != null and not _ch().get("pick", false) and a.get("_start_pick_open"):
+		a.get("hud").squad_slot_selected.emit(0)
+		a.get("hud").spawn_selected.emit(0)
+	var check: String = _ch()["steps"][step]["check"]
+	if check != "" and call("_c_" + check):
+		_advance()
+
+## "{action}" -> the key bound to it now ("W", "LEFT-CLICK").
+static func bind_text(t: String) -> String:
+	var rx := RegEx.create_from_string("\\{([a-z_0-9]+)\\}")
+	for m in rx.search_all(t):
+		t = t.replace(m.get_string(), key_name(m.get_string(1)))
+	return t
+
+static func key_name(action: String) -> String:
+	for ev in (InputMap.action_get_events(action) if InputMap.has_action(action) else []):
+		if ev is InputEventMouseButton:
+			return {MOUSE_BUTTON_LEFT: "LEFT-CLICK", MOUSE_BUTTON_RIGHT: "RIGHT-CLICK"}.get((ev as InputEventMouseButton).button_index, "MOUSE")
+		if ev is InputEventKey:
+			var k := ev as InputEventKey
+			return OS.get_keycode_string(k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode).to_upper()  # ponytail: US layout names
+	return action.to_upper()
+
+# ---- done-checks (polled each frame; _seen holds what a step watched) ----
+
+func _c_in_hangar() -> bool:
+	return _scene_path() == HANGAR
+
+func _c_mp_entry() -> bool:
+	return _scene_path() == MP_ENTRY
+
+func _c_spawned() -> bool:
+	return _me() != null and not _arena().get("_start_pick_open")
+
+func _c_walked() -> bool:
+	var me := _me()
+	if me == null:
+		return false
+	if not _seen.has("from"):
+		_seen["from"] = me.global_position
+	var d: Vector3 = me.global_position - (_seen["from"] as Vector3)
+	return Vector2(d.x, d.z).length() > 8.0
+
+func _c_looked() -> bool:
+	var me := _me()
+	if me == null:
+		return false
+	var yaw: float = (me.get("torso") as Node3D).global_rotation.y
+	_seen["turned"] = float(_seen.get("turned", 0.0)) + absf(angle_difference(float(_seen.get("yaw", yaw)), yaw))
+	_seen["yaw"] = yaw
+	return float(_seen["turned"]) > PI * 0.5
+
+## Shots per weapon slot since the step began: a gun's cooldown starting = a shot.
+func _shots() -> Array:
+	var me := _me()
+	var weapons: Array = me.get("_weapons") if me != null else []
+	var n: Array = _seen.get("shots", [])
+	var was: Array = _seen.get("cool", [])
+	n.resize(weapons.size())
+	was.resize(weapons.size())
+	for i in weapons.size():
+		var c: bool = is_instance_valid(weapons[i]) and float(weapons[i].get("_cooldown")) > 0.0
+		if c and not was[i]:
+			n[i] = int(n[i] if n[i] != null else 0) + 1
+		was[i] = c
+	_seen["shots"] = n
+	_seen["cool"] = was
+	return n.map(func(x): return 0 if x == null else int(x))
+
+func _c_fired() -> bool:
+	return _shots().reduce(func(a, b): return a + b, 0) >= 5
+
+func _c_grouped() -> bool:
+	var me := _me()
+	return me != null and (me.get("_active_set") as Array).has(true)
+
+## Only the right-click group fired: 3+ shots from it, none from the rest.
+func _c_fired_group() -> bool:
+	var me := _me()
+	if me == null:
+		return false
+	var s := _shots()
+	var aset: Array = me.get("_active_set")
+	var grp := 0
+	for i in s.size():
+		if i < aset.size() and aset[i]:
+			grp += s[i]
+		elif s[i] > 0:
+			_seen.erase("shots")  # a primary burst: start over
+			return false
+	return grp >= 3
+
+func _c_ability() -> bool:
+	var me := _me()
+	if me == null:
+		return false
+	for d in [me.get("_ability_cooldowns"), me.get("_ability_active_timers")]:
+		for v in (d as Dictionary).values():
+			if float(v) > 0.0:
+				return true
+	return false
+
+func _c_captured() -> bool:
+	var me := _me()
+	if me == null:
+		return false
+	for b in get_tree().get_nodes_in_group("beacons"):
+		if int(b.get("owner_team")) == int(me.get("team")):
+			return true
+	return false
+
+func _c_kill() -> bool:
+	var me = _arena().get("player_mech") if _arena() != null else null
+	if me == null:
+		return false
+	for m in get_tree().get_nodes_in_group("mechs"):
+		if int(m.get("team")) != int(me.get("team")) and not m.is_connected("died", _on_foe_died):
+			m.died.connect(_on_foe_died)
+	return _seen.has("kill")
+
+func _on_foe_died() -> void:
+	_seen["kill"] = true
+
+func _hangar_state() -> Array:
+	return [Game.loadout.get("squad", []).duplicate(), range(5).map(func(i): return Game.slot_weapons(i).duplicate())]
+
+func _c_mech_swapped() -> bool:
+	if not _seen.has("was"):
+		_seen["was"] = _hangar_state()
+	return _hangar_state()[0] != _seen["was"][0]
+
+func _c_weapon_swapped() -> bool:
+	if not _seen.has("was"):
+		_seen["was"] = _hangar_state()
+	return _hangar_state()[1] != _seen["was"][1]
+
+func _c_info() -> bool:
+	var s := get_tree().current_scene
+	var box = s.get("_info_box") if s != null else null
+	return box != null and is_instance_valid(box) and (box as Control).visible  # only a click on an (i) shows it
+
+func _c_skill() -> bool:
+	var total: int = (Game.profile.get("skills", {}) as Dictionary).values().reduce(func(a, b): return a + int(b), 0)
+	if not _seen.has("skills"):
+		_seen["skills"] = total
+		if Game.skill_points_available() < 1:
+			_text.text = "No skill point to spend yet: you get one each level. Come back after a match or two."
+			_button("CONTINUE", _advance)
+	return total > int(_seen["skills"])
