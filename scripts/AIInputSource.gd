@@ -302,19 +302,71 @@ var _beam_jink := false
 const _Orbital := preload("res://scripts/OrbitalStrike.gd")
 const STRIKE_MARGIN_M := 2.0
 
+# T578 (user 2026-11-28: "Make bots smarter about indirect avoidance of orbital strikes (they will currently not
+# walk towards it to get away when confined)"): the way out is the nearest WALKABLE point just outside the ring --
+# of STRIKE_EXITS points round it, the shortest nav path wins (past the centre if straight out is a dead end);
+# _steer_to follows that path. Picked once per strike per bot (path queries are dear).
+const STRIKE_EXITS := 12
+var _strike_entry: Array = []
+var _strike_exit := Vector3.INF
+
 func _strike_escape(bot_mech: Node3D) -> Vector2:
 	for e in _Orbital.pending:
 		if int(e[3]) == _own_team:
 			continue
 		var c: Vector3 = e[0]
+		var r := float(e[1]) + STRIKE_MARGIN_M
 		var away := bot_mech.global_position - c
 		away.y = 0.0
-		if away.length() > float(e[1]) + STRIKE_MARGIN_M:
+		if away.length() > r:
 			continue
-		if away.length() < 0.1:
-			away = Vector3.RIGHT
-		return _to_move(bot_mech, away.normalized())
+		if e != _strike_entry or _strike_exit == Vector3.INF:
+			_strike_entry = e
+			var nav := bot_mech.get_node_or_null("NavAgent") as NavigationAgent3D
+			var map: RID = nav.get_navigation_map() if nav != null else RID()
+			_strike_exit = strike_exit(bot_mech.global_position, c, r + 1.0,
+				func(a: Vector3, b: Vector3) -> float: return _path_len(map, a, b))
+		var mv := _steer_to(bot_mech, _strike_exit)
+		return mv if mv != Vector2.ZERO else _to_move(bot_mech, away if away.length() > 0.1 else Vector3.RIGHT)
+	_strike_entry = []
 	return Vector2.ZERO
+
+## T578: of STRIKE_EXITS points on the circle (radius r round c), the one with the shortest walk from `from`
+## (path_len: Callable(from, to) -> metres, INF = no way there). Straight out is tried first, so it wins ties;
+## with no way anywhere (no navmesh yet) it's straight out. Static + injectable: probe ai_strike.
+static func strike_exit(from: Vector3, c: Vector3, r: float, path_len: Callable) -> Vector3:
+	var away := from - c
+	away.y = 0.0
+	var a0 := atan2(away.z, away.x) if away.length() > 0.1 else 0.0
+	var best := Vector3.INF
+	var best_len := INF
+	for i in STRIKE_EXITS:
+		var a := a0 + TAU * float(i) / float(STRIKE_EXITS)
+		var p := c + Vector3(cos(a), 0.0, sin(a)) * r
+		p.y = from.y
+		var l: float = path_len.call(from, p)
+		if l < best_len - 0.01:
+			best_len = l
+			best = p
+	if best == Vector3.INF:
+		best = c + Vector3(cos(a0), 0.0, sin(a0)) * r
+		best.y = from.y
+	return best
+
+## Walking metres from a to b on the nav map (INF: the path stops short of b); straight-line with no map.
+static func _path_len(map: RID, a: Vector3, b: Vector3) -> float:
+	if not map.is_valid():
+		return a.distance_to(b)
+	var path := NavigationServer3D.map_get_path(map, a, b, true)
+	if path.size() < 2:
+		return INF
+	var end: Vector3 = path[path.size() - 1]
+	if Vector2(end.x - b.x, end.z - b.z).length() > 2.0:
+		return INF
+	var l := 0.0
+	for k in range(1, path.size()):
+		l += path[k - 1].distance_to(path[k])
+	return l
 
 func _level() -> int:
 	return difficulty if difficulty >= 0 else int(Game.settings.get("bot_difficulty", 1))
@@ -330,6 +382,23 @@ static func _reach(t: float, v: float, a: float) -> float:
 	if a <= 0.0 or t < v / a:
 		return 0.5 * a * t * t if a > 0.0 else v * t
 	return v * t - 0.5 * v * v / a
+
+## T579 (user 2026-11-28: "make the smarter tiers grab beacons in passing when they're doing something else."):
+## a Medium+ (tactics) bot steps onto a beacon not its team's within PASS_M -- not the one it heads for anyway,
+## no enemy within PLUS_NEAR_M of it, not mid-fight with a clear shot -- and holds it (PASS_HOLD_M) till it turns.
+const PASS_M := 10.0
+const PASS_HOLD_M := 2.5
+
+func _passing_beacon(bot_mech: Node3D, has_target: bool) -> Node3D:
+	if not _preset()["tactics"] or (has_target and _has_clear_shot):
+		return null
+	for b in _beacons:
+		if not is_instance_valid(b) or b == _claimed_beacon or int(b.get("owner_team")) == _own_team:
+			continue
+		var d: Vector3 = (b as Node3D).global_position - bot_mech.global_position
+		if Vector2(d.x, d.z).length() < PASS_M and _enemies_near((b as Node3D).global_position) == 0:
+			return b
+	return null
 
 ## Bots+: known enemies within PLUS_NEAR_M of a beacon.
 func _enemies_near(p: Vector3) -> int:
@@ -791,6 +860,12 @@ func _physics_process_impl(delta: float) -> void:
 			_move_dir = _tactical_move(bot_mech, has_target, dist, fire_range, weapon, own_hp_pct, think_dt)
 		else:
 			_move_dir = _legacy_move(bot_mech, has_target, dist, own_hp_pct, think_dt)
+		if pickup == null:  # T579: a beacon in passing
+			var pb := _passing_beacon(bot_mech, has_target)
+			if pb != null:
+				var to_b := pb.global_position - bot_mech.global_position
+				_move_dir = _steer_to(bot_mech, pb.global_position) if Vector2(to_b.x, to_b.z).length() > PASS_HOLD_M \
+						else Vector2.ZERO
 
 	# Decay stuck-zone avoidance cooldown.
 	if _avoid_timer > 0.0:

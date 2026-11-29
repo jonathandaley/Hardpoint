@@ -82,3 +82,4 @@
 2026-11-28|T584|DONE|(this commit)|pod ride holds the camera (handler order let the spectator cam take over on respawned mechs); ride runs in _process; probe self_destruct red -> green; suite 251/252 (bot_lock flaky since T577 sidesteps -> T590)
 2026-11-28|T588|DONE|(this commit)|online server + accounts archived (tag online-archive) and deleted; headless --server kept as LAN/test host; PLAY only; NET 9; suite 246/246, security 0 VULN, net sweep 91/92 (bad-net prediction flake -> T590, green rerun)
 2026-11-29|T585+T586+T574|DONE|(this commit)|mortar marker on the crosshair line (aim from torso centre); strike ring painted on the ground (per-vertex rays, depth-tested); hangar shows shield HP + regen; probes red->green; suite 246/246
+2026-11-29|T578+T579|DONE|(this commit)|bots leave a strike ring by the shortest walkable way (nav path to 12 exit points); Medium+ bots grab beacons in passing; probes ai_strike + ai_passing_beacon; suite 248/248
