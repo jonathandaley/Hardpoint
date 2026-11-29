@@ -52,6 +52,11 @@ func _ready() -> void:
 		_fail("spawn-1 mech shoved %.2f m / not on the floor" % me.global_position.distance_to(start))
 	# 3. every spawn reaches every beacon on the navmesh
 	var nav_map: RID = arena.get_world_3d().navigation_map
+	var nr: NavigationRegion3D = arena.get("_nav_region")  # T591: the bake is threaded -- under a busy CPU it lands late
+	for i in 600:
+		if nr != null and nr.navigation_mesh.get_polygon_count() > 0 and NavigationServer3D.map_get_iteration_id(nav_map) > 0 and i > 5:
+			break
+		await get_tree().physics_frame
 	var beacons: Array = get_tree().get_nodes_in_group("beacons")
 	for t in 2:
 		for p in arena.spawn_points(t):
