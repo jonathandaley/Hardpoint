@@ -1,27 +1,37 @@
 extends Node
-# T209: one headless all-bot match for the balance tester (tools/balance_eval.py).
-# Every roster slot is an Elite bot with a 5-mech squad of random (mech, weapon family)
-# picks from the live catalogs (Lobby.ROSTER, Lobby.bot_weapon_paths), seeded, so many
-# matches cover every mech and family in mixed company. Bots respawn into their squads
-# as in a real match (T198). User args: seed=<n> size=<team size> max_s=<sim seconds>
-# T285: mode=deathmatch (timer off: the natural length) map=<MapDef path> diff=<0..4, Elite>
+# T209: one headless all-bot match for the balance tester (tools/balance_eval.py, T589: tools/balance/run_v3.py).
+# Every roster slot is an Elite bot with a 5-mech squad; bots respawn into their squads as in a real match (T198).
+# User args: seed=<n> size=<team size> max_s=<sim seconds> mode=beacons|deathmatch (timer off: the natural
+# length) map=<MapDef path> diff=<0..4, Elite>
+# T589 (balance suite v3): aim=elite|human (AIInputSource.HUMAN_AIM: calibrated on recorded human play);
+# team0= / team1= a SETUP for every mech of that side: "random" (seeded random mech + one-family picks from
+# the live catalogs, as T209) or "<Mech>:<FAMILY>" (that weapon family in every slot) or "<Mech>:STOCK".
 # Prints one line per mech life, then the match:
-#   [bal] {"mech", "wpn", "team", "dealt", "taken", "kills", "alive_s", "won"}
-#   [bal-match] {"winner", "t", "map", "size"}
-# T243: also every attacker (mech) -> victim (mech) pair: damage traded and kills, and each
-# life's stall share (census samples alive but not moving):
-#   [bal-pair] {"att", "vic", "dmg", "kills"}
+#   [bal] {"mech", "wpn", "setup", "team", "dealt", "taken", "kills", "assists", "alive_s", "won", "shots",
+#          "hits", "abil", "beacon_s", "caps", "band" {range band m: damage dealt}, ...}
+#   [bal-pair] {"att", "vic", "dmg", "kills"}       attacker setup -> victim setup (T243; T589: setups)
+#   [bal-aim] {"band": [n, p50, p75, p90] deg}       aim error at each shot, as tools/balance/aim_calibrate.py
+#   [bal-match] {"winner", "t", "map", "size", "mode", "aim", "team0", "team1"}
 
 const Lobby := preload("res://scripts/Lobby.gd")
 const AI := preload("res://scripts/AIInputSource.gd")
+const BANDS := [25.0, 50.0, 100.0, INF]  # damage / aim range bands, upper edges (m)
+const ASSIST_S := 10.0
 
-var _arg := {"seed": "1", "size": "3", "max_s": "420", "mode": "beacons", "map": "", "diff": "4"}
+var _arg := {"seed": "1", "size": "3", "max_s": "420", "mode": "beacons", "map": "", "diff": "4",
+	"aim": "elite", "team0": "random", "team1": "random"}
 var _born: Dictionary = {}  # mech -> tick first seen
 var _gone: Dictionary = {}  # mech -> tick first seen dead
 var _map_name := "?"
-var _pairs: Dictionary = {}  # "att|vic" -> [damage, kills]
+var _pairs: Dictionary = {}  # "att|vic" setups -> [damage, kills]
 var _still: Dictionary = {}  # mech -> [census samples alive, of them not moving, last pos]
 var _lock: Dictionary = {}  # T339: lock-weapon mech -> [samples a lock was possible, of them locked]
+var _st: Dictionary = {}  # T589: mech -> {shots, hits, abil, beacon_s, caps, assists, band: [4], hurt: {att: t}}
+var _cool: Dictionary = {}  # weapon -> cooling last frame (a shot = its cooldown starting)
+var _abil_was: Dictionary = {}  # mech -> {ability key: busy at the last census}
+var _aim_err: Array = [[], [], [], []]  # per band: |aim error| deg at shots
+var _t := 0
+var _fam_of: Dictionary = {}  # weapon scene path -> family ("RIFLE")
 
 static func _mech_name(m: Node) -> String:
 	if m == null or not is_instance_valid(m):
@@ -29,22 +39,85 @@ static func _mech_name(m: Node) -> String:
 	var spawn: Resource = load(m.get_meta("spawn", [""])[0]) if m.has_meta("spawn") else null
 	return String(spawn.display_name) if spawn != null else String(m.name)
 
-func _on_damage(amount: float, source: Node, victim: Node) -> void:
+## "Pegasus:RIFLE": the mech and its weapon family (MIX when its guns differ).
+func _setup(m: Node) -> String:
+	if m == null or not is_instance_valid(m):
+		return "?"
+	var fams := {}
+	for w in m.get_weapons():
+		fams[_fam_of.get(w.scene_file_path, "?")] = true
+	return "%s:%s" % [_mech_name(m), fams.keys()[0] if fams.size() == 1 else "MIX"]
+
+static func _band(d: float) -> int:
+	for i in BANDS.size():
+		if d < BANDS[i]:
+			return i
+	return BANDS.size() - 1
+
+func _attacker(source: Node) -> Node:
 	var att: Node = source
 	while att != null and is_instance_valid(att) and not att.is_in_group("mechs") and att.get("owner_mech") == null:
 		att = att.get_parent()
 	if att != null and is_instance_valid(att) and att.get("owner_mech") != null:
 		att = att.get("owner_mech")
-	var key := "%s|%s" % [_mech_name(att), _mech_name(victim)]
+	return att if att != null and is_instance_valid(att) and att.is_in_group("mechs") else null
+
+func _on_damage(amount: float, source: Node, victim: Node) -> void:
+	var att := _attacker(source)
+	var key := "%s|%s" % [_setup(att), _setup(victim)]
 	var p: Array = _pairs.get(key, [0.0, 0])
 	p[0] += amount
 	_pairs[key] = p
+	if att != null and _st.has(att) and _st.has(victim):
+		var bd: Array = _st[att]["band"]
+		bd[_band((att as Node3D).global_position.distance_to((victim as Node3D).global_position))] += amount
+		_st[victim]["hurt"][att] = _t
+
+func _on_died(victim: Node) -> void:
+	var killer: Node = victim.get("last_attacker")
+	for att in _st[victim]["hurt"]:
+		if att != killer and is_instance_valid(att) and _st.has(att) and _t - int(_st[victim]["hurt"][att]) <= int(ASSIST_S * 60.0):
+			_st[att]["assists"] += 1
+
+func _on_hit(m: Node) -> void:
+	if _st.has(m):
+		_st[m]["hits"] += 1
+
+func _on_captured(team: int, b: Node) -> void:
+	for body in (b.get("_capturers") as Dictionary).get(team, []):
+		if _st.has(body):
+			_st[body]["caps"] += 1
+
+func _squad(spec: String, rng: RandomNumberGenerator) -> Array:
+	var squad: Array = []
+	for _i in 5:
+		if spec == "random":
+			var md: Resource = load(Lobby.ROSTER[rng.randi() % Lobby.ROSTER.size()])
+			squad.append({"mech": md.resource_path, "weapons": Lobby.bot_weapon_paths(md, rng)})
+		else:
+			squad.append(setup_squad_entry(spec))
+	return squad
+
+## "<Mech>:<FAMILY>" / "<Mech>:STOCK" -> {mech, weapons}; empty weapons when the family doesn't fit.
+static func setup_squad_entry(spec: String) -> Dictionary:
+	var parts := spec.split(":")
+	var md: Resource = load("res://resources/mechs/%s.tres" % parts[0])
+	if parts[1] == "STOCK":
+		return {"mech": md.resource_path, "weapons": md.weapon_slots.map(func(sl) -> String: return sl.weapon_scene.resource_path)}
+	var by_size := {}
+	for w in Lobby.WEAPON_CATALOG:
+		if String(w["name"]).get_slice(" ", 0) == parts[1]:
+			by_size[int(w["slot_size"])] = w["path"]
+	var guns: Array = md.weapon_slots.map(func(sl) -> String: return by_size.get(int(sl.slot_size), ""))
+	return {"mech": md.resource_path, "weapons": [] if guns.has("") else guns}
 
 func _ready() -> void:
 	for kv in OS.get_cmdline_user_args():
 		var p: PackedStringArray = kv.split("=", true, 1)
 		if p.size() == 2:
 			_arg[p[0]] = p[1]
+	for w in Lobby.WEAPON_CATALOG:
+		_fam_of[w["path"]] = String(w["name"]).get_slice(" ", 0)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(_arg["seed"])
 	Game.loadout["team_size"] = int(_arg["size"])
@@ -57,11 +130,7 @@ func _ready() -> void:
 	_map_name = String(md0.map_name) if md0 != null else "?"
 	for e in Game.mp_active_match["roster"]:
 		e["peer_id"] = 0  # the human slot plays as a bot too
-		var squad: Array = []
-		for _i in 5:
-			var md: Resource = load(Lobby.ROSTER[rng.randi() % Lobby.ROSTER.size()])
-			squad.append({"mech": md.resource_path, "weapons": Lobby.bot_weapon_paths(md, rng)})
-		e["squad"] = squad
+		e["squad"] = _squad(String(_arg["team%d" % int(e.get("team", 0))]), rng)
 	var arena: Node = load("res://scenes/arena/Arena.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(arena)
 	await get_tree().physics_frame
@@ -69,20 +138,23 @@ func _ready() -> void:
 	var won := [-1]
 	arena.match_node.match_ended.connect(func(w: int) -> void: won[0] = w)
 	arena.match_node.time_limit = 0.0  # T285: measure how long a death match runs on its own
+	for b in get_tree().get_nodes_in_group("beacons"):
+		b.captured.connect(_on_captured.bind(b))
 	var max_ticks := int(float(_arg["max_s"]) * 60.0)
-	var t := 0
-	while t < max_ticks and won[0] < 0:
+	while _t < max_ticks and won[0] < 0:
 		await get_tree().physics_frame
-		t += 1
-		if t % 30 == 0:
-			_census(arena, t)
-	_census(arena, t)
+		_t += 1
+		_shots(arena)
+		if _t % 30 == 0:
+			_census(arena, _t)
+	_census(arena, _t)
+	var t := _t
 	var kills := {}
 	for team in 2:
 		for m in arena.get("_team_mechs")[team]:
 			if is_instance_valid(m) and m.is_dead and is_instance_valid(m.last_attacker):
 				kills[m.last_attacker] = int(kills.get(m.last_attacker, 0)) + 1
-				var key := "%s|%s" % [_mech_name(m.last_attacker), _mech_name(m)]
+				var key := "%s|%s" % [_setup(m.last_attacker), _setup(m)]
 				var p: Array = _pairs.get(key, [0.0, 0])
 				p[1] += 1
 				_pairs[key] = p
@@ -93,23 +165,67 @@ func _ready() -> void:
 			var wpn := "?"
 			for w in m.get_weapons():
 				wpn = w.scene_file_path.get_file().get_basename().trim_suffix("Light").trim_suffix("Heavy")
-			var spawn: Resource = load(m.get_meta("spawn", [""])[0]) if m.has_meta("spawn") else null
-			print("[bal] " + JSON.stringify({"mech": spawn.display_name if spawn != null else String(m.name),
-				"wpn": wpn, "team": team, "dealt": snappedf(m.damage_dealt_total, 0.1),
-				"taken": snappedf(m.damage_taken_total, 0.1), "kills": int(kills.get(m, 0)),
-				"alive_s": snappedf((int(_gone.get(m, t)) - int(_born[m])) / 60.0, 0.1), "won": won[0] == team,
+			var s: Dictionary = _st[m]
+			print("[bal] " + JSON.stringify({"mech": _mech_name(m), "wpn": wpn, "setup": _setup(m), "team": team,
+				"dealt": snappedf(m.damage_dealt_total, 0.1),
+				"taken": snappedf(m.damage_taken_total, 0.1), "kills": int(kills.get(m, 0)), "assists": s["assists"],
+				"alive_s": snappedf((int(_gone.get(m, t)) - int(_born[m])) / 60.0, 0.1), "won": won[0] == team, "died": bool(m.is_dead),
 				"stall": snappedf(float(_still[m][1]) / maxf(1.0, float(_still[m][0])), 0.01) if _still.has(m) else 0.0,
 				"map": _map_name, "lock_opp_s": (_lock[m][0] * 0.5) if _lock.has(m) else 0.0,
-				"lock_s": (_lock[m][1] * 0.5) if _lock.has(m) else 0.0}))
+				"lock_s": (_lock[m][1] * 0.5) if _lock.has(m) else 0.0,
+				"shots": s["shots"], "hits": s["hits"], "abil": s["abil"], "beacon_s": s["beacon_s"], "caps": s["caps"],
+				"band": (s["band"] as Array).map(func(x): return snappedf(x, 0.1))}))
 	for key in _pairs:
 		var ab: PackedStringArray = String(key).split("|")
 		print("[bal-pair] " + JSON.stringify({"att": ab[0], "vic": ab[1], "dmg": snappedf(_pairs[key][0], 0.1),
 			"kills": _pairs[key][1], "map": _map_name}))
+	var aim := {}
+	for i in BANDS.size():
+		var v: Array = _aim_err[i]
+		v.sort()
+		aim[str(i)] = [v.size()] + ([0.5, 0.75, 0.9].map(func(q): return snappedf(v[mini(v.size() - 1, int(q * v.size()))], 0.01)) if not v.is_empty() else [])
+	print("[bal-aim] " + JSON.stringify(aim))
 	print("[bal-match] " + JSON.stringify({"winner": won[0], "t": snappedf(t / 60.0, 0.1), "map": _map_name,
-		"size": int(_arg["size"])}))
+		"size": int(_arg["size"]), "mode": _arg["mode"], "aim": _arg["aim"], "team0": _arg["team0"], "team1": _arg["team1"]}))
 	get_tree().quit(0)
 
+## Every frame: shots (a weapon's cooldown starting) and, at each, the aim error as aim_calibrate.py
+## measures a human's -- the flat angle from the torso's aim to the nearest enemy within 20 deg / 400 m.
+func _shots(arena: Node) -> void:
+	for team in 2:
+		for m in arena.get("_team_mechs")[team]:
+			if not is_instance_valid(m) or m.is_dead or not _st.has(m):
+				continue
+			var shot := false
+			for w in m.get_weapons():
+				var c: bool = float(w.get("_cooldown")) > 0.0
+				if c and not _cool.get(w, false):
+					_st[m]["shots"] += 1
+					shot = true
+				_cool[w] = c
+			if shot:
+				_aim_sample(arena, m, team)
+
+func _aim_sample(arena: Node, m: Node3D, team: int) -> void:
+	var fwd: Vector3 = -(m.get("torso") as Node3D).global_transform.basis.z
+	var best := INF
+	var best_d := 0.0
+	for o in arena.get("_team_mechs")[1 - team]:
+		if not is_instance_valid(o) or o.is_dead:
+			continue
+		var to: Vector3 = (o as Node3D).global_position - m.global_position
+		var d := Vector2(to.x, to.z).length()
+		if d < 1.0 or d > 400.0:
+			continue
+		var e := absf(rad_to_deg(Vector2(fwd.x, fwd.z).angle_to(Vector2(to.x, to.z))))
+		if e <= 20.0 and e < best:
+			best = e
+			best_d = d
+	if best < INF:
+		(_aim_err[_band(best_d)] as Array).append(best)
+
 func _census(arena: Node, t: int) -> void:
+	var beacons := get_tree().get_nodes_in_group("beacons")
 	for team in 2:
 		for m in arena.get("_team_mechs")[team]:
 			if not is_instance_valid(m):
@@ -117,6 +233,13 @@ func _census(arena: Node, t: int) -> void:
 			if not _born.has(m) and not m.is_dead:
 				_born[m] = t
 				m.damage_event.connect(_on_damage.bind(m))
+				m.died.connect(_on_died.bind(m))
+				_st[m] = {"shots": 0, "hits": 0, "abil": 0, "beacon_s": 0.0, "caps": 0, "assists": 0, "band": [0.0, 0.0, 0.0, 0.0], "hurt": {}}
+				for w in m.get_weapons():
+					w.hit_confirmed.connect(_on_hit.bind(m))
+				var src: Node = m.get("_input_source")
+				if src != null and _arg["aim"] == "human":
+					src.set("aim_model", "human")
 			if not m.is_dead and _born.has(m):  # stall share: alive, < 0.15 m since the last census
 				var st: Array = _still.get(m, [0, 0, m.global_position])
 				st[0] += 1
@@ -124,6 +247,21 @@ func _census(arena: Node, t: int) -> void:
 					st[1] += 1
 				st[2] = m.global_position
 				_still[m] = st
+				# T589: ability presses (a cooldown / active timer / charge starting), time on a beacon
+				var busy := {}
+				for d in [m.get("_ability_cooldowns"), m.get("_ability_active_timers")]:
+					for k in (d as Dictionary):
+						busy[k] = busy.get(k, false) or float(d[k]) > 0.0
+				if m.has_method("charging"):
+					busy["charge"] = m.charging()
+				var was: Dictionary = _abil_was.get(m, {})
+				for k in busy:
+					if busy[k] and not was.get(k, false):
+						_st[m]["abil"] += 1
+				_abil_was[m] = busy
+				for b in beacons:
+					if ((b.get("_capturers") as Dictionary).get(team, []) as Array).has(m):
+						_st[m]["beacon_s"] += 0.5
 				# T339: a lock is possible when the bot's target is in sight and inside lock range
 				if m.has_lock_weapon():
 					var src: Node = m.get("_input_source")

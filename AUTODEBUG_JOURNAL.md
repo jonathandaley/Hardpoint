@@ -88,3 +88,4 @@
 2026-11-29|T581|DONE|(this commit)|tutorial: index (TUTORIAL on title, first run lands there) + 10 chapters on the real screens via scripts/Tutorial.gd; probe tutorial plays all 10; suite 249/250 (spawn_points nav flake 3/3 alone -> T591)
 2026-11-29|T591|DONE|(this commit)|spawn_points waits for the threaded navmesh bake before path checks; 8 parallel copies green
 2026-11-29|T582|DONE|(this commit)|TRY IT drills from every weapon / mech (i) box (parked target dummy; per-family how-to; mech ability from its description); 35 drills probed; suite 252/252
+2026-11-29|T589|PROGRESS|(this commit)|balance v3 tools: human aim calibrated on recordings, v3 match data, runner + report; quick run ok; suite 252/252 (a lambda-built static var leaked textures at exit in 100 probes: fixed)

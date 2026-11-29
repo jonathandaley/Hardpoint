@@ -96,6 +96,12 @@ var _los_blocked_time: float = 0.0  # seconds target has been LoS-blocked; drops
 var _rng: RandomNumberGenerator  # T98: seeded per-bot RNG; MP seed set by T104
 var bot_id: int = 0  # T104: unique bot id set by Arena at spawn; used for seed derivation
 var difficulty: int = -1  # T172: per-bot override (bot_eval); -1 = Game.settings bot_difficulty
+## T589: balance runs only (tools/balance): "human" aims like a person -- Elite's play with HUMAN_AIM's
+## aim. Calibrated on the user's recorded matches (tools/balance/aim_calibrate.py, 2026-11-29: 5795 shots):
+## a human misses by about 1 m sideways at any range (median 4.9 deg under 25 m, 1.5 deg at 25-50, 0.7
+## at 50+; bots 0.7 / 0.4 / 0.1), and twice as far on a target crossing the line of fire.
+var aim_model := ""
+const HUMAN_AIM := {"err_m": 0.9, "err_per_m": 0.006, "lead": 0.5, "reaction": 0.30, "turn_scale": 3.0}
 ## T555: test harness only -- this bot flies a CLIENT's own mech, its input going to the server through
 ## the real path (Mech._maybe_forward_input). The game never sets it: bots are server-side (T40).
 var drives_client := false
@@ -119,8 +125,16 @@ func _notification(what: int) -> void:
 		Game.ai_director_clear_intent(get_parent())
 
 func _preset() -> Dictionary:
+	if aim_model == "human":
+		if _human_preset.is_empty():  # Elite's play with HUMAN_AIM's aim
+			_human_preset = DIFFICULTY_PRESETS[DIFFICULTY_PRESETS.size() - 1].duplicate()
+			for k in ["lead", "reaction", "turn_scale"]:
+				_human_preset[k] = HUMAN_AIM[k]
+		return _human_preset
 	var i: int = difficulty if difficulty >= 0 else Game.settings.get("bot_difficulty", 1)
 	return DIFFICULTY_PRESETS[clampi(i, 0, DIFFICULTY_PRESETS.size() - 1)]
+
+var _human_preset: Dictionary = {}
 
 func _find_targets() -> void:
 	_own_team = get_parent().get("team") if get_parent() != null else 1
@@ -804,6 +818,9 @@ func _physics_process_impl(delta: float) -> void:
 			_react_timer = float(preset["reaction"]) * (1.0 + 0.5 * _rng.randf())
 	var sens: float = Game.settings.get("mouse_sensitivity", 0.003)
 	var aim_jitter: float = preset["aim_jitter"]
+	if aim_model == "human" and has_target:  # T589: ~err_m sideways at any range (uniform +-2x: median = 1x)
+		var d_t: float = maxf(1.0, (_target.global_position - bot_mech.global_position).length())
+		aim_jitter = 2.0 * atan((float(HUMAN_AIM["err_m"]) + float(HUMAN_AIM["err_per_m"]) * d_t) / d_t)
 	var eff_turn: float = TURN_SPEED * preset["turn_scale"]
 	var weapon := _primary(bot_mech)
 	var fire_range := _fire_range(bot_mech)
@@ -1155,7 +1172,7 @@ func _shot_worth_taking(bot_mech: Node3D, w: Node, aim_p: Vector3) -> bool:
 	if w.get("lobs") != true and not _muzzle_line_clear(bot_mech, w, aim_p):
 		return false  # T524
 	var cam: Camera3D = bot_mech.get("camera")
-	if cam == null:
+	if cam == null or aim_model == "human":  # T589: a person fires while still settling (the recordings' error is at shots)
 		return true
 	var to_p := aim_p - cam.global_position
 	var miss := sin((-cam.global_transform.basis.z).angle_to(to_p)) * to_p.length()
