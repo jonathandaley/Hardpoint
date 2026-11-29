@@ -200,10 +200,11 @@ func center_mass() -> Vector3:
 		var cs := get_node_or_null("CollisionShape3D") as CollisionShape3D
 		if cs != null and cs.shape is CapsuleShape3D:
 			var cap := cs.shape as CapsuleShape3D
-			var axis := Vector2(cs.position.x, cs.position.z)
+			var home: Vector3 = cs.position if _cs_home == Vector3.INF else _cs_home  # T590: not the shifted body
+			var axis := Vector2(home.x, home.z)
 			var h := axis + (Vector2(_cm_local.x, _cm_local.z) - axis).limit_length(cap.radius * 0.6)
 			var half := cap.height * 0.5 - cap.radius * 0.4
-			_cm_local = Vector3(h.x, clampf(_cm_local.y, cs.position.y - half, cs.position.y + half), h.y)
+			_cm_local = Vector3(h.x, clampf(_cm_local.y, home.y - half, home.y + half), h.y)
 	return to_global(_cm_local)
 
 func _center_pivot_y() -> float:
@@ -1284,6 +1285,26 @@ func _apply_snapshot_interp() -> void:
 	if owner_peer_id != multiplayer.get_unique_id():
 		torso.rotation.y = interp_torso_y
 		_camera_pitch = interp_pitch  # T329: a remote mech's guns tilt with its aim
+		_body_at_present()
+
+## T590 (bot_lock prediction_recon, 1 run in 3 since T577): a client draws other mechs INTERP_DELAY in the past,
+## and its own prediction bumped into them THERE -- walking ~1 m behind a teammate it stopped a tick every few
+## while the server's mech walked on (0.25 m off for seconds); walking through them instead, it missed the
+## server's real bumps. So a remote mech's body (its collision shape, not the model) stands where the mech is
+## NOW: the newest snapshot run on along its velocity. ponytail: no RTT/2 lead -- a bad link bumps a little late.
+var _cs_home := Vector3.INF
+
+func _body_at_present() -> void:
+	var cs := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if cs == null:
+		return
+	if _cs_home == Vector3.INF:
+		_cs_home = cs.position
+	var sn: Dictionary = _snap_buf[-1]
+	var v: Vector3 = sn["vel"] as Vector3
+	var ahead: float = clampf(Time.get_ticks_msec() * 0.001 - (sn["time"] as float), 0.0, EXTRAP_MAX_S)
+	var now := (sn["pos"] as Vector3) + Vector3(v.x, 0.0, v.z) * ahead
+	cs.position = _cs_home + global_transform.basis.inverse() * (now - global_position)
 
 var _intent_firing := false  # T555: the last fire state logged as intent
 

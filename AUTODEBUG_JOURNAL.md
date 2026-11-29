@@ -84,3 +84,4 @@
 2026-11-29|T585+T586+T574|DONE|(this commit)|mortar marker on the crosshair line (aim from torso center); strike ring painted on the ground (per-vertex rays, depth-tested); hangar shows shield HP + regen; probes red->green; suite 246/246
 2026-11-29|T578+T579|DONE|(this commit)|bots leave a strike ring by the shortest walkable way (nav path to 12 exit points); Medium+ bots grab beacons in passing; probes ai_strike + ai_passing_beacon; suite 248/248
 2026-11-29|T580|DONE|(this commit)|US spelling everywhere we write (tools/us_spelling.py, in the suite); quotes kept; suite 248/249 (bot_lock T590)
+2026-11-29|T590|DONE|(this commit)|client prediction meets remote mechs where they are now (collision shape at newest snapshot + vel), not where they're drawn; suite 249/249, --net wifi,bad 92/92
