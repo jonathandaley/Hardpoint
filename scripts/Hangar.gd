@@ -1564,30 +1564,14 @@ static func skill_info_text(key: String) -> String:
 
 func _on_skill_unlock(key: String) -> void:
 	SoundManager.play_sfx_2d("ui_click")
-	var ok := false
-	if Game.account.is_empty():
-		ok = Game.unlock_skill(key)
-	else:
-		ok = await Game.account_skill("unlock_skill", key)  # T213: the account's server decides
-	if Game.account_notice != "" and is_inside_tree():  # T403: login expired -> log in again
-		Game.account_mode = "login"
-		get_tree().change_scene_to_file("res://scenes/ui/Account.tscn")
-		return
+	var ok := Game.unlock_skill(key)
 	if ok and is_inside_tree():
 		_refresh_pilot_stats()
 		_build_progression_nodes()
 
 func _on_skill_upgrade(key: String) -> void:
 	SoundManager.play_sfx_2d("ui_click")
-	var ok := false
-	if Game.account.is_empty():
-		ok = Game.upgrade_skill(key)
-	else:
-		ok = await Game.account_skill("upgrade_skill", key)  # T213: the account's server decides
-	if Game.account_notice != "" and is_inside_tree():  # T403: login expired -> log in again
-		Game.account_mode = "login"
-		get_tree().change_scene_to_file("res://scenes/ui/Account.tscn")
-		return
+	var ok := Game.upgrade_skill(key)
 	if ok and is_inside_tree():
 		_refresh_pilot_stats()
 		_build_progression_nodes()

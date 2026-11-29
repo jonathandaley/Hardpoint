@@ -124,15 +124,8 @@ func _maybe_start_dedicated() -> void:
 			opts["bot_fill"] = false
 		elif a.begins_with("--mode="):  # T285: beacons | deathmatch
 			opts["mode"] = a.get_slice("=", 1)
-		elif a == "--accounts-open":  # T576: tests; the official server follows ACCOUNTS_OPEN
-			opts["accounts_open"] = true
 	if port > 0 and not has_node("MPHarness"):
 		start_dedicated.call_deferred(port, opts)
-
-## T552 / T576 (user: "Login should be blocked. ... those will go together."): one switch for accounts --
-## off, the title's LOG IN / SIGN UP say coming soon AND a dedicated server refuses sign-up and login
-## (any client version). On again once a mail server exists (T572).
-const ACCOUNTS_OPEN := false
 
 ## Also the harness's entry for "dedicated" scenarios (the same code path as --server).
 func start_dedicated(port: int, opts: Dictionary = {}) -> void:
@@ -151,11 +144,6 @@ func start_dedicated(port: int, opts: Dictionary = {}) -> void:
 		"mode":       String(opts.get("mode", "beacons")),
 		"match_seed": 0,
 	}
-	account_server = load("res://scripts/AccountServer.gd").new()  # T207: accounts on port + 1
-	account_server.name = "AccountServer"
-	account_server.accounts_open = bool(opts.get("accounts_open", ACCOUNTS_OPEN))  # T576
-	add_child(account_server)
-	account_server.start(port + 1)
 	print("[Server] dedicated on port %d: team size %d, bots %s, map %s, min players %d" % [port,
 		mp_lobby["team_size"], mp_lobby["bot_fill"], mp_lobby["map_path"], _min_players])
 	get_tree().change_scene_to_file("res://scenes/ui/Lobby.tscn")
@@ -211,87 +199,6 @@ func _dedicated_lobby_changed() -> void:
 		print("[Server] match start: %d players, %d mechs" % [peers.size(), roster.size()])
 		_rpc_match_start.rpc(mp_lobby["map_path"], roster, mp_lobby["match_seed"], mp_lobby.get("mode", "beacons")))
 
-# ---- T207: online accounts (client) ----
-# Signed in = `account` holds {host, port, email, session, profile}; Game.profile is the
-# account's (from the server) and never written to the local profile.cfg (save_profile).
-# Passwords only ever go to the account endpoint (TLS, game port + 1); the game connection
-# carries the session token (auth handshake). Sessions last for this run of the game.
-# var account: in game/Progression.gd (buying a skill checks it)
-var account_server: Node = null  # server: AccountServer when dedicated
-var account_mode := "login"      # Account screen: "login" | "signup"
-
-## T401 (V62): the official server's certificate ships with the game; a connection to
-## that host is accepted ONLY with that certificate, so nobody in between can pose as it
-## and read a password. Any other server (a friend's, a LAN one) is encrypted but not
-## checked -- there is nothing to check it against.
-const OFFICIAL_HOST := "lemon.limedaley.com"
-const OFFICIAL_PORT := 25574  # T266: game UDP; accounts TCP = +1 (deploy/README.md)
-var account_pin_host := OFFICIAL_HOST                      # vars: probe account_pin swaps them
-var account_pin_cert := "res://resources/account_server.crt"
-
-func _account_tls(host_addr: String) -> TLSOptions:
-	if host_addr.to_lower() != account_pin_host:
-		return TLSOptions.client_unsafe()  # ponytail: no certificate to check an unofficial server against
-	var cert := load(account_pin_cert) as X509Certificate if ResourceLoader.exists(account_pin_cert) else null
-	# no pinned certificate in this build = an empty trust list: the handshake fails (closed, never unchecked)
-	return TLSOptions.client(cert if cert != null else X509Certificate.new())
-
-## One request to a server's account endpoint -> its reply ({"ok": false, "error"} on failure).
-func account_request(host_addr: String, port: int, req: Dictionary) -> Dictionary:
-	var tcp := StreamPeerTCP.new()
-	if tcp.connect_to_host(host_addr, port + 1) != OK:
-		return {"ok": false, "error": "cannot reach the server"}
-	var tls := StreamPeerTLS.new()
-	var t0 := Time.get_ticks_msec()
-	while tcp.get_status() == StreamPeerTCP.STATUS_CONNECTING and Time.get_ticks_msec() - t0 < 5000:
-		tcp.poll()
-		await get_tree().process_frame
-	if tcp.get_status() != StreamPeerTCP.STATUS_CONNECTED:
-		return {"ok": false, "error": "cannot reach the server"}
-	if tls.connect_to_stream(tcp, "hardpoint", _account_tls(host_addr)) != OK:
-		return {"ok": false, "error": "secure connection failed"}
-	var sent := false
-	var buf := PackedByteArray()
-	while Time.get_ticks_msec() - t0 < 10000:
-		tls.poll()
-		var st := tls.get_status()
-		if st == StreamPeerTLS.STATUS_CONNECTED:
-			if not sent:
-				tls.put_data((JSON.stringify(req) + "\n").to_utf8_buffer())
-				sent = true
-			if tls.get_available_bytes() > 0:
-				buf.append_array(tls.get_data(tls.get_available_bytes())[1])
-				if buf.find(10) >= 0 or buf.size() > 65536:  # V61: a server's reply is one short line
-					break
-		elif st != StreamPeerTLS.STATUS_HANDSHAKING:
-			break
-		await get_tree().process_frame
-	tls.disconnect_from_stream()
-	var reply = JSON.parse_string(buf.get_string_from_utf8().get_slice("\n", 0)) if buf.find(10) >= 0 else null
-	return reply if reply is Dictionary else {"ok": false, "error": "no answer from the server"}
-
-func sign_in(host_addr: String, port: int, email: String, reply: Dictionary) -> void:
-	account = {"host": host_addr, "port": port, "email": email, "session": reply["session"], "profile": reply["profile"]}
-	profile = (reply["profile"] as Dictionary).duplicate(true)
-
-func sign_out() -> void:
-	account = {}
-	profile = {"pilot_name": "Pilot", "wins": 0, "losses": 0, "elo": 1000, "xp": 0, "level": 1, "coins": 0, "skills": {}}
-	_load_profile()
-
-## T403: the account server forgot this session (it restarted: sessions live in its memory,
-## or SESSION_S ran out). Sign out so nothing goes on as a silent guest, and leave the player
-## a notice (MPEntry / Account show it). True when that happened.
-const SESSION_LOST := "Your login expired (the server restarted). Log in again, or join again as a guest."
-var account_notice := ""
-
-func _session_lost(reply: Dictionary) -> bool:
-	if account.is_empty() or reply.get("error", "") != "sign in again":  # AccountServer.ERR_SESSION (a wire value: older servers send it too)
-		return false
-	sign_out()
-	account_notice = SESSION_LOST
-	return true
-
 ## T384 (V61): MAX_PEERS is how many peers we ADMIT (6 v 6 is the biggest match; later ones
 ## are told "server full" in the handshake).
 const MAX_PEERS := 12
@@ -346,23 +253,7 @@ func _lan_stop() -> void:
 		_lan.queue_free()
 	_lan = null
 
-## T385: signed in and joining the server the account lives on -> fetch a single-use join
-## ticket over TLS first (the session itself never goes on the unencrypted game
-## connection, and never to any other server). A coroutine then; callers don't wait.
-## account["game_port"]: where that server's game port is reached when it is not the port
-## signed in to (the harness's chaos proxy stands in front of the game port only).
-var _join_ticket := ""
-
 func join(ip: String, port: int = 8910) -> void:
-	_join_ticket = ""
-	if not account.is_empty() and String(account["host"]).to_lower() == ip.to_lower() and int(account.get("game_port", account["port"])) == port:
-		var r: Dictionary = await account_request(account["host"], int(account["port"]), {"op": "ticket", "session": account["session"]})
-		_join_ticket = r.get("ticket", "") if r.get("ok", false) and r.get("ticket") is String else ""
-		if _join_ticket == "" and _session_lost(r):
-			mp_join_failed.emit()
-			return
-		if _join_ticket == "":
-			print("[Game] no join ticket (%s): joining as a guest" % r.get("error", "?"))
 	var peer := _ws_peer(false)
 	var err := peer.create_client("ws://%s:%d" % ["[%s]" % ip if ip.contains(":") else ip, port])
 	if err != OK:
@@ -393,8 +284,8 @@ func _clear_mp_session() -> void:
 
 func _on_mp_peer_connected(id: int) -> void:
 	_pending.erase(id)  # admitted (its address stays in _peer_addr until it leaves)
-	if dedicated:  # T402: the owner's check that the port forward keeps real addresses (deploy/README.md)
-		print("[Server] peer %d joined from %s%s" % [id, _peer_addr.get(id, "?"), " (account)" if _peer_accounts.has(id) else ""])
+	if dedicated:  # T402: which address each peer joined from
+		print("[Server] peer %d joined from %s" % [id, _peer_addr.get(id, "?")])
 	if multiplayer.is_server() and not mp_active_match["roster"].is_empty():
 		# T206: a late joiner (its Arena was built during auth): spectator, or its old slot
 		var arena := get_tree().current_scene
@@ -445,17 +336,6 @@ var late_join = null  # client: the late-join state until Arena applies it
 ## per packet). Mech holds its input stream until then.
 var server_heard := false
 var _late_tokens: Dictionary = {}  # server: joining peer id -> token
-var _peer_accounts: Dictionary = {}  # server: peer id -> account email (its join ticket, T385). Private: never in mp_lobby (V61)
-
-## Client, signed in: ask the account's server; true + profile updated when it agreed.
-func account_skill(op: String, key: String) -> bool:
-	var reply: Dictionary = await account_request(account["host"], account["port"],
-		{"op": op, "session": account["session"], "key": key})
-	if _session_lost(reply) or not reply.get("ok", false) or account.is_empty():
-		return false
-	account["profile"] = reply["profile"]
-	profile = (reply["profile"] as Dictionary).duplicate(true)
-	return true
 
 # ---- T384 (V61): the join handshake is the only thing a stranger can reach ----
 # Before a peer is admitted it may send exactly: one hello ("token:..."), and -- only if
@@ -468,7 +348,7 @@ const HELLO_MAX_BYTES := 256
 ## shapes, content (mechs, weapons, maps, modes, skills), server-decided numbers, a Godot
 ## upgrade. tools/oracles/net_security.py hashes the @rpc signatures and fails the suite
 ## until this is bumped with them.
-const NET_VERSION := 8  # 8: 0.8.1 -- Shield Capacity scales physical shields (T570), hardpoints re-solved (T569); 7: 0.8.0 -- late-join catch-up RPC (T557) + F9 mark RPC (T556, was 6); 5: 0.7.0 -- WebSocket for everyone (T422); 4: 0.6.0 -- new mechs / weapons / maps (T454-T460) + snapshots on their own channel (T465) + Taurus CHARGE (T473) + health in snapshots (T474) + team choice (T476); 3: 0.5.0 -- Jolt physics (T429), Denali (T430), lunge v2 (T404), beacon rush (T434); 2: lobby carries idle_wait / sitting_out (T400)
+const NET_VERSION := 9  # 9: accounts + the official server archived (T588: _rpc_account_profile gone, hello ticket always empty) until a release; 8: 0.8.1 -- Shield Capacity scales physical shields (T570), hardpoints re-solved (T569); 7: 0.8.0 -- late-join catch-up RPC (T557) + F9 mark RPC (T556, was 6); 5: 0.7.0 -- WebSocket for everyone (T422); 4: 0.6.0 -- new mechs / weapons / maps (T454-T460) + snapshots on their own channel (T465) + Taurus CHARGE (T473) + health in snapshots (T474) + team choice (T476); 3: 0.5.0 -- Jolt physics (T429), Denali (T430), lunge v2 (T404), beacon rush (T434); 2: lobby carries idle_wait / sitting_out (T400)
 const HELLO_TIMEOUT_S := 4.0
 const MAX_PENDING_PER_ADDR := 3   # connections still in the handshake, per address
 const MAX_PEERS_PER_ADDR := 8     # calibration knob: players behind one router (LAN party)
@@ -492,7 +372,7 @@ func _drop_pending(id: int, why: String) -> void:
 		if mp is WebSocketMultiplayerPeer and (mp as WebSocketMultiplayerPeer).get_peer_address(id) != "":
 			mp.disconnect_peer(id, true)  # T422: and close its socket now (SceneMultiplayer leaves it open)
 
-## T400: the server owner's ban list -- user://banned.txt, one address or account email a
+## T400: the server owner's ban list -- user://banned.txt, one address a
 ## line (# = comment). Read at every join, so an edit needs no restart.
 ## ponytail: checked at join only; to remove someone who is connected, add the line and restart.
 const BAN_FILE := "user://banned.txt"
@@ -509,7 +389,6 @@ func _forget_peer(id: int) -> void:
 	_waiting_since.erase(id)
 	_peer_addr.erase(id)
 	_late_tokens.erase(id)
-	_peer_accounts.erase(id)
 	_refusals.erase(id)
 	_rate.erase(id)
 
@@ -592,9 +471,8 @@ func _on_mp_peer_authenticating(id: int) -> void:
 				_drop_pending(id, "no hello"))
 		return
 	server_heard = false  # B101
-	# hello = token:<rejoin token>|<join ticket or nothing>|<NET_VERSION>
-	var hello := "token:%s|%s|%d" % [player_token(), _join_ticket, NET_VERSION]  # T207 / T385: the ticket ties this peer to the account, once
-	_join_ticket = ""
+	# hello = token:<rejoin token>|<empty: was T385's account join ticket, archived by T588>|<NET_VERSION>
+	var hello := "token:%s||%d" % [player_token(), NET_VERSION]
 	(multiplayer as SceneMultiplayer).send_auth(id, hello.to_utf8_buffer())
 
 func _on_mp_auth(id: int, data: PackedByteArray) -> void:
@@ -623,15 +501,6 @@ func _on_mp_auth(id: int, data: PackedByteArray) -> void:
 				get_tree().create_timer(2.0, true).timeout.connect(_drop_pending.bind(id, sorry))
 				return
 			_late_tokens[id] = _clean_token(msg.substr(6).get_slice("|", 0))
-			var ticket := _clean_token(msg.substr(6).get_slice("|", 1))  # T207 / T385 ("" = guest)
-			if ticket != "" and account_server != null:
-				var who: String = account_server.redeem(ticket)
-				if who != "" and _banned(who):
-					smp.send_auth(id, "You are banned from this server".to_utf8_buffer())
-					get_tree().create_timer(2.0, true).timeout.connect(_drop_pending.bind(id, "banned account"))
-					return
-				if who != "":
-					_peer_accounts[id] = who  # V61: server-private, never in the broadcast lobby
 			var arena := get_tree().current_scene
 			if mp_active_match["roster"].is_empty() or arena == null or not arena.has_method("late_state"):
 				smp.send_auth(id, AUTH_OK.to_utf8_buffer())
@@ -725,17 +594,11 @@ func _rpc_send_meta(meta: Dictionary) -> void:
 	if not net_rate_ok(sender, "meta", 2):
 		return
 	var entry: Dictionary = mp_lobby["peers"][sender]
-	var email: String = _peer_accounts.get(sender, "") if account_server != null else ""
-	if email != "":  # T207: a signed-in player's name / ELO / level come from its account
-		meta = account_server.profile(email)
 	# V61: a guest's profile is its own claim -- shaped and bounded here, never trusted for more
 	entry["pilot_name"] = clean_name(meta.get("pilot_name"))
 	entry["elo"]        = clean_int(meta.get("elo"), 100, 4000, 1000)
-	entry["level"]      = level_for_xp(clean_int(meta.get("xp"), 0, 1 << 30, 0)) if email != "" \
-			else clean_int(meta.get("level"), 1, _LEVEL_THRESHOLDS.size() + 1, 1)  # T536: an account's from its XP
-	# T332; T553 (user 2026-11-23: "trust people's local pilot [skill] information for now and switch it later"):
-	# a guest's sanitized claim counts on a dedicated server too. To switch back (T399), add here:
-	#   if dedicated and email == "": entry["skills"] = {}
+	entry["level"]      = clean_int(meta.get("level"), 1, _LEVEL_THRESHOLDS.size() + 1, 1)
+	# T332; T553 (user 2026-11-23: "trust people's local pilot [skill] information for now"): a sanitized claim
 	entry["skills"]     = sanitize_skills(meta.get("skills", {}), entry["level"])
 	broadcast_lobby()
 
@@ -747,13 +610,6 @@ func _on_mp_peer_disconnected(id: int) -> void:
 	if mp_active_match["roster"].is_empty() and mp_lobby["peers"].has(id):
 		mp_lobby["peers"].erase(id)
 		broadcast_lobby()
-	# T502 (user 2026-11-19: "When all your robots are dead when you leave still get rewards. Presumably
-	# this can only apply to an online server"): a signed-in player who leaves with the whole squad spent
-	# is still paid at match end -- the account is kept aside (server-private, V61) for it
-	if not mp_active_match["roster"].is_empty() and _peer_accounts.has(id):
-		var arena := get_tree().current_scene
-		if arena != null and arena.has_method("squad_spent") and arena.call("squad_spent", id):
-			_departed_accounts[id] = _peer_accounts[id]
 	_forget_peer.call_deferred(id)  # after every handler of this signal (Arena reads peer_token)
 
 func _on_mp_connection_failed() -> void:
@@ -1106,36 +962,6 @@ func _rpc_match_end(winner_team: int, stats: Array) -> void:
 	set_mouse_captured(false)
 	match_ended_mp.emit(winner_team, stats)
 	_update_mp_profile(winner_team, stats)
-	if multiplayer.is_server() and account_server != null:
-		_update_account_profiles(winner_team, stats)
-
-# T207: server -- each signed-in player's result goes to its account, then back to it.
-# T502: and the accounts of players who left with their squad spent (no one to send it back to).
-var _departed_accounts := {}  # server-private: peer id -> account email
-
-func _update_account_profiles(winner_team: int, stats: Array) -> void:
-	for entry in mp_active_match["roster"]:
-		var pid: int = int(entry.get("peer_id", 0))
-		var email: String = _peer_accounts.get(pid, _departed_accounts.get(pid, ""))
-		if pid < 2 or email == "":
-			continue
-		var before: Dictionary = account_server.profile(email)
-		var after := _apply_match_to(before, int(entry.get("team", -1)), winner_team, stats, pid)
-		account_server.save_profile(email, after)
-		print("[Server] account %s: elo %d -> %d" % [email, int(before.get("elo", 0)), int(after.get("elo", 0))])
-		if not _departed_accounts.has(pid):
-			_rpc_account_profile.rpc_id(pid, after)
-	_departed_accounts.clear()
-
-signal account_profile_updated
-
-@rpc("authority", "reliable")
-func _rpc_account_profile(prof: Dictionary) -> void:
-	if account.is_empty():
-		return
-	account["profile"] = prof
-	profile = prof.duplicate(true)
-	account_profile_updated.emit()
 
 ## Human opponents' pre-match ELOs for a player on `my_team`; bot ELO if none (V36).
 ## ponytail: bot fallback reads THIS peer's bot_difficulty, so the result table's
@@ -1183,12 +1009,12 @@ func _update_mp_profile(winner_team: int, stats: Array) -> void:
 		if entry.get("peer_id", 0) == my_peer_id:
 			my_team = entry.get("team", -1)
 			break
-	if my_team == -1 or not account.is_empty():
-		return  # T207: a signed-in player's result is applied on the server (_rpc_account_profile)
+	if my_team == -1:
+		return
 	_apply_match(my_team, winner_team, stats, my_peer_id)
 	save_profile()
 
-# T207: the same result math on an account's profile (server side).
+# T207: the result math on a given profile (probes kill_bounty / bot_drops).
 # ponytail: borrows `profile` for the call, so the skill/level helpers need no profile arg.
 func _apply_match_to(prof: Dictionary, my_team: int, winner_team: int, stats: Array, pid := 0) -> Dictionary:
 	var keep := profile

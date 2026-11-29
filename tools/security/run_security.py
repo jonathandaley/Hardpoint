@@ -2,7 +2,6 @@
 """T290: the security run. Starts a real dedicated server on loopback and attacks it
 from outside with three hostile clients, then checks the server came through:
 
-  account_attack.py   the account endpoint (TLS JSON lines)
   attacker.tscn       a modified game client (forged RPCs) + an honest "victim" player
   ws_attack.py        a peer that speaks WebSocket but not the game, or not even WebSocket
                       (handshake abuse, bad frames, fuzz, half-open floods) -- T422
@@ -10,7 +9,7 @@ from outside with three hostile clients, then checks the server came through:
 Every check prints `[sec] <name>: OK | VULN <why>`; exit code = number of VULN lines
 (0 = green). Everything targets 127.0.0.1 on a scratch userdata dir.
 
-    run_security.py [--port 28900] [--out DIR] [--godot PATH] [--skip account,client,raw]
+    run_security.py [--port 28900] [--out DIR] [--godot PATH] [--skip client,raw]
 """
 import argparse
 import os
@@ -83,10 +82,9 @@ def main():
     slog = os.path.join(out, "server.log")
     try:
         server = spawn("server", [args.godot, "--headless", "--path", ROOT, "--",
-                                  "--server=%d" % args.port, "--team-size=2", "--min-players=2",
-                                  "--accounts-open"])  # T576: the account attacks need it open
-        if not wait_port(args.port + 1, 30):
-            say("server_start", "the dedicated server did not open its account port")
+                                  "--server=%d" % args.port, "--team-size=2", "--min-players=2"])
+        if not wait_port(args.port, 30):
+            say("server_start", "the dedicated server did not open its game port")
             return 1
 
         victim_id = 0
@@ -119,11 +117,6 @@ def main():
             r = subprocess.run(wsa + ["--flood=1"], capture_output=True, text=True, timeout=90)
             collect(r.stdout)
 
-        # last: its floods use up this address's request / sign-up budget (the victim signed up above)
-        if "account" not in skip:
-            r = subprocess.run([sys.executable, os.path.join(HERE, "account_attack.py"), str(args.port + 1)],
-                               capture_output=True, text=True, timeout=600)
-            collect(r.stdout)
 
         # ---- did the server (and the honest player) come through? ----
         time.sleep(3.0)
@@ -135,8 +128,8 @@ def main():
         if "client" not in skip:
             hp = args.port + 10
             spawn("server2", [args.godot, "--headless", "--path", ROOT, "--", "--server=%d" % hp,
-                              "--team-size=2", "--min-players=1", "--lobby-idle=30", "--accounts-open"])
-            if wait_port(hp + 1, 30):
+                              "--team-size=2", "--min-players=1", "--lobby-idle=30"])
+            if wait_port(hp, 30):
                 for mode in ("idler", "victim"):
                     spawn(mode + "2", [args.godot, "--headless", "--path", ROOT, "res://tools/security/attacker.tscn", "--",
                                        "--sec-port=%d" % hp, "--sec-mode=%s" % mode, "--sec-secs=75"])
@@ -158,9 +151,6 @@ def main():
                 why = "script errors when a match starts without an idle player"
             say("lobby_hostage", why)
 
-        import account_attack
-        ok, dt = account_attack.alive(args.port + 1)
-        say("accounts_alive", "" if ok else "the account endpoint no longer answers (%.1f s)" % dt)
         if "client" not in skip:
             tail = [ln for ln in open(os.path.join(out, "victim.log"), errors="replace").read().splitlines()
                     if ln.startswith("[victim] t=")]

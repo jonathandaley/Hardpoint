@@ -17,7 +17,7 @@ GAME=28990
 rm -rf "$SCR"; mkdir -p "$SCR/profile" "$SCR/data"
 if [ "${NO_EXPORT:-0}" != 1 ]; then
 	"$GODOT" --headless --path "$ROOT" --export-release "Web" "$ROOT/build/web/index.html" > "$SCR/export.log" 2>&1
-	"$ROOT/deploy/web_http.sh" "$ROOT/build/web" || exit 1
+	"$ROOT/tools/web_http.sh" "$ROOT/build/web" || exit 1
 fi
 cat > "$SCR/profile/user.js" <<'EOF'
 user_pref("devtools.console.stdout.content", true);

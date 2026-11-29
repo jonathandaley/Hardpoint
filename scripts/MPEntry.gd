@@ -19,12 +19,6 @@ func _ready() -> void:
 	Game.mp_join_failed.connect(_on_mp_join_failed)
 	($TabContainer as TabContainer).current_tab = 1 if web else Game.mp_entry_tab  # T176
 	($TabContainer as TabContainer).set_tab_hidden(0, web)
-	if not Game.account.is_empty():  # T207: join the server you signed in to
-		_ip_edit.text = Game.account["host"]
-		_join_port_edit.text = str(Game.account["port"])
-	else:  # T266: the official server unless the player types another
-		_ip_edit.text = Game.OFFICIAL_HOST
-		_join_port_edit.text = str(Game.OFFICIAL_PORT)
 	if Game.autojoin != "":  # T422: the join= test switch
 		var at := Game.autojoin.rfind(":")
 		_ip_edit.text = Game.autojoin.left(at)
@@ -119,8 +113,7 @@ func _on_mp_connected(id: int) -> void:
 
 func _on_mp_join_failed() -> void:
 	_join_button.disabled = false
-	_show_error(Game.account_notice if Game.account_notice != "" else "Connection failed")  # T403
-	Game.account_notice = ""
+	_show_error("Connection failed")
 
 func _show_error(msg: String) -> void:
 	_error_label.text = msg

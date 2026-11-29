@@ -25,10 +25,10 @@ On Windows the `.exe` isn't code-signed: at "Windows protected your PC" click **
 then **Run anyway**.
 
 - **Single player:** FIND MATCH > SINGLE PLAYER -- pick a map, a mode and how many bots.
-- **Online:** FIND MATCH > JOIN; the official server is filled in. SIGN UP on the title screen to
-  keep your rating, XP and coins on the server (guests keep a local profile).
-- **Your own server:** see [`deploy/README.md`](deploy/README.md), or the flags in
-  [`docs/DEVELOPING.md`](docs/DEVELOPING.md).
+- **LAN:** FIND MATCH > HOST on one machine, JOIN from the others (or a headless host: the flags in
+  [`docs/DEVELOPING.md`](docs/DEVELOPING.md)). Your rating, XP and coins live in your local profile.
+- The official online server and accounts were retired (2026-11-28); the code is kept at the git
+  tag `online-archive`.
 
 ## Modes
 

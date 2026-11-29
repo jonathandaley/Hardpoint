@@ -80,3 +80,4 @@
 2026-11-28|T588|queued|user: online server archived (keep LAN, tag online-archive then delete, cancel T571-T575); NEEDS_HUMAN: server shutdown commands
 2026-11-28|T583+T587|DONE|(this commit)|Kanchenjunga tilts again; body self-fights (21 pairs, 10 mechs) fixed by kit growth ranks + leg insets + Everest shield merge; probe mech_zfight red -> green; hardpoints re-solved; suite 250/252, bot_lock + map_stuck pass rerun alone (load flakes)
 2026-11-28|T584|DONE|(this commit)|pod ride holds the camera (handler order let the spectator cam take over on respawned mechs); ride runs in _process; probe self_destruct red -> green; suite 251/252 (bot_lock flaky since T577 sidesteps -> T590)
+2026-11-28|T588|DONE|(this commit)|online server + accounts archived (tag online-archive) and deleted; headless --server kept as LAN/test host; PLAY only; NET 9; suite 246/246, security 0 VULN, net sweep 91/92 (bad-net prediction flake -> T590, green rerun)

@@ -2,8 +2,7 @@ extends "res://autoloads/game/SyncLog.gd"
 # T393 part 2 (T290 audit: Game.gd ~1900 lines): Game's local progression -- the skill tree, the
 # profile (ELO / XP / levels / coins / skills), the hangar loadout + presets, settings, the gameplay
 # RNG -- and their files. Game.gd extends this script, so every name stays Game.<name>. Nothing here
-# reaches into Game's own members; `account` (signed in = the server owns the profile) lives here
-# because the skill buttons check it, and Game's accounts code fills it.
+# reaches into Game's own members.
 
 const _SAVE_PATH     := "user://profile.cfg"
 const _SETTINGS_PATH := "user://settings.cfg"
@@ -123,9 +122,6 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 func seed_rng(s: int) -> void:
 	rng.seed = s
 
-## T207: signed in = {host, port, email, session, profile} (Game's accounts section fills it).
-var account: Dictionary = {}
-
 ## T192: a callsign saved on this machine = signed in (TitleScreen skips the guest path).
 ## The file also holds the loadout, so the pilot_name key is the test, not the file.
 var has_profile := false
@@ -146,8 +142,6 @@ func _load_profile() -> void:
 	_check_level_up()  # T536: the level curve changed -- a save's level follows its XP
 
 func save_profile() -> void:
-	if not account.is_empty():
-		return  # T207: an account's profile lives on its server
 	var cfg := ConfigFile.new()
 	cfg.load(_SAVE_PATH)
 	cfg.set_value("profile", "pilot_name",  profile.get("pilot_name",  "Pilot"))
@@ -224,21 +218,19 @@ func can_upgrade(key: String) -> bool:
 		return false
 	return profile.get("coins", 0) >= _SKILL_FIB_COSTS[lv - 1]
 
-# T213: signed in, a skill changes on the account's server (account_skill); these are
-# the local (guest) path.
 func unlock_skill(key: String) -> bool:
-	if not account.is_empty() or not _skill_apply("unlock_skill", key):
+	if not _skill_apply("unlock_skill", key):
 		return false
 	save_profile()
 	return true
 
 func upgrade_skill(key: String) -> bool:
-	if not account.is_empty() or not _skill_apply("upgrade_skill", key):
+	if not _skill_apply("upgrade_skill", key):
 		return false
 	save_profile()
 	return true
 
-# The rules-checked change to `profile` (no save): local skills and, borrowed, accounts.
+# The rules-checked change to `profile` (no save).
 func _skill_apply(op: String, key: String) -> bool:
 	if op == "unlock_skill":
 		if not can_unlock(key):
@@ -257,15 +249,6 @@ func _skill_apply(op: String, key: String) -> bool:
 		profile["skills"] = skills
 		return true
 	return false
-
-## Server (AccountServer, main thread): the same rules on an account's profile; {} = refused.
-func skill_op_on(prof: Dictionary, op: String, key: String) -> Dictionary:
-	var keep := profile
-	profile = prof.duplicate(true)
-	var ok := _skill_apply(op, key)
-	var out := profile
-	profile = keep
-	return out if ok else {}
 
 func get_skill_effect(key: String) -> float:
 	var def: Dictionary = SKILL_TREE.get(key, {})
@@ -300,7 +283,7 @@ static func skill_max(key: String) -> int:
 	return int(SKILL_TREE.get(key, {}).get("max_level", 12))
 
 ## T332 / V41: skills as a client reports them -- known keys, levels 1..12, no more unlocks
-## than its level allows (skill_points_available). Accounts' come from the server profile.
+## than its level allows (skill_points_available).
 static func sanitize_skills(raw, level: int) -> Dictionary:
 	var out := {}
 	if not raw is Dictionary:

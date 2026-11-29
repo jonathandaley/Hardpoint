@@ -93,8 +93,8 @@ def main():
 
 def _run_scenarios(args, scenarios, net, label, results):
     # T293: --scen-jobs N runs N scenarios side by side. Each worker k > 0 runs a copy of its
-    # scenario moved to port + 100*k (scenario ports are consecutive; the account port +1 and
-    # proxy +1000 of neighbours would collide). Results print in scenario order.
+    # scenario moved to port + 100*k (scenario ports are consecutive; the proxy +1000 of
+    # neighbours would collide). Results print in scenario order.
     import queue
     from concurrent.futures import ThreadPoolExecutor
     todo = []
@@ -174,7 +174,7 @@ def _run_probes(args, results):
     godot = args.godot or os.environ.get("GODOT", os.path.expanduser("~/bin/godot"))
 
     # engine ERROR lines a probe is meant to provoke (the refusal IS the pass)
-    PROBE_EXPECTED = {"account_pin": r"^ERROR: TLS handshake error"}  # T401: an impostor certificate refused
+    PROBE_EXPECTED = {}
 
     def one(probe):
         name = "probe:" + os.path.basename(probe)[:-5]

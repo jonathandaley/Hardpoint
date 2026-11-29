@@ -50,7 +50,7 @@ func _ready() -> void:
 	if peers[4].has("sitting_out"):
 		_fail("readying up did not bring the player back in")
 	Game._countdown_id += 1  # cancel the pending start: this probe has no match to run
-	# ban list: an address or an account email a line, comments and case ignored
+	# ban list: one entry a line, comments and case ignored
 	var f := FileAccess.open(Game.BAN_FILE, FileAccess.WRITE)
 	f.store_string("# troublemakers\n203.0.113.9\n  Mallory@Example.com \n\n")
 	f.close()

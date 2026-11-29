@@ -355,9 +355,6 @@ func _chaos_pick(arena: Node, hud: Node) -> void:
 # whose ENet ids sort opposite to their process names swap pick vs input spec.
 # A stuck step prints "[Harness] MENU FAIL ..." and exits 3 (crash_scan, menu_flow).
 func _menu_flow() -> void:
-	var acct: Dictionary = _scenario.get("peers", {}).get(_sync_role(), {}).get("account", {})
-	if not acct.is_empty() and not await _account_signup(acct):
-		return
 	var sq = _scenario.get("peers", {}).get(_sync_role(), {}).get("squad", [])
 	_random_squad = sq is String and sq == "random"  # T555
 	var squad: Array = sq if sq is Array else []
@@ -390,22 +387,6 @@ func _menu_flow() -> void:
 	await get_tree().process_frame
 	_click("StartButton")
 
-# T207: sign up on the server's account endpoint the way the Account screen does
-# (Game.account_request + Game.sign_in); the menus then run signed in.
-func _account_signup(acct: Dictionary) -> bool:
-	var req := {"op": "signup", "email": acct["email"], "password": acct["password"], "callsign": acct.get("callsign", "Pilot")}
-	var reply: Dictionary = await Game.account_request("127.0.0.1", _port, req)
-	if not reply.get("ok", false):
-		_menu_fail("account signup: %s" % reply.get("error", "?"))
-		return false
-	Game.sign_in("127.0.0.1", _port, String(acct["email"]).to_lower(), reply)
-	if _connect_port > 0:
-		Game.account["game_port"] = _connect_port  # T385: the same server, reached through the chaos proxy
-	print("[Harness] account signed in: %s" % Game.account["email"])
-	Game.account_profile_updated.connect(func() -> void:
-		print("[Harness] account_profile elo=%d" % int(Game.profile.get("elo", 0))))
-	return true
-
 # Title -> SignIn -> Hangar (optional squad) -> FIND MATCH -> HOST or JOIN -> MPEntry by real clicks.
 func _menu_connect(squad: Array = []) -> bool:
 	# T186: a fresh start begins at the title; a rejoin after a pause-quit, in the hangar
@@ -415,7 +396,7 @@ func _menu_connect(squad: Array = []) -> bool:
 	if not await _wait_until(start, "scene TitleScreen or Hangar"):
 		return false
 	if get_tree().current_scene.name == "TitleScreen":
-		_click("PlayButton")  # T192: PLAY AS GUEST -> callsign; a saved profile -> straight to the hangar
+		_click("PlayButton")  # T192 / T588: PLAY -> callsign; a saved profile -> straight to the hangar
 		var next := func() -> bool:
 			var cs := get_tree().current_scene
 			return cs != null and (cs.name == "SignIn" or cs.name == "Hangar")
@@ -629,10 +610,6 @@ func _process(_delta: float) -> void:
 			scene.name if scene != null else "<none>"])
 	if _deadline_frame >= 0 and Engine.get_physics_frames() >= _deadline_frame and not _quitting:
 		print("[Harness] duration reached, quitting (%s)" % _role)
-		if not Game.account.is_empty():  # T207: account results must not land in the local file
-			var cfg := ConfigFile.new()
-			cfg.load("user://profile.cfg")
-			print("[Harness] local_profile elo=%s" % str(cfg.get_value("profile", "elo", "none")))
 		Game.disconnect_mp()
 		_quit_clean(0)
 

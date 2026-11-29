@@ -9,7 +9,7 @@ real server).
    `get_remote_sender_id()` in its own body (V41): who is asking is never a parameter.
 3. Game code never decodes objects from the network, never evaluates text as code, never
    starts processes: BANNED below. `bytes_to_var(` only at the audited sites in VAR_OK.
-   The hello never carries an account session (T385: single-use join tickets).
+   The hello never carries a session secret (T385; accounts archived by T588).
 4. Handlers of client input never `push_error` a refusal (Game.net_refuse: rate-limited),
    and never convert a client's value with a bare `String(` / `int(` / `float(` /`str(`
    on `.get(` of the payload -- the type must be checked first (clean_int, clean_name,
@@ -58,9 +58,9 @@ BANNED = {
     "client_unsafe(": None,  # allowed only at TLS_UNSAFE_OK
 }
 VAR_OK = {("autoloads/Game.gd", "_on_mp_auth")}       # client decoding the server's late-join state
-TLS_UNSAFE_OK = {("autoloads/Game.gd", "_account_tls")}  # unofficial servers only; the official host is pinned (T401)
+TLS_UNSAFE_OK = set()  # T588: the account TLS (T401) is archived; no unchecked TLS anywhere
 
-NET_SIG = (8, "12e762cc57f77d7d")  # (Game.NET_VERSION, rpc_hash()) -- change both together, never the hash alone
+NET_SIG = (9, "a037e65cfe911021")  # (Game.NET_VERSION, rpc_hash()) -- change both together, never the hash alone
 
 _SIG = re.compile(r'@rpc\(([^)]*)\)\s*\n\s*func\s+(\w+)\s*\(([^)]*)\)')
 _FUNC = re.compile(r'^(?:static\s+)?func\s+(\w+)\s*\(', re.M)

@@ -4,7 +4,7 @@ extends Node
 # could: forged damage, other players' input, junk squads, server-only RPCs, bad types.
 # Loopback only (HOST is a constant). Lines: `[sec] <name>: OK | VULN <why>`.
 #   godot --headless --path . res://tools/security/attacker.tscn -- --sec-port=N --sec-mode=attacker|victim
-# victim = an honest signed-in player the attacks are aimed at; it reports what it sees.
+# victim = an honest player the attacks are aimed at; it reports what it sees.
 
 const HOST := "127.0.0.1"
 var _port := 0
@@ -87,15 +87,8 @@ func _in_match() -> bool:
 # ---- the honest player ----
 
 func _victim() -> void:
-	var email := "victim%d@example.com" % (Time.get_ticks_usec() % 1000000)
-	var reply: Dictionary = await Game.account_request(HOST, _port,
-		{"op": "signup", "email": email, "password": "victim-password-1", "callsign": "Victim"})
-	if not reply.get("ok", false):
-		print("[victim] sign-up failed: %s" % reply)
-		get_tree().quit(1)
-		return
-	Game.sign_in(HOST, _port, email, reply)
-	print("[victim] email=%s token=%s" % [email, Game.player_token()])
+	Game.profile["pilot_name"] = "Victim"
+	print("[victim] token=%s" % Game.player_token())
 	if not await _join_lobby():
 		get_tree().quit(1)
 		return
@@ -189,7 +182,6 @@ func _lobby_attacks() -> void:
 	Game._rpc_sync_lobby.rpc_id(1, {"peers": {}, "bot_fill": false, "team_size": 6, "map_path": "res://x", "match_seed": 1})
 	Game._rpc_change_scene.rpc_id(1, "res://scenes/ui/TitleScreen.tscn")
 	Game._rpc_match_end.rpc_id(1, 0, [])
-	Game._rpc_account_profile.rpc_id(1, {"coins": 999999})
 	await _wait(1.0)
 	Game._rpc_set_ready.rpc_id(1, false)  # makes the server rebroadcast its real lobby
 	await _wait(1.0)

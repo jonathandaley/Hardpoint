@@ -1,9 +1,9 @@
 #!/bin/sh
-# T566: let the web export run from a plain-http page (http://lemon.limedaley.com:25573, until T421's
+# T566: let the web export run from a plain-http page off localhost (a LAN address; T421
 # https). Godot's loader refuses any non-secure context, though this no-threads build needs none of
 # what that guards -- except the AudioWorklet, which the sound setup calls unguarded (SoundManager
 # switches to stream playback there). Fails loudly if a Godot upgrade changes either line.
-#   deploy/web_http.sh <web export dir>
+#   tools/web_http.sh <web export dir>
 set -eu
 JS="$1/index.js"
 for pat in 'if (!Features.isSecureContext()) {' 'GodotAudio.audioPositionWorkletPromise=ctx.audioWorklet.addModule(path);'; do

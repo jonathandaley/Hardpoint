@@ -18,10 +18,6 @@ Plan of record: `docs/MP_AUTODEBUG_PLAN.md` §9. Queue: SPEC.md §T.
    no autostash while they're uncommitted (it rewrote the file under their editor once) --
    fetch, `git rev-list --count HEAD..FETCH_HEAD`, plain push if 0, else commit first, then
    pull --rebase; and re-read the file right before every edit of it, changing only your lines.
-0b. **Mine.** `python3 tools/mine_sessions.py` (T556): the online server's finished matches since the
-   last run. A new FAIL, ERROR line or F9 mark (the user pressed it: something looked wrong) → a §T
-   BUG row quoting the match and time (marks first: they are human-found), then pick. Exit 2 (not
-   readable yet) → skip until the user has run `sudo deploy/install.sh`.
 1. **Pick.** First §T row in table order (rows may be inserted out of number
    order to reprioritize) with status `.` or `~`, T138 or later, not parked by the user and
    not BLOCKED on something only the user can give (rows blocked under the old 3-strikes rule
@@ -114,8 +110,8 @@ red -> bisect the local commits (git stash / checkout), fix or drop the culprit 
   BLOCKED with symptoms + what was tried + what's needed, leave row `~`, move on. Never retry
   the same idea twice.
 - **Network security (V61 / V62, docs/SECURITY.md).** Any task touching an `@rpc`, the join
-  handshake, the lobby dict, accounts, or data a server sends a client: read
-  docs/SECURITY.md first. A new `any_peer` RPC or handshake / account field needs its attack
+  handshake, the lobby dict, or data a server sends a client: read
+  docs/SECURITY.md first. A new `any_peer` RPC or handshake field needs its attack
   in `tools/security/` in the same task. The suite's `security` step must stay at 0 VULN;
   never loosen it, the net_security oracle's lists, or a limit constant to get green --
   that is a NEEDS_HUMAN question.

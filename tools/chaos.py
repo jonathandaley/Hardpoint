@@ -29,7 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 OUT = os.path.join(REPO, "build", "chaos")
-PORT_BASE = 9500  # + 10 per parallel job (account port +1, proxy +1000): clear of the suite's 89xx
+PORT_BASE = 9500  # + 10 per parallel job (proxy +1000): clear of the suite's 89xx
 
 ORACLES = ["dedicated", "menu_flow", "spawn_join", "team_assignment", "transform_desync", "health_desync",
            "ammo_desync", "reload_desync", "active_set_desync", "ability_desync", "lock_target",

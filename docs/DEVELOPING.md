@@ -1,7 +1,7 @@
 # Developing Hardpoint
 
-Notes for working on the game itself. Players want the [README](../README.md); the online
-server's operator wants [`deploy/README.md`](../deploy/README.md).
+Notes for working on the game itself. Players want the [README](../README.md). The online server
+kit and accounts were retired (T588); they are at the git tag `online-archive`.
 
 ## Run from source
 
@@ -27,18 +27,18 @@ python3 tools/selftest.py                           # determinism baseline (sim 
 - `tools/scenarios/` + `tools/oracles/` -- scripted multiplayer runs (`tools/mp_harness/`) checked by oracles.
 - Hand-run probes write a profile: prefix them with `XDG_DATA_HOME=<scratch dir>`.
 
-## Dedicated server by hand
+## Headless host by hand
 
-The online server runs from the kit in [`deploy/`](../deploy/README.md). For a LAN game or a test:
+A LAN host without a player (the tests use it too):
 
 ```bash
-godot --headless --path . -- --server                   # WebSocket on TCP 8910, accounts on TCP 8911
+godot --headless --path . -- --server                   # WebSocket on TCP 8910
 ./hardpoint_X.Y.Z.x86_64 --headless -- --server=9000 --team-size=3 --min-players=2
 ```
 
 | Flag | Meaning |
 |---|---|
-| `--server[=PORT]` | host; accounts listen on PORT + 1 (TCP, TLS) |
+| `--server[=PORT]` | host on PORT (default 8910) |
 | `--team-size=N` | bots fill each team to N (default 5); `--no-bots` turns that off |
 | `--mode=beacons\|rush\|deathmatch` | game mode (default beacons) |
 | `--map=res://resources/maps/<Map>.tres` | fixed map |
@@ -63,8 +63,6 @@ ready and returns to the lobby when it ends. Open TCP on both ports (the game po
    `unzip -j <tpz> templates/windows_release_x86_64.exe -d build/templates/`.
    Use `--export-release`: debug templates put "(DEBUG)" in the window title.
 4. Publish a GitHub release with both builds, `LICENSE` and `THIRD_PARTY.md`.
-5. The same day, update the online server: [`deploy/README.md`](../deploy/README.md), "Updating to a
-   new version".
 
 ## Architecture
 

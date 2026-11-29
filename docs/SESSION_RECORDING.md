@@ -16,15 +16,7 @@ afterwards. Nothing to switch on.
 
 ## Marking a moment: F9 (T556)
 
-In an online match, press **F9** when something looks wrong ("MARKED" shows at the bottom). The
-mark goes into the server's recording and its log, and into your own if you record. Nothing else
-needed: tools/mine_sessions.py on the dev PC lists every mark with its match time and cuts the
-recording around it (build/mined/).
-
-## The online server's recordings (T556)
-
-The installed server records every match to `/var/lib/hardpoint-sessions/` (newest 20 matches,
-~1 GB at most); `deploy/install.sh` lets the admin who ran it read that folder and the server's
-journal. `python3 tools/mine_sessions.py` checks each finished match not checked before (the
-server-side oracles; cross-peer checks need a client's recording too), lists F9 marks, and
-prints the journal's ERROR / MARK lines since the last run. Exit 1 = something to look at.
+In a multiplayer match, press **F9** when something looks wrong ("MARKED" shows at the bottom). The
+mark goes into the host's recording and log, and into your own if you record; say roughly when it
+was and the agent cuts that window (`tools/session_window.py`). (The online server's recordings and
+`tools/mine_sessions.py` were retired with it, T588; see the tag `online-archive`.)
