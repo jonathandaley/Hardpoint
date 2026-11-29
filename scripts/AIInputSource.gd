@@ -132,6 +132,19 @@ func _find_targets() -> void:
 	var pawn := get_parent().get("pawn") as Node
 	if pawn != null and pawn.has_signal("damaged"):
 		pawn.damaged.connect(_on_pawn_damaged)
+	if pawn != null and pawn.has_signal("damage_event"):
+		pawn.damage_event.connect(_on_pawn_hit)  # T577: beams -> jink
+
+## T577: a beam (laser / arc / flamer) on us keeps the jink going; one roll per engagement.
+func _on_pawn_hit(_amount: float, source: Node) -> void:
+	if not (source is LaserCannon or source is ArcWeapon or source is Flamer):
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _beam_seen > BEAM_FORGET_S:
+		_beam_jink = _rng.randf() < _dodge_chance()
+	_beam_seen = now
+	if _beam_jink:
+		_jink_t = JINK_HOLD_S
 
 # T169: shot by someone other than our target -> turn on them now, unless we're about
 # to finish the current target. Either way the attacker scores a bonus for a while.
@@ -255,8 +268,8 @@ func _score(from: Node3D, em: Node3D) -> float:
 # everything that would make a significant difference, and if that uses too much CPU, we can tune it" / "simple
 # solutions when they are sufficient"): Settings SMARTER ELITES (more CPU), Elite bots only, off by default.
 # Uses what a player sees (tags + minimap: every unstealthed enemy's position). Pieces: harder focus fire,
-# beacon judgement (no lone walk into an outnumbered beacon, defend an owned one under threat), sidestepping
-# incoming explosive shots, re-pathing twice as often.
+# beacon judgement (no lone walk into an outnumbered beacon, defend an owned one under threat), re-pathing
+# twice as often. (Its sidestep became T577's dodging, every tier by chance.)
 const PLUS_OUTNUMBERED := 8.0   # beacon score off when more enemies than our bots near it
 const PLUS_DEFEND := 12.0       # beacon score on: ours, enemies near, none of ours headed there
 const PLUS_NEAR_M := 30.0       # "near a beacon"
@@ -265,6 +278,24 @@ const DODGE_MISS_M := 3.0       # passing closer than this = dodge
 const DODGE_S := 0.4            # how long the sidestep lasts
 var _dodge_t := 0.0
 var _dodge_vec := Vector2.ZERO
+# T577 (user 2026-11-28: "Elites trying to sidestep homing rockets doesn't work, as those don't miss. They should
+# still try to dodge other bullets." / "Elites should dodge to the limit of what the mechs can do. Chance to dodge
+# on lower ones." / "Dodging lasers makes it harder to aim them, so jinking there is still useful."): every
+# straight shot in flight (group "shots"; homing skipped) on a collision course is sidestepped when the mech can
+# get clear in the time left (_reach: its walk speed + acceleration) -- Elite always, lower tiers by DODGE_CHANCE,
+# rolled once per shot. A beam on the bot (laser / arc / flamer damage) -> it jinks: a new side every ~JINK_S.
+const DODGE_CHANCE := [0.0, 0.15, 0.3, 0.55, 1.0]  # Easy .. Elite. ponytail: my numbers, tune here
+const DODGE_CLEAR_M := 1.6  # a shot passing farther than this (x the mech's scale) off its centre misses
+const JINK_S := 0.3
+const JINK_HOLD_S := 0.35  # each beam damage tick keeps the jink going this long
+const BEAM_FORGET_S := 1.0  # a beam gap longer than this = a new engagement (a new roll)
+var _dodge_rolled := {}  # shot instance id -> dodge it?
+var _jink_t := 0.0
+var _jink_flip := 0.0
+var _jink_sign := 1.0
+var _jink_vec := Vector2.ZERO
+var _beam_seen := -10.0
+var _beam_jink := false
 
 # T522: an enemy Orbital Strike's ring (OrbitalStrike.pending, every peer) -- Medium+ bots inside it walk
 # straight out from its centre (the counterplay a player has: the ring shows where it lands).
@@ -285,9 +316,20 @@ func _strike_escape(bot_mech: Node3D) -> Vector2:
 		return _to_move(bot_mech, away.normalized())
 	return Vector2.ZERO
 
+func _level() -> int:
+	return difficulty if difficulty >= 0 else int(Game.settings.get("bot_difficulty", 1))
+
 func _plus() -> bool:
-	var lvl: int = difficulty if difficulty >= 0 else int(Game.settings.get("bot_difficulty", 1))
-	return lvl >= 4 and bool(Game.settings.get("bots_plus", false))
+	return _level() >= 4 and bool(Game.settings.get("bots_plus", false))
+
+func _dodge_chance() -> float:
+	return float(DODGE_CHANCE[clampi(_level(), 0, DODGE_CHANCE.size() - 1)])
+
+## T577: metres sideways a mech gets in t seconds from standing (accelerating at a up to speed v).
+static func _reach(t: float, v: float, a: float) -> float:
+	if a <= 0.0 or t < v / a:
+		return 0.5 * a * t * t if a > 0.0 else v * t
+	return v * t - 0.5 * v * v / a
 
 ## Bots+: known enemies within PLUS_NEAR_M of a beacon.
 func _enemies_near(p: Vector3) -> int:
@@ -297,14 +339,22 @@ func _enemies_near(p: Vector3) -> int:
 			n += 1
 	return n
 
-## Bots+: an incoming explosive shot that will pass within DODGE_MISS_M in the next DODGE_LOOK_S ->
-## a sidestep (move input, local) across its path for DODGE_S. Server: the real shots.
+## An incoming straight shot that will pass within DODGE_MISS_M in the next DODGE_LOOK_S, that the mech can
+## get clear of in time -> a sidestep (move input, local) across its path for DODGE_S. Server: the real shots.
 func _check_dodge(bot_mech: Node3D) -> void:
+	var chance := _dodge_chance()
+	if chance <= 0.0:
+		return
+	if _dodge_rolled.size() > 512:
+		_dodge_rolled.clear()  # ponytail: ids of long-gone shots; a live one just rolls again
 	var p := bot_mech.global_position + Vector3.UP
-	for s in get_tree().get_nodes_in_group("explosive_shots"):
-		if not is_instance_valid(s) or int(s.get("team")) == _own_team:
+	var mv: float = float(bot_mech.get("walk_speed"))
+	var ma: float = float(bot_mech.get("turn_acceleration"))
+	for s in get_tree().get_nodes_in_group("shots"):
+		if not is_instance_valid(s) or s is HomingProjectile or int(s.get("team")) == _own_team:
 			continue
-		var v: Vector3 = s.get("_vel") if s.get("_vel") != Vector3.ZERO else -(s as Node3D).global_transform.basis.z * float(s.get("speed"))
+		var sv = s.get("_vel")
+		var v: Vector3 = sv if sv is Vector3 and sv != Vector3.ZERO else -(s as Node3D).global_transform.basis.z * float(s.get("speed"))
 		var rel := p - (s as Node3D).global_position
 		var vv := v.length_squared()
 		if vv < 1.0:
@@ -312,7 +362,13 @@ func _check_dodge(bot_mech: Node3D) -> void:
 		var t := rel.dot(v) / vv  # time of closest approach
 		if t < 0.0 or t > DODGE_LOOK_S:
 			continue
-		if (rel - v * t).length() > DODGE_MISS_M:
+		var miss := (rel - v * t).length()
+		if miss > DODGE_MISS_M or _reach(t, mv, ma) < DODGE_CLEAR_M * bot_mech.scale.x - miss:
+			continue  # passes clear, or can't be got out of in time: no wasted step
+		var id := (s as Node).get_instance_id()
+		if not _dodge_rolled.has(id):
+			_dodge_rolled[id] = _rng.randf() < chance
+		if not _dodge_rolled[id]:
 			continue
 		var side := Vector3(-v.z, 0.0, v.x).normalized()
 		if side.dot(rel) < 0.0:
@@ -787,12 +843,23 @@ func _physics_process_impl(delta: float) -> void:
 		var out := _strike_escape(bot_mech)
 		if out != Vector2.ZERO:
 			_move_dir = out
-	if _plus():  # T520(e): sidestep an incoming explosive shot
+	if _dodge_chance() > 0.0:  # T520(e) / T577: sidestep an incoming shot; jink under a beam
 		if _dodge_t <= 0.0:
 			_check_dodge(bot_mech)
 		if _dodge_t > 0.0:
 			_dodge_t -= delta
 			_move_dir = _dodge_vec
+		elif _jink_t > 0.0:
+			_jink_t -= delta
+			_jink_flip -= delta
+			if _jink_flip <= 0.0:
+				_jink_flip = _rng.randf_range(JINK_S * 0.7, JINK_S * 1.3)
+				_jink_sign = -_jink_sign
+				var atk = bot_mech.get("last_attacker")
+				var line: Vector3 = bot_mech.global_position - (atk as Node3D).global_position \
+						if atk is Node3D and is_instance_valid(atk) else -bot_mech.global_transform.basis.z
+				_jink_vec = _to_move(bot_mech, Vector3(-line.z, 0.0, line.x).normalized() * _jink_sign)
+			_move_dir = _jink_vec
 
 	_ability_press = false
 	_reload_press = false

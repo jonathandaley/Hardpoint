@@ -69,8 +69,7 @@ func _spawn_smoke() -> void:
 # T525: a plain-sphere bullet (ProjectileGrey) is drawn by the arena's FxPool -- one draw for all of
 # them -- and hides its own mesh; other projectile looks (missiles) keep theirs.
 func _ready() -> void:
-	if explode:
-		add_to_group("explosive_shots")  # T520(e): what Bots+ Elites sidestep (missiles, rockets, shells)
+	add_to_group("shots")  # T520(e) / T577: what bots sidestep (homing ones skipped there)
 	if tracer and VFX._fx() != null:
 		VFX._fx().streak(self)  # T551: the pool draws it with the bullets (no extra draw)
 	var mi := get_node_or_null("Mesh") as MeshInstance3D

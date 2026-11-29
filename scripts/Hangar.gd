@@ -652,7 +652,7 @@ const WEAPON_DESC := {
 	"SHOTGUN": "A spray of pellets: brutal up close, wasted at range. Arena brawlers' first choice.",
 	"MISSILE": "A short-range salvo of small missiles with splash damage. Cheap, loud and everywhere.",
 	"ROCKET": "Needs a lock (hold the box on a target), then fires a homing rocket that hits hard. Lock early, fire once.",
-	"LASER": "A continuous beam: keep it on the target, nothing to lead or dodge. Kestrel pilots hold it like a searchlight.",
+	"LASER": "A continuous beam: keep it on the target, nothing to lead -- a jinking target makes you re-track. Kestrel pilots hold it like a searchlight.",
 	"ARC": "Needs a lock, then throws lightning at the target -- no travel time, no miss once locked. Bred from a mining cutter.",
 	"MORTAR": "Lobs a shell high over anything in the way onto where you aim -- a ring shows where it will land. Slow to fire, slow to reload, hits everything near the landing. Siege crews swear by it.",  # T458
 	"INFERNO": "A cone of fire for close work: everything in front of it burns, and keeps burning for 2 s after. The tank refills while you're not firing. Foundry crews never put theirs down.",  # T457

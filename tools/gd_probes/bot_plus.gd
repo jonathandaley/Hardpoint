@@ -1,6 +1,5 @@
 extends Node
-# T520(e) probe -- BOTS+ (Settings SMARTER ELITES, Elite bots only): the switch; an incoming explosive
-# shot on a collision course gets a sidestep, one passing 10 m off doesn't; between two neutral beacons
+# T520(e) probe -- BOTS+ (Settings SMARTER ELITES, Elite bots only): the switch; (dodging: probe ai_dodge); between two neutral beacons
 # the nearer one with 3 enemies on it and nobody of ours headed there loses to the free one (without
 # Bots+ the nearer one wins).
 
@@ -42,26 +41,7 @@ func _ready() -> void:
 	ai.set("difficulty", 4)
 	if not ai.call("_plus"):
 		bad.append("Bots+ off for an Elite with the setting on")
-	# dodge: a rocket 20 m off flying at the bot / one aimed 10 m to the side
-	var shot: Node3D = load("res://scenes/weapons/ProjectileGrey.tscn").instantiate()
-	shot.set("explode", true)
-	shot.set("team", 0)
-	shot.set("speed", 30.0)
-	arena.add_child(shot)
-	shot.set_physics_process(false)
-	var at := bot_m.global_position + Vector3.UP
-	shot.global_position = at + Vector3(20, 0, 0)
-	shot.look_at(at)
-	ai.set("_dodge_t", 0.0)
-	ai.call("_check_dodge", bot_m)
-	if float(ai.get("_dodge_t")) <= 0.0:
-		bad.append("no sidestep from a rocket 20 m off on a collision course")
-	shot.look_at(at + Vector3(0, 0, 10))
-	ai.set("_dodge_t", 0.0)
-	ai.call("_check_dodge", bot_m)
-	if float(ai.get("_dodge_t")) > 0.0:
-		bad.append("sidestepped a rocket passing 10 m off")
-	shot.queue_free()
+	# dodging moved to probe ai_dodge (T577: every tier by chance, not a Bots+ piece)
 	# beacons: b0 30 m off with 3 enemies on it, b1 33 m off and free; the rest far away
 	var bs: Array = get_tree().get_nodes_in_group("beacons")
 	for i in bs.size():
