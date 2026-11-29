@@ -93,6 +93,13 @@ static func _front_z(b: Array) -> float:
 	var hz := absf(r.x.z) * float(b[0]) * 0.5 + absf(r.y.z) * float(b[1]) * 0.5 + absf(r.z.z) * float(b[2]) * 0.5
 	return float(b[5]) - hz
 
+# T569: boxes of two materials sharing a face plane (a detail plate flush with the armour's top) are two
+# merged meshes drawing one surface -- they z-fight on the gun at any range. Each material's boxes grow by
+# its rank x GROW (kit units, each side), so the accent always sits a hair proud: 1.5 mm a rank on a
+# light gun, 2.4 on a heavy (probe weapon_zfight: no model shares a face between materials).
+const GROW := 0.003
+const _RANK := {"A": 0, "MI": 1, "MO": 1, "SO": 1, "D": 2, "K": 3, "E": 3}
+
 static func _parts(key: String, s: float) -> Array:
 	var ck := "%s@%s" % [key, s]
 	if _meshes.has(ck):
@@ -107,7 +114,8 @@ static func _parts(key: String, s: float) -> Array:
 			tools[b[10]] = st
 		# golden-ratio offsets: neighbouring boxes don't show the same texel pattern (kit randomises)
 		var off := Vector2(fposmod(i * 0.618, 1.0), fposmod(i * 0.382, 1.0))
-		st.append_from(_box(Vector3(b[0], b[1], b[2]) * s, off), 0, Transform3D(Basis(Quaternion(b[6], b[7], b[8], b[9])), Vector3(b[3], b[4], b[5]) * s))
+		var g: float = 2.0 * GROW * float(_RANK.get("E" if String(b[10]).begins_with("E#") else b[10], 0))
+		st.append_from(_box((Vector3(b[0], b[1], b[2]) + Vector3.ONE * g) * s, off), 0, Transform3D(Basis(Quaternion(b[6], b[7], b[8], b[9])), Vector3(b[3], b[4], b[5]) * s))
 	var parts: Array = []
 	for mk in tools:
 		parts.append([(tools[mk] as SurfaceTool).commit(), _material(mk)])

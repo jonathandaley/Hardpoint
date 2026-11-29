@@ -289,6 +289,9 @@ func _process(delta: float) -> void:
 # now points at what the crosshair is on (the camera ray's hit, or TILT_RAY_M out) -- the point
 # ProjectileGun fires at.
 const TILT_MAX := 0.45
+# T569 (user: Kanchenjunga's "top gun fighting with the shoulder"): a gun set into a body block pivots
+# through it as it tilts -- such a mech keeps its guns level (MechDef.gun_tilt_max, the visual only).
+var gun_tilt_max := TILT_MAX
 const TILT_RAY_M := 200.0
 
 func _tilt_guns() -> void:
@@ -306,7 +309,7 @@ func _tilt_guns() -> void:
 	for hp in torso.get_children():
 		if hp is Node3D and String(hp.name).begins_with("Hardpoint"):
 			var d: Vector3 = inv * (aim - (hp as Node3D).global_position)
-			(hp as Node3D).rotation.x = clampf(atan2(d.y, maxf(-d.z, 0.5)), -TILT_MAX, TILT_MAX)
+			(hp as Node3D).rotation.x = clampf(atan2(d.y, maxf(-d.z, 0.5)), -gun_tilt_max, gun_tilt_max)
 
 ## T478: Settings > CAMERA SHAKE turns every shake off (recoil and stomp); a weak shake never cuts
 ## a stronger one short.

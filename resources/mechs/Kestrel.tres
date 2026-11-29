@@ -12,7 +12,7 @@ weapon_scene = ExtResource("4")
 
 [sub_resource type="Resource" id="2"]
 script = ExtResource("3")
-position = Vector3(0.8565, 1.77, -0.23)
+position = Vector3(0.8525, 1.77, -0.23)
 weapon_scene = ExtResource("4")
 
 [resource]

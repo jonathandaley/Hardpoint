@@ -7,7 +7,7 @@
 
 [sub_resource type="Resource" id="1"]
 script = ExtResource("3")
-position = Vector3(-0.822, 1.5575, -0.34)
+position = Vector3(-0.822, 1.5635, -0.34)
 weapon_scene = ExtResource("4")
 
 [sub_resource type="Resource" id="2"]
@@ -17,12 +17,13 @@ weapon_scene = ExtResource("4")
 
 [sub_resource type="Resource" id="3"]
 script = ExtResource("3")
-position = Vector3(0.818, 1.5575, -0.34)
+position = Vector3(0.818, 1.5635, -0.34)
 weapon_scene = ExtResource("4")
 
 [resource]
 script = ExtResource("1")
 weapon_scale = 1.3
+gun_tilt_max = 0.4
 display_name = "Hippogriff"
 description = "Medium, 500 HP, no shield, no ability: three light hardpoints of steady, all-round fire. Olive drab with red running lights, the old line mech every militia still fields, because it always works."
 class_tag = "Medium"
