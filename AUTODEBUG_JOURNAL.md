@@ -74,3 +74,4 @@
 2026-11-28|T568|DONE|(this commit)|tracer trails: fading beam segments behind each tracer (FxPool box set, no new draw); probe tracer_rounds red -> green; render docs/review/T568; suite 250/250
 2026-11-28|T569|DONE|(this commit)|Kanchenjunga guns level (gun_tilt_max 0: they pivoted through the shoulder block), Hippogriff 0.4; weapon_zfight: tilt range + model self-check; 5 kit models' material faces separated (WeaponVisuals GROW ranks); 12 mechs' hardpoints re-solved by mm; suite 250/250
 2026-11-28|T576|DONE|(this commit)|accounts closed for real: one switch Game.ACCOUNTS_OPEN closes the title buttons and the server's signup + login; tests open it (--accounts-open); probe accounts red -> green; suite 250/250 (security re-run after opening server2)
+2026-11-28|release|DONE|(this commit)|0.8.1: config/version 0.8.1, NET_VERSION 8 released (T566-T570, T576; NET_SIG unchanged); suite 250/250 at dd4db3d; Linux + Windows exported, server pack built
