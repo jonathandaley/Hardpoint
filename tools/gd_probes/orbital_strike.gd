@@ -76,7 +76,43 @@ func _ready() -> void:
 	for i in 10:
 		await get_tree().physics_frame
 	var w: Node = shooter.get_weapons()[0]
-	var bad: Array = []
+	# T586 (HUMAN_FOUND: "Orbital strike hit indicator should get painted on the ground."): rings laid on a
+	# 20-degree slope and over a 1.5 m step both sit just above the surface under every vertex
+	var bad_ring: Array = []
+	var slope := StaticBody3D.new()
+	var scs := CollisionShape3D.new()
+	scs.shape = BoxShape3D.new()
+	(scs.shape as BoxShape3D).size = Vector3(40, 1, 40)
+	slope.add_child(scs)
+	arena.add_child(slope)
+	slope.global_transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(20.0)), Vector3(100, DECK_Y, 100))
+	var step := StaticBody3D.new()
+	var tcs := CollisionShape3D.new()
+	tcs.shape = BoxShape3D.new()
+	(tcs.shape as BoxShape3D).size = Vector3(20, 1.5, 40)
+	step.add_child(tcs)
+	arena.add_child(step)
+	step.global_position = Vector3(-100 + 10.0 - 3.0, DECK_Y + 0.75, -100)  # covers x > -103: most of the ring
+	for i in 2:
+		await get_tree().physics_frame
+	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
+	for c in [[Vector3(100, DECK_Y + 0.5, 100), "slope"], [Vector3(-100, DECK_Y + 1.5, -100), "step"]]:
+		var rr: Node3D = w.call("_make_ring", c[0])
+		var mi: MeshInstance3D = rr.get_child(0)
+		var worst := 0.0
+		for v in (mi.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			var g: Vector3 = mi.global_transform * v
+			var q := PhysicsRayQueryParameters3D.create(g + Vector3.UP * 5.0, g + Vector3.DOWN * 10.0)
+			var gy: float = space.intersect_ray(q).get("position", Vector3.INF).y
+			worst = maxf(worst, absf(g.y - gy - 0.15))
+		if worst > 0.35:
+			bad_ring.append("on the %s a ring vertex is %.2f m off the ground+0.15 (want painted on it)" % [c[1], worst])
+		if ((mi.material_override as BaseMaterial3D).no_depth_test):
+			bad_ring.append("the ring draws through terrain (want it painted, depth-tested)")
+		rr.free()
+	slope.free()
+	step.free()
+	var bad: Array = bad_ring
 	if bool(w.get("requires_lock")) or float(shooter.call("lock_weapon_range")) > 0.0:
 		bad.append("the orbital still locks on (T547)")
 	shooter.get("_input_source").set("_target", hit)

@@ -132,7 +132,8 @@ func _count_down(entry: Array) -> void:
 		var ring: Node3D = entry[4]
 		if is_instance_valid(ring):  # pulses faster as it comes
 			var k := 1.0 - float(entry[2]) / DELAY_S
-			ring.scale = Vector3.ONE * (1.0 + 0.04 * sin(Time.get_ticks_msec() * 0.001 * (4.0 + 20.0 * k)))
+			var s := 1.0 + 0.04 * sin(Time.get_ticks_msec() * 0.001 * (4.0 + 20.0 * k))
+			ring.scale = Vector3(s, 1.0, s)  # T586: wide, not up: it stays on the ground
 	pending.erase(entry)
 	if is_instance_valid(entry[4]):
 		(entry[4] as Node).queue_free()
@@ -167,28 +168,53 @@ func _ground_under(p: Vector3) -> Vector3:
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	return hit.get("position", p)
 
+## T586 (HUMAN_FOUND 2026-11-28: "Orbital strike hit indicator should get painted on the ground."): the rings
+## (strike radius and half) follow the surface -- one ray down per vertex, once at the mark, RING_LIFT_M over
+## whatever is there (slope, step, roof; never a mech) -- and depth-tested like paint. One merged mesh, one draw.
+const RING_SEGS := 48
+const RING_LIFT_M := 0.15
+
 func _make_ring(at: Vector3) -> Node3D:
 	if Game.dedicated:
 		return null
-	var root := Node3D.new()
+	var ex: Array[RID] = []
+	for m in get_tree().get_nodes_in_group("mechs"):
+		if is_instance_valid(m) and m.has_method("get_exclude_rids"):
+			ex.append_array(m.get_exclude_rids())
+	var space := get_world_3d().direct_space_state
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for r in [strike_radius, strike_radius * 0.5]:
-		var mi := MeshInstance3D.new()
-		var tm := TorusMesh.new()
-		tm.inner_radius = r - 0.35
-		tm.outer_radius = r
-		tm.rings = 48
-		tm.ring_segments = 4
-		mi.mesh = tm
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.albedo_color = RING_COLOR
-		m.no_depth_test = true  # seen through terrain: it must read from anywhere
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(mi)
+		var ring: Array = []  # [inner, outer] per segment, relative to `at`
+		for k in RING_SEGS:
+			var a := TAU * float(k) / float(RING_SEGS)
+			var dir := Vector3(cos(a), 0.0, sin(a))
+			var pair: Array = []
+			for rad in [r - 0.35, r]:
+				var p: Vector3 = at + dir * float(rad)
+				var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 8.0, p + Vector3.DOWN * 30.0)
+				q.exclude = ex
+				pair.append(dir * rad + Vector3.UP * (space.intersect_ray(q).get("position", p).y - at.y + RING_LIFT_M))
+			ring.append(pair)
+		for k in RING_SEGS:
+			var a0: Array = ring[k]
+			var a1: Array = ring[(k + 1) % RING_SEGS]
+			for v in [a0[0], a1[0], a0[1], a0[1], a1[0], a1[1]]:
+				st.add_vertex(v)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = RING_COLOR
+	var mi := MeshInstance3D.new()
+	mi.name = "Rings"
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var root := Node3D.new()
+	root.add_child(mi)
 	get_tree().current_scene.add_child(root)
-	root.global_position = at + Vector3.UP * 0.15
+	root.global_position = at
 	return root
 
 func damage_range() -> Vector2:  # T538

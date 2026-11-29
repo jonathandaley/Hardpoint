@@ -45,7 +45,7 @@ func _muzzle() -> Vector3:
 	return to_global(muzzle_local) if muzzle_local != Vector3.ZERO else global_position
 
 ## Where this mortar would land now: a bot's target; else the pilot's range (Mech.lob_range) along their
-## horizontal aim, dropped onto whatever is below (ground or roof).
+## horizontal aim from the torso centre (T585), dropped onto whatever is below (ground or roof).
 func aim_point() -> Vector3:
 	var src: Node = owner_mech.get("_input_source") if owner_mech != null else null
 	var tgt = src.get("_target") if src != null and "_target" in src else null
@@ -58,9 +58,12 @@ func aim_point() -> Vector3:
 		return p
 	if owner_mech == null:
 		return global_position
-	var fwd := -(owner_mech.get("torso") as Node3D).global_transform.basis.z
+	var torso := owner_mech.get("torso") as Node3D
+	var fwd := -torso.global_transform.basis.z
 	var flat := Vector3(fwd.x, 0.0, fwd.z).normalized()
-	var at := global_position + flat * lob_distance(float(owner_mech.get("lob_range")))
+	# T585: from the torso's centre line (the crosshair's), so every mortar lands on the one marker
+	var at := Vector3(torso.global_position.x, global_position.y, torso.global_position.z) \
+			+ flat * lob_distance(float(owner_mech.get("lob_range")))
 	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 80.0, at + Vector3.DOWN * 150.0)
 	q.exclude = owner_mech.get_exclude_rids()
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)

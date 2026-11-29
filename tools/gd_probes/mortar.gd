@@ -196,6 +196,16 @@ func _ready() -> void:
 	var shows: Array = b.call("get_weapons").filter(func(w): return w is Mortar).map(func(w): return w.shows_marker())
 	if shows != [true, false]:
 		bad.append("two mortars: shows_marker %s, want [true, false] (one marker)" % [shows])
+	# T585 (HUMAN_FOUND: "Mortar arrow is great, but it's off-center from the crosshair"): a pilot's mortars
+	# all land on the torso's centre line (the crosshair's), not each off to its own hardpoint's side
+	_inert(b)
+	var torso: Node3D = b.get("torso")
+	var tf := -torso.global_transform.basis.z
+	var side := Vector3(-tf.z, 0.0, tf.x).normalized()
+	for w in b.call("get_weapons").filter(func(w): return w is Mortar):
+		var off: float = absf(((w as Mortar).aim_point() - torso.global_position).dot(side))
+		if off > 0.1:
+			bad.append("a pilot's mortar lands %.2f m off the crosshair line (want on it)" % off)
 	var arrow := Mortar._arrow(5.0)
 	if not ((arrow.get_child(0) as MeshInstance3D).material_override as BaseMaterial3D).disable_fog:
 		bad.append("the landing arrow's material doesn't ignore fog")

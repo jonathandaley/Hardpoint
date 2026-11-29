@@ -519,11 +519,15 @@ func _update_mech_panel() -> void:
 	info.position = Vector2(f.get_string_size(mech_name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		mech_name_label.get_theme_font_size("font_size")).x + 8.0, 1.0)
 	info.size = Vector2(22, 22)
+	# T574 (user 2026-11-28: "hangar should show shield health and regen"): HP with the pilot's Shield
+	# Capacity in (as Mech.apply_pilot_skills does), an energy shield's regen too
+	var cap := 1.0 + Game.skill_effect_in(Game.profile.get("skills", {}), "shield_capacity")
 	var shield_str: String
 	if md.has_shields:
-		shield_str = "PHYSICAL (FRONT)"
+		shield_str = "%.0f HP (FRONT)" % (md.shield_max_hp * cap)
 	elif md.has_energy_shield:
-		shield_str = "ENERGY"
+		shield_str = "%.0f HP, +%.0f/s after %.0f s" % [md.energy_shield_max_hp * cap, md.energy_shield_regen_rate,
+			md.energy_shield_regen_delay]
 	else:
 		shield_str = "-"
 	# T308: one stat per line under the weapon picker (one 16 px line ran into the preview)

@@ -18,6 +18,9 @@ func _ready() -> void:
 	var roster: Array = h.get_script().get_script_constant_map()["ROSTER"]
 	var stats: Label = h.get("mech_stats_label")
 	var row_w := -1.0
+	# T574: shield HP (with the pilot's Shield Capacity: 4 levels = +20%) and an energy shield's regen
+	Game.profile["skills"] = {"shield_capacity": 4}
+	var cap := 1.0 + Game.skill_effect_in(Game.profile["skills"], "shield_capacity")
 	for path in roster:
 		Game.loadout["mech_def"] = load(path)
 		h.call("_update_mech_panel")
@@ -54,6 +57,14 @@ func _ready() -> void:
 			bad = true
 		if not mdef.has_shields and not mdef.has_energy_shield and (stats.text.contains("SHIELDS") or not stats.text.contains("ABILITY:")):
 			_fail("%s: no shield, but the stats read '%s'" % [path.get_file(), stats.text.replace("\n", " | ")])
+			bad = true
+		var want := ""
+		if mdef.has_shields:
+			want = "SHIELDS: %.0f HP" % (mdef.shield_max_hp * cap)
+		elif mdef.has_energy_shield:
+			want = "SHIELDS: %.0f HP, +%.0f/s after %.0f s" % [mdef.energy_shield_max_hp * cap, mdef.energy_shield_regen_rate, mdef.energy_shield_regen_delay]
+		if want != "" and not stats.text.contains(want):
+			_fail("%s: stats read '%s', want '%s'" % [path.get_file(), stats.text.replace("\n", " | "), want])
 			bad = true
 		var pr := picker.get_global_rect()
 		var sr := stats.get_global_rect()
