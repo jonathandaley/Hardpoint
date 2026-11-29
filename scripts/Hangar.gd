@@ -8,6 +8,7 @@ const DEBUG_BOT_PICKER := false
 const _Lobby = preload("res://scripts/Lobby.gd")
 const ROSTER: Array = _Lobby.ROSTER
 const WEAPON_CATALOG: Array = _Lobby.WEAPON_CATALOG
+const _Tutorial := preload("res://scripts/Tutorial.gd")  # T582: TRY IT drills
 
 @onready var mech_panel: Control = $Content/MechPanel
 @onready var pilot_panel: Control = $Content/PilotPanel
@@ -661,7 +662,7 @@ const WEAPON_DESC := {
 	"MORTAR": "Lobs a shell high over anything in the way onto where you aim -- a ring shows where it will land. Slow to fire, slow to reload, hits everything near the landing. Siege crews swear by it.",  # T458
 	"INFERNO": "A cone of fire for close work: everything in front of it burns, and keeps burning for 2 s after. The tank refills while you're not firing. Foundry crews never put theirs down.",  # T457
 	"SWARM": "Needs a lock. A salvo of homing rockets; a rocket that misses loops back for another pass, and a hit sometimes splits into two that chase someone else nearby.",
-	"ORBITAL": "Needs a lock. Marks where the target stands; 10 s later a strike from orbit hits everything in the ring. Whoever walks out in time is safe.",
+	"ORBITAL": "Fire, then click a spot on the map -- anywhere. 10 s later a strike from orbit hits everything in the ring. Whoever walks out in time is safe.",  # T541 / T547: no lock
 	"PATIENCE": "Charges while you hold it -- up to 12 s for the full hit, 300 m reach. Named for what it takes.",
 }
 
@@ -972,6 +973,22 @@ func _on_info_pressed(b: Button) -> void:
 		l.add_theme_font_size_override("font_size", 12)
 		l.text = text
 		body.add_child(l)
+	# T582: TRY IT -- a short drill of this weapon / this mech on the tutorial director
+	var drill := {}
+	if b.has_meta("weapon_idx"):
+		drill = _Tutorial.drill_weapon(WEAPON_CATALOG[int(b.get_meta("weapon_idx"))])
+	elif b.name == "MechInfo" and Game.loadout.get("mech_def") != null:
+		drill = _Tutorial.drill_mech(Game.loadout["mech_def"].resource_path)
+	if not drill.is_empty():
+		var t := Button.new()
+		t.name = "TryIt"
+		t.text = "TRY IT"
+		t.focus_mode = Control.FOCUS_NONE
+		t.size_flags_horizontal = Control.SIZE_SHRINK_END
+		t.pressed.connect(func() -> void:
+			Game.save_loadout()
+			_Tutorial.start_drill(drill))
+		body.add_child(t)
 	_info_box.size = Vector2.ZERO  # shrink to the new text
 	_info_box.global_position = Vector2(mech_name_label.global_position.x, b.get_global_rect().end.y + 4.0)
 	_info_box.visible = true

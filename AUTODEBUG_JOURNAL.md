@@ -87,3 +87,4 @@
 2026-11-29|T590|DONE|(this commit)|client prediction meets remote mechs where they are now (collision shape at newest snapshot + vel), not where they're drawn; suite 249/249, --net wifi,bad 92/92
 2026-11-29|T581|DONE|(this commit)|tutorial: index (TUTORIAL on title, first run lands there) + 10 chapters on the real screens via scripts/Tutorial.gd; probe tutorial plays all 10; suite 249/250 (spawn_points nav flake 3/3 alone -> T591)
 2026-11-29|T591|DONE|(this commit)|spawn_points waits for the threaded navmesh bake before path checks; 8 parallel copies green
+2026-11-29|T582|DONE|(this commit)|TRY IT drills from every weapon / mech (i) box (parked target dummy; per-family how-to; mech ability from its description); 35 drills probed; suite 252/252

@@ -59,15 +59,62 @@ static func done_ids() -> Array:
 
 ## Start chapter i (ends any running one).
 static func start(i: int) -> void:
+	_run(i, CHAPTERS[i])
+
+## T582: a TRY IT drill (from a hangar (i) box): a chapter built by drill_weapon / drill_mech.
+static func start_drill(d: Dictionary) -> void:
+	_run(-1, d)
+
+static func _run(i: int, d: Dictionary) -> void:
 	var tree := Game.get_tree()
 	for old in tree.get_nodes_in_group("tutorial"):
 		old.set("_handoff", true)
 		old.queue_free()
 	var t: CanvasLayer = load("res://scripts/Tutorial.gd").new()
 	t.set("chapter", i)
+	t.set("def", d)
 	tree.root.add_child(t)
 
-var chapter := 0
+# ---- T582 (user 2026-11-28: "Possibly link to a tutorial for each (i) marker? Make it really easy to
+# understand how each weapon and mech works in context?"): TRY IT drills. Data: a weapon family (the
+# catalog name's first word) -> how to use it; a mech's drill reads its ability line from its own
+# description. A target dummy (the one enemy bot, parked) stands 25 m ahead.
+
+const DRILL_HOW := {
+	"RIFLE": "Put the crosshair on the target and hold {fire_primary}.",
+	"SNIPER": "Long range, slow and heavy: aim and fire {fire_primary}. With the Scope skill the mouse wheel zooms.",
+	"MG": "Hold {fire_primary} on the target: it spins up and fires faster the longer you hold.",
+	"SHOTGUN": "Pellets spread: walk close to the target, then fire {fire_primary}.",
+	"MISSILE": "Fire {fire_primary} at the target: the salvo splashes around it.",
+	"ROCKET": "Hold the crosshair on the target until the lock box fills, then fire {fire_primary}.",
+	"LASER": "Hold {fire_primary} and keep the beam on the target.",
+	"ARC": "Hold the crosshair on the target until it locks, then fire {fire_primary}: the lightning can't miss.",
+	"INFERNO": "Walk close and hold {fire_primary}: the cone sets the target burning.",
+	"MORTAR": "Roll the mouse wheel to put the landing ring on the target, then fire {fire_primary}. It lobs over walls.",
+	"ORBITAL": "Fire {fire_primary}: the map opens -- click the target on it. The strike lands 10 s later and hits everything in the ring.",
+	"SWARM": "Lock the target, then fire {fire_primary}: the rockets home in and loop back if they miss.",
+	"PATIENCE": "Hold {fire_primary} to charge it (the longer, the harder: up to 12 s), then let go with the crosshair on the target.",
+}
+
+static func drill_weapon(cat: Dictionary) -> Dictionary:
+	var fam: String = String(cat["name"]).get_slice(" ", 0)
+	var mech: String = "res://resources/mechs/Everest.tres" if int(cat["slot_size"]) == 1 else PEG  # every slot fits it
+	return {"id": "drill:" + String(cat["path"]), "title": "TRY IT: " + String(cat["long"]), "arena": [0, 1], "dummy": true,
+		"mech": mech, "guns": [cat["path"], cat["path"]], "steps": [
+		{"text": DRILL_HOW.get(fam, "Aim at the target and fire {fire_primary}."), "check": "hit"}]}
+
+static func drill_mech(path: String) -> Dictionary:
+	var md: Resource = load(path)
+	var steps: Array = []
+	var m := RegEx.create_from_string("([A-Z+ ]+) \\(SPACE\\): ([^.]*)").search(String(md.get("description")))
+	if m != null:
+		steps.append({"text": "Press {ability_1}: %s. %s." % [m.get_string(1).strip_edges(), m.get_string(2).strip_edges()], "check": "ability"})
+	steps.append({"text": "Now hit the target with %s's guns ({fire_primary})." % String(md.get("display_name")).to_upper(), "check": "hit"})
+	return {"id": "drill:" + path, "title": "TRY IT: " + String(md.get("display_name")).to_upper(), "arena": [0, 1], "dummy": true,
+		"mech": path, "guns": [], "steps": steps}
+
+var chapter := 0  # -1: a drill
+var def: Dictionary = {}
 var step := 0
 var _handoff := false  # a next chapter takes over: keep the loadout we changed
 var _done := false
@@ -77,7 +124,7 @@ var _text: Label
 var _buttons: HBoxContainer
 
 func _ch() -> Dictionary:
-	return CHAPTERS[chapter]
+	return def
 
 func _ready() -> void:
 	add_to_group("tutorial")
@@ -100,7 +147,7 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	panel.add_child(box)
 	var head := Label.new()
-	head.text = "TUTORIAL %d/%d  %s" % [chapter + 1, CHAPTERS.size(), _ch()["title"]]
+	head.text = _ch()["title"] if chapter < 0 else "TUTORIAL %d/%d  %s" % [chapter + 1, CHAPTERS.size(), _ch()["title"]]
 	head.add_theme_font_size_override("font_size", 10)
 	head.modulate = Color(0.6, 0.75, 1.0)
 	box.add_child(head)
@@ -121,16 +168,17 @@ func _ready() -> void:
 func _launch() -> void:
 	var ch := _ch()
 	if ch.has("arena"):
-		Game.tutorial_hold_end = int(ch["arena"][1]) == 0  # no foe: nothing should end it; the fight ends like a match
+		Game.tutorial_hold_end = int(ch["arena"][1]) == 0 or ch.get("dummy", false)  # no real foe: nothing should end it; the fight ends like a match
 		Game.loadout["team_size"] = 1
 		Game.loadout["mode"] = "beacons"
 		Game.loadout["sp_bots"] = ch["arena"]
 		Game.loadout["map_def"] = load("res://resources/maps/MathTemple.tres")
 		Game.setup_sp_match()
-		var guns: Array = [RIFLE, SHOTGUN] if ch.get("mixed", false) else [RIFLE, RIFLE]
+		var guns: Array = ch.get("guns", [RIFLE, SHOTGUN] if ch.get("mixed", false) else [RIFLE, RIFLE])
+		var mech: String = ch.get("mech", PEG)
 		for e in Game.mp_active_match["roster"]:
 			if int(e["peer_id"]) != 0:
-				e["squad"] = range(5).map(func(_i): return {"mech": PEG, "weapons": guns.duplicate()})
+				e["squad"] = range(5).map(func(_i): return {"mech": mech, "weapons": guns.duplicate()})
 			else:
 				e["difficulty"] = 0  # Easy
 		get_tree().change_scene_to_file(ARENA)
@@ -175,6 +223,11 @@ func _show_step() -> void:
 	for b in _buttons.get_children():
 		b.queue_free()
 	_buttons.visible = false
+	if _done and chapter < 0:
+		_text.text = "DONE. Try it again, or back to the hangar."
+		_button("AGAIN", func() -> void: start_drill(def))
+		_button("HANGAR", _go_play)
+		return
 	if _done:
 		_text.text = "CHAPTER DONE."
 		if chapter + 1 < CHAPTERS.size():
@@ -199,6 +252,9 @@ func _advance() -> void:
 	step += 1
 	if step >= (_ch()["steps"] as Array).size():
 		_done = true
+		if chapter < 0:
+			_show_step()
+			return
 		var ids: Array = done_ids().duplicate()
 		if not ids.has(_ch()["id"]):
 			ids.append(_ch()["id"])
@@ -231,6 +287,8 @@ func _process(_delta: float) -> void:
 	if a != null and not _ch().get("pick", false) and a.get("_start_pick_open"):
 		a.get("hud").squad_slot_selected.emit(0)
 		a.get("hud").spawn_selected.emit(0)
+	if a != null and _ch().get("dummy", false):
+		_park_dummies(a)
 	var check: String = _ch()["steps"][step]["check"]
 	if check != "" and call("_c_" + check):
 		_advance()
@@ -324,6 +382,8 @@ func _c_ability() -> bool:
 	var me := _me()
 	if me == null:
 		return false
+	if me.has_method("charging") and me.charging():  # Taurus CHARGE: a toggle, no cooldown
+		return true
 	for d in [me.get("_ability_cooldowns"), me.get("_ability_active_timers")]:
 		for v in (d as Dictionary).values():
 			if float(v) > 0.0:
@@ -377,3 +437,26 @@ func _c_skill() -> bool:
 			_text.text = "No skill point to spend yet: you get one each level. Come back after a match or two."
 			_button("CONTINUE", _advance)
 	return total > int(_seen["skills"])
+
+## T582: the drill's target -- every enemy mech (a respawn too) parked 25 m ahead of where the player
+## dropped in, standing still (its physics off: no walking, no shooting). Hits on it end "hit" steps.
+func _park_dummies(a: Node) -> void:
+	var me := _me()
+	if me == null:
+		return
+	if not _seen.has("spot"):
+		var fwd: Vector3 = -(me.get("torso") as Node3D).global_transform.basis.z
+		var at: Vector3 = me.global_position + Vector3(fwd.x, 0.0, fwd.z).normalized() * 25.0
+		var hit := me.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 30.0, at + Vector3.DOWN * 30.0, 1))
+		set_meta("spot", (hit["position"] as Vector3) if not hit.is_empty() else at)
+		_seen["spot"] = true
+	for m in get_tree().get_nodes_in_group("mechs"):
+		if int(m.get("team")) != int(me.get("team")) and not m.has_meta("dummy") and float(m.get("health")) > 0.0:
+			m.set_meta("dummy", true)
+			m.set_physics_process(false)
+			m.global_position = (get_meta("spot") as Vector3) + Vector3.UP * 0.1
+			m.damaged.connect(func() -> void: _seen["hit"] = true)
+			m.died.connect(func() -> void: _seen["hit"] = true)
+
+func _c_hit() -> bool:
+	return _seen.get("hit", false)
