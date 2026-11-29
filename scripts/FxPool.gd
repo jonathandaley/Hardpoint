@@ -17,7 +17,7 @@ const LAYERS := 3
 var _mmi: Array[MultiMeshInstance3D] = []
 var _buf: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
 # per live piece, per layer: [t, dur, delay, p0, p1, basis (orientation, unit), s0, s1, col, e0, e1, a0, a1,
-# quad_alpha, id, drop] -- drop: metres it falls by the end (a spark's arc), quadratic in time
+# quad_alpha, id, drop] -- drop: meters it falls by the end (a spark's arc), quadratic in time
 var _live: Array = [[], [], []]
 
 func _ready() -> void:
@@ -73,7 +73,7 @@ func beam(from: Vector3, to: Vector3, w0: float, w1: float, col: Color, e0: floa
 	var l := d.length()
 	_add(BOX, [0.0, dur, 0.0, mid, mid, b, Vector3(w0, w0, l), Vector3(w1, w1, l), col, e0, 0.0, 1.0, 0.0, true, _next_id(), 0.0])
 
-# Bullets in flight (Projectile with a plain sphere mesh): [node, radius, colour] -- drawn where the node
+# Bullets in flight (Projectile with a plain sphere mesh): [node, radius, color] -- drawn where the node
 # is each frame as part of the sphere set; a freed one drops out.
 var _follow: Array = []
 

@@ -1,6 +1,6 @@
 extends Node
 # T202 probe: the corner minimap shows every live non-stealthed mech where it is in
-# the world (team colours from the local side), beacons coloured by owner from the
+# the world (team colors from the local side), beacons colored by owner from the
 # local side, and drops a stealthed enemy.
 
 func _fail(msg: String) -> void:
@@ -45,14 +45,14 @@ func _ready() -> void:
 		if not (qx.y < p.y - 1.0 and absf(qx.x - p.x) < 0.5 and qz.x < p.x - 1.0 and absf(qz.y - p.y) < 0.5):
 			_fail("map axes wrong: +X moved %s -> %s, -Z -> %s (want up / left)" % [p, qx, qz])
 		if mm.team_color(m.team) != (mm.ALLY if m.team == arena.get("_local_team") else mm.ENEMY):
-			_fail("%s team colour not from the local side" % m.name)
+			_fail("%s team color not from the local side" % m.name)
 	# a stealthed enemy drops off the map; the local mech stays even when stealthed
 	var foe: Node = team[1][0]
 	foe.is_stealthy = true
 	if foe in mm.shown_mechs():
 		_fail("stealthed enemy %s still on the minimap" % foe.name)
 	foe.is_stealthy = false
-	# beacons: owner colour from the local side
+	# beacons: owner color from the local side
 	var b: Node = mm.beacons[0]
 	var cases := [[0, mm.NEUTRAL], [1, mm.ALLY], [2, mm.ENEMY], [3, mm.CONTESTED]]
 	for c in cases:

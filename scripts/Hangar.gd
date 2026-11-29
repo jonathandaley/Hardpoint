@@ -189,7 +189,7 @@ func _setup_lineup_viewport() -> void:
 	_refresh_lineup_mechs()
 
 	# Transparent hit buttons overlaying each mech + name label below.
-	# Compute screen-x centres from world positions (orthographic, size=5.5, display 640px wide).
+	# Compute screen-x centers from world positions (orthographic, size=5.5, display 640px wide).
 	var spacing := 3.0
 	var start_x := -(SQUAD_SIZE - 1) * spacing * 0.5
 	var cam_size := 5.5
@@ -1401,7 +1401,7 @@ func _skill_depth(key: String) -> int:
 # (TREE_GRID) with room between rows; lines run at right angles through the gaps between rows and
 # columns, never across a node, and only to a direct parent (a parent another parent already descends
 # from -- Damage under Reload, via Ability Recharge -- still gates the skill but draws no line).
-# States: a skill you can buy or upgrade is never greyed out; its price shows, in red when the SP or
+# States: a skill you can buy or upgrade is never grayed out; its price shows, in red when the SP or
 # coins are short. Only locked (a parent missing) and maxed skills are disabled.
 const TREE_NODE := Vector2(104.0, 40.0)
 const TREE_COL := 128.0  # 5 columns over the 640 px panel

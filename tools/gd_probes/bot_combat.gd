@@ -1,5 +1,5 @@
 extends Node
-# T169 probe: bot combat behaviour in a single-player Arena.
+# T169 probe: bot combat behavior in a single-player Arena.
 #  1. bots get varied loadouts (not all rifles), heavy slots get heavy weapons, and
 #     each bot carries ONE weapon family in every slot (T171);
 #  2. a bot shot by someone other than its target turns on the attacker, unless its
@@ -134,13 +134,13 @@ func _ready() -> void:
 	var rifle: Node = load("res://scenes/weapons/RifleLight.tscn").instantiate()
 	ai.set("_target", a)
 	(a as CharacterBody3D).velocity = Vector3(3.0, 0.0, 0.0)
-	var centre: Vector3 = a3.call("center_mass")  # T319: bots aim at centre mass
+	var center: Vector3 = a3.call("center_mass")  # T319: bots aim at center mass
 	var led: Vector3 = ai.call("_aim_point", e, rifle, 1.0)
-	var want: float = 3.0 * (e as Node3D).global_position.distance_to(centre) / 55.0
-	if absf((led - centre).x - want) > want * 0.15 + 0.05:
-		_fail("Elite lead %.2f m, expected ~%.2f m" % [(led - centre).x, want])
-	if ai.call("_aim_point", e, rifle, 0.0) != centre:
-		_fail("lead 0 should aim at the centre")
+	var want: float = 3.0 * (e as Node3D).global_position.distance_to(center) / 55.0
+	if absf((led - center).x - want) > want * 0.15 + 0.05:
+		_fail("Elite lead %.2f m, expected ~%.2f m" % [(led - center).x, want])
+	if ai.call("_aim_point", e, rifle, 0.0) != center:
+		_fail("lead 0 should aim at the center")
 	rifle.free()
 
 	# 6. help call: E's teammate F (Elite) within 60 m hears that B shot E

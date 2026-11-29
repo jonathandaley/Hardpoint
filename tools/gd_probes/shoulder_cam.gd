@@ -1,7 +1,7 @@
 extends Node
 # T196 probe (HUMAN_FOUND_ISSUES: "the mech blocks too much of the view while aiming";
 # user picked over-the-shoulder): the player's camera sits beside the torso, so the mech
-# is left of the crosshair (screen centre); V (swap_shoulder) moves it to the other side.
+# is left of the crosshair (screen center); V (swap_shoulder) moves it to the other side.
 
 func _fail(msg: String) -> void:
 	push_error("[probe] shoulder_cam: " + msg)
@@ -41,7 +41,7 @@ func _ready() -> void:
 	var right_x := arm.position.x
 	var right_side := _side(m)
 	if right_x < 1.0 or right_side > -0.03:
-		_fail("camera not over the right shoulder (arm x %.2f, mech at %.2f of the screen from centre)" % [right_x, right_side])
+		_fail("camera not over the right shoulder (arm x %.2f, mech at %.2f of the screen from center)" % [right_x, right_side])
 	await _press_v()
 	for i in 60:
 		await get_tree().process_frame

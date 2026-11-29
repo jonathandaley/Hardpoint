@@ -2320,14 +2320,14 @@ const _WALL_PARTS: Array = [
 ]
 
 const _SPAWN_R := 56.57
-# T203: spawn points per team, as angles (deg, atan2(z, x)) around the bowl centre at
+# T203: spawn points per team, as angles (deg, atan2(z, x)) around the bowl center at
 # _SPAWN_R. Spawn 0 = the pre-T203 corner (friendly_fire walks its diagonal); spawn 1
 # sits 60 deg round, near the side beacon the other team's corner is far from.
 const _SPAWN_ANGLES: Array = [[135.0, 195.0], [315.0, 15.0]]
 
 func _init() -> void:
 	center = Vector2(BOWL_SUN_X, BOWL_SUN_Z)
-	minimap_half = 104.0  # T202: wall ring ~95 m from the bowl centre + margin
+	minimap_half = 104.0  # T202: wall ring ~95 m from the bowl center + margin
 
 func build() -> void:
 	_create_walls()
@@ -2476,7 +2476,7 @@ func _create_temple_walls() -> void:
 	const T := 0.4
 	const L := 10.0
 
-	# Penrose art materials: thin=wall colour, fat=pale blue
+	# Penrose art materials: thin=wall color, fat=pale blue
 	var art_colors := [
 		Color(0.62, 0.68, 0.80),  # thin - matches wall
 		Color(0.25, 0.50, 0.85),  # fat  - medium blue

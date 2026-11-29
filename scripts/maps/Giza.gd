@@ -11,7 +11,7 @@ const FACE := deg_to_rad(60.5)
 const BEACONS := [Vector2(0, 0), Vector2(-90, -60), Vector2(90, -60), Vector2(-90, 80), Vector2(90, 80)]
 const SPAWNS := [[Vector2(-150, -50), Vector2(-155, 0), Vector2(-150, 50)],
 	[Vector2(150, -50), Vector2(155, 0), Vector2(150, 50)]]
-const PYRAMIDS := [[Vector2(0, -100), 70.0], [Vector2(0, 100), 60.0], [Vector2(0, 40), 28.0]]  # centre, base side
+const PYRAMIDS := [[Vector2(0, -100), 70.0], [Vector2(0, 100), 60.0], [Vector2(0, 40), 28.0]]  # center, base side
 const SPHINX := Vector2(0, -42)
 const SAND := Color("#c9a66b")
 const STONE := Color("#cdb88f")

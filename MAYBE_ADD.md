@@ -15,7 +15,7 @@ Not tasks yet: nothing here is built until the user moves it to HUMAN_FOUND_ISSU
 
 
 
-  Medic: small, medium-fast, low health, one light. ability: heal all allies within the same radius as a beacon. Green circle denoting range, visible only to medic, painted on the ground if feasible (so that it adapts to uneven terrain). Grey with green cross emblem, green emissive accents.
+  Medic: small, medium-fast, low health, one light. ability: heal all allies within the same radius as a beacon. Green circle denoting range, visible only to medic, painted on the ground if feasible (so that it adapts to uneven terrain). Gray with green cross emblem, green emissive accents.
 
 
 
@@ -26,7 +26,7 @@ Not tasks yet: nothing here is built until the user moves it to HUMAN_FOUND_ISSU
   White with green accents. Has two antennae pointing backward at an angle. Health gun is a green emissive bump in center of chest.
 
 - **Browser-only speed work** (user 2026-11-15: "Only do the ones relevant to desktop for now, make a note of the others in maybe-add"; the browser build is parked: 5v5 ~35-49 fps in Firefox on the T3500, the bar is 5v5 on a potato with one version). Measured / found in T420-T425:
-  - **Speed-optimised web engine build**: the official web templates are compiled for small size; a custom `optimize=speed` + LTO template is untested (guess 10-25%). Needs SCons + Emscripten under `build/` (~3 GB, the user's OK) and a rebuild per Godot upgrade.
+  - **Speed-optimized web engine build**: the official web templates are compiled for small size; a custom `optimize=speed` + LTO template is untested (guess 10-25%). Needs SCons + Emscripten under `build/` (~3 GB, the user's OK) and a rebuild per Godot upgrade.
   - **Shader warm-up behind the loading screen**: WebGL has no shader cache, so first use of each material / effect hitches (55-150 ms worst frames seen). Godot's docs: show every material once while loading.
   - **WebGPU**: not in official Godot 4.6 / 4.7; community forks only, and it means a heavier renderer. Revisit when it lands upstream.
   - **Tried, no gain**: the threaded web build (Corvette 5v5 37 vs 35 fps, Badlands 27 vs 35).

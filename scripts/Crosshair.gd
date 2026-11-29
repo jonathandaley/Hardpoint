@@ -1,6 +1,6 @@
 extends Control
 
-const GAP          := 2.0  # between the centre dot and each arm (canvas px, symmetric)
+const GAP          := 2.0  # between the center dot and each arm (canvas px, symmetric)
 const LINE_LEN     := 3.0
 const LINE_WIDTH   := 1.0
 const COLOR        := Color(1.0, 1.0, 1.0, 0.9)
@@ -37,8 +37,8 @@ func _process(delta: float) -> void:
 
 # T276 + T309 (user: "thin the center even more ... use the fractional pixels to make it super
 # accurate. The points can come in toward the center a bit if they can get thin enough"): no
-# centre dot; each arm runs from LINE_WIDTH wide at the old arm end (REACH from the centre) to a
-# hairline at the centre, narrowing on a concave curve (TAPER_POW), drawn as short antialiased
+# center dot; each arm runs from LINE_WIDTH wide at the old arm end (REACH from the center) to a
+# hairline at the center, narrowing on a concave curve (TAPER_POW), drawn as short antialiased
 # segments so sub-pixel widths fade instead of dropping out (the 640x360 canvas is drawn at
 # screen resolution: 0.5 unit = 1.5 px at 1080p). The dark rim only lines the outer half and
 # thins to nothing, so the inner hairline stays clear over the target.
@@ -47,7 +47,7 @@ const TAPER_POW := 1.6
 const RIM := 0.5        # extra half-width of the dark rim at the outer end (was a full unit)
 const ARM_STEPS := 10
 
-## [distance from centre, colour half-width, rim extra half-width] from the outer end inward.
+## [distance from center, color half-width, rim extra half-width] from the outer end inward.
 static func arm_profile() -> Array:
 	var out: Array = []
 	for k in ARM_STEPS + 1:
@@ -59,7 +59,7 @@ static func arm_profile() -> Array:
 func _draw() -> void:
 	var c := size * 0.5
 	var prof := arm_profile()
-	for layer in 2:  # 0 = rim under, 1 = colour on top
+	for layer in 2:  # 0 = rim under, 1 = color on top
 		for dir: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 			for k in prof.size() - 1:
 				var a: Array = prof[k]

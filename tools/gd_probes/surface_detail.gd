@@ -1,6 +1,6 @@
 extends Node
-# T241 probe (HUMAN_FOUND_ISSUES 2026-11-04: obstacles are plain colour, "add some surface
-# detail"): on every map, no opaque non-emissive mesh material is a bare flat colour any
+# T241 probe (HUMAN_FOUND_ISSUES 2026-11-04: obstacles are plain color, "add some surface
+# detail"): on every map, no opaque non-emissive mesh material is a bare flat color any
 # more -- each has a texture or a detail layer.
 
 func _fail(msg: String) -> void:
@@ -36,7 +36,7 @@ func _ready() -> void:
 					plain += 1
 		var name := String(sp).get_file().get_basename()
 		if plain > 0:
-			_fail("%s: %d of %d opaque meshes are still a bare flat colour" % [name, plain, total])
+			_fail("%s: %d of %d opaque meshes are still a bare flat color" % [name, plain, total])
 		summary.append("%s %d" % [name, total])
 		arena.queue_free()
 		for i in 3:

@@ -2,7 +2,7 @@ extends Node
 # T405 probe (HUMAN_FOUND, queued 2026-11-13: "Make the edges of the maps disappear into fog, so the hard
 # world border isn't as jarring. The physical edges are good where they are now, just visual needs an
 # upgrade."): every square outdoor map (Forest, Giza, Factory, Swamp, Badlands) gets fog curtains on all
-# four edges in its own fog colour, the outermost opaque; the walls themselves don't move.
+# four edges in its own fog color, the outermost opaque; the walls themselves don't move.
 
 const MAPS := ["Forest", "Giza", "Factory", "Swamp", "Badlands", "Glacier", "Caldera"]
 

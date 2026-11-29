@@ -1,7 +1,7 @@
 extends Node
 # T237 probe (HUMAN_FOUND_ISSUES 2026-11-04: "Vesuvius crosshair is obstructed by his giant
 # shoulder"): for every roster mech, in its armed kit look, the over-the-shoulder camera's
-# crosshair ray (screen centre, straight ahead) misses every triangle of the player's own
+# crosshair ray (screen center, straight ahead) misses every triangle of the player's own
 # mech -- both shoulders, level and looking down.
 
 const MechVisuals := preload("res://scripts/MechVisuals.gd")

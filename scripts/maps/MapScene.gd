@@ -5,9 +5,9 @@ extends Node3D
 # mechs spawn (match-start order as before), and asks the map for the rest. The map's
 # static colliders bake into the navmesh through Arena's nav_source group (V55).
 
-var center := Vector2.ZERO   # world XZ: spawns face it, minimap centre
-var minimap_half := 100.0    # metres from center to the minimap edge
-var spawn_spacing := 8.0     # T358: metres between mechs in a team's spawn line
+var center := Vector2.ZERO   # world XZ: spawns face it, minimap center
+var minimap_half := 100.0    # meters from center to the minimap edge
+var spawn_spacing := 8.0     # T358: meters between mechs in a team's spawn line
 var nav_agent_radius := 0.75 # T488: the navmesh's wall margin (Arena bake); a map of tight corners can ask for more
 
 func build() -> void:
@@ -27,7 +27,7 @@ func ground_y(_x: float, _z: float) -> float:
 	return 0.0
 
 ## T439: the lowest floor under a footprint of radius r around (x, z). Props set on this don't
-## hang an edge off a slope (setting them at the centre's height did; probe floating_parts).
+## hang an edge off a slope (setting them at the center's height did; probe floating_parts).
 func ground_min(x: float, z: float, r: float) -> float:
 	var g := ground_y(x, z)
 	for k in 8:
@@ -35,7 +35,7 @@ func ground_min(x: float, z: float, r: float) -> float:
 		g = minf(g, ground_y(x + d.x, z + d.y))
 	return g
 
-## Lowest corner (y) of a box of this size turned by this euler rotation, relative to its centre.
+## Lowest corner (y) of a box of this size turned by this euler rotation, relative to its center.
 static func box_low(size: Vector3, rot: Vector3) -> float:
 	var b := Basis.from_euler(rot)
 	var low := INF
@@ -103,7 +103,7 @@ func make_terrain(half: float, cell: float, color_at: Callable, detail_seed := 0
 ## T241 (HUMAN_FOUND_ISSUES 2026-11-04: floors look textured, "the trees and obstacles are
 ## plain ... add some surface detail, just to break up the silhouette a bit"): after build(),
 ## every plain opaque material on the map (no texture, no detail yet, not emissive, not
-## transparent) gets a soft triplanar noise detail layer -- grey 0.72..1.0 multiplied in, so
+## transparent) gets a soft triplanar noise detail layer -- gray 0.72..1.0 multiplied in, so
 ## surfaces vary without going darker overall. Shared materials are touched once.
 func add_surface_detail() -> void:
 	var grain := pixel_grain(241)
@@ -128,7 +128,7 @@ func _dress(m: StandardMaterial3D, grain: Texture2D) -> void:
 ## sharpening many of the other textures would be fabulous"; T305 2026-11-05: "make the
 ## pixels/texels bigger... like the bot texture, sharp bigger pixels"): map detail is a small
 ## tileable grain of 4 flat shades, drawn with nearest filtering, so each texel is a visible
-## square like the mechs' (their armour: ~10 cm blocks; Redwood bark 15 cm, user T355). Was a
+## square like the mechs' (their armor: ~10 cm blocks; Redwood bark 15 cm, user T355). Was a
 ## 128 px smooth noise at ~1.6 cm a texel, filtered: a blur.
 const GRAIN_N := 32
 const OBSTACLE_TEXEL_M := 0.12
@@ -163,7 +163,7 @@ static func pixel_grain(seed: int, shades: Array = GRAIN_SHADES) -> ImageTexture
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
-## A floor / stone material gets the grain as its detail at texel_m metres a texel, nearest.
+## A floor / stone material gets the grain as its detail at texel_m meters a texel, nearest.
 static func pixelate(m: StandardMaterial3D, seed: int, texel_m: float, shades: Array = FLOOR_SHADES) -> void:
 	m.detail_enabled = true
 	m.detail_albedo = pixel_grain(seed, shades)
@@ -236,7 +236,7 @@ static func surface_materials(n: MeshInstance3D) -> Array:
 			out.append(n.get_surface_override_material(i) if n.get_surface_override_material(i) != null else n.mesh.surface_get_material(i))
 	return out
 
-## A flat colour with nothing on it yet, made in code (a material loaded from a file may be
+## A flat color with nothing on it yet, made in code (a material loaded from a file may be
 ## shared with mechs or the UI; those are left alone).
 static func plain_material(m: StandardMaterial3D) -> bool:
 	return m.resource_path == "" and m.albedo_texture == null and not m.detail_enabled and not m.emission_enabled \
@@ -250,18 +250,18 @@ const BOUNDARY_DEPTH := 30.0
 ## T405 (HUMAN_FOUND: "Make the edges of the maps disappear into fog, so the hard world border isn't
 ## as jarring. The physical edges are good where they are now, just visual needs an upgrade."): the
 ## Compatibility renderer has no volumetric fog, so a square map's edge (make_boundary, or a map that
-## sets edge_half) gets FOG_LAYERS see-through curtains in the map's fog colour, thickening toward the
+## sets edge_half) gets FOG_LAYERS see-through curtains in the map's fog color, thickening toward the
 ## wall (the last one opaque: the void beyond is gone) and fading out with height. Arena calls it after
 ## build(), once the map has set its environment's fog.
 var edge_half := 0.0
-const FOG_LAYERS := [[0.0, 1.0], [5.0, 0.35], [11.0, 0.22], [18.0, 0.12]]  # [metres inside the wall, opacity]
+const FOG_LAYERS := [[0.0, 1.0], [5.0, 0.35], [11.0, 0.22], [18.0, 0.12]]  # [meters inside the wall, opacity]
 const FOG_FADE := Vector2(6.0, 45.0)  # full up to 6 m, gone by 45 m
 const _FOG_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 uniform vec4 tint : source_color;
 uniform vec2 fade = vec2(6.0, 45.0);
-uniform float soft = 14.0;  // metres over which a curtain fades in behind the ground it cuts (no bands)
+uniform float soft = 14.0;  // meters over which a curtain fades in behind the ground it cuts (no bands)
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 varying float wy;
 void vertex() { wy = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y; }

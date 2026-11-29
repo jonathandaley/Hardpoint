@@ -130,7 +130,7 @@ func build() -> void:
 		_fern(q, pm.size, yaw, fern)
 
 # T442 (2026-11-17 survey: ferns were single bright wedges, "confetti"): a fern is 4 fronds -- thin
-# upright triangles leaning out from the centre -- sized from the old wedge's draws, so the layout
+# upright triangles leaning out from the center -- sized from the old wedge's draws, so the layout
 # and every later draw stay where they were. Visual only, merged into one draw (T424).
 func _fern(q: Vector2, s: Vector3, yaw: float, mat: Material) -> void:
 	for k in 4:
@@ -141,7 +141,7 @@ func _fern(q: Vector2, s: Vector3, yaw: float, mat: Material) -> void:
 		mi.material_override = mat
 		var a := yaw + k * PI * 0.5 + (0.3 if k % 2 else 0.0)
 		var rot := Vector3(0.6, a, 0.0)  # lean outward (the top tips toward +z, = out)
-		var out := Vector2(sin(a), cos(a)) * s.y * 0.45  # base set out so the fronds part from the centre
+		var out := Vector2(sin(a), cos(a)) * s.y * 0.45  # base set out so the fronds part from the center
 		var g := ground_min(q.x + out.x, q.y + out.y, pm.size.x * 0.5)
 		mi.position = Vector3(q.x + out.x, g - 0.05 - box_low(pm.size, rot), q.y + out.y)
 		mi.rotation = rot
@@ -167,7 +167,7 @@ func _trunk(p: Vector2, r: float, h: float, bark: Material, leaf: Material) -> v
 	cm.top_radius = r * 0.7
 	cm.bottom_radius = r
 	# T438 (user 2026-11-17: "trunks extend past the highest leaves"): the drawn trunk stops at
-	# the crown's centre (it ran to h, 3-11 m above the crown); the collider still reaches h
+	# the crown's center (it ran to h, 3-11 m above the crown); the collider still reaches h
 	cm.height = h * 0.85
 	mi.mesh = cm
 	mi.material_override = bark

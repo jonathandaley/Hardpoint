@@ -55,7 +55,7 @@ func _ready() -> void:
 	print("[probe] forest_bark done")
 	get_tree().quit(0)
 
-## mean length of same-colour runs down columns (vertical) or along rows
+## mean length of same-color runs down columns (vertical) or along rows
 func _runs(img: Image, vertical: bool) -> float:
 	var total := 0
 	var count := 0

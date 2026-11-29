@@ -94,7 +94,7 @@
   },
   "_checklist": [
     "every shot: 3D scene rendered (no black/magenta frame), HUD drawn on top, text legible against the scene behind it",
-    "spawn/firing: health bar top-left, team bars + lives + beacon rings top, crosshair centred, one icon per weapon bottom-right at full size with slot number + ammo bar",
+    "spawn/firing: health bar top-left, team bars + lives + beacon rings top, crosshair centerd, one icon per weapon bottom-right at full size with slot number + ammo bar",
     "firing: ammo bars drain",
     "damaged: health bar shorter by the damage taken (150/500 here)",
     "dead: scene dimmed, SELECT NEXT MECH picker lists the remaining squad, team lives count drops",

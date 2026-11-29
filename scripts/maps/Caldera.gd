@@ -2,7 +2,7 @@ extends MapScene
 # T460 (user 2026-11-17: "Denali worked well: add as many mechs as you think are good. Also maps and
 # weapons."): Caldera. A volcanic crater ~330 m across: black rock terraces step down from a rim
 # road to a lava lake in the middle. The lake is fenced by a ring of basalt columns (no new
-# mechanic: nothing walks on the lava, nothing burns); the centre beacon sits on an island reached
+# mechanic: nothing walks on the lava, nothing burns); the center beacon sits on an island reached
 # by two railed causeways, east and west. Basalt column clusters on the terraces for cover; the
 # banks between terraces are walkable everywhere (~35 deg). Mirror-symmetric across x = 0: team 0
 # west, team 1 east; 5 beacons (V18), 3 spawns each. Colliders: boxes and the terrain (V59).
@@ -18,7 +18,7 @@ const CAUSE_W := 8.0        # causeway width (x from the island to the ring)
 const ISLAND_TOP := 0.06     # T485: off the terrain (y 0) and off the causeways
 const CAUSE_TOP := 0.03
 const TERRACES := [[62.0, 3.0], [98.0, 3.0], [128.0, 3.0]]  # [radius of the bank, rise]
-const BANK := 4.5           # metres a bank's rise spreads over (~34 deg)
+const BANK := 4.5           # meters a bank's rise spreads over (~34 deg)
 const ROCK := Color("#4a423d")
 const ASH := Color("#6e6258")
 const ROAD := Color("#332d2a")
@@ -248,7 +248,7 @@ func build() -> void:
 				var o := Vector2.from_angle(a).orthogonal() * ((c - 2) * 1.15)
 				var q := Vector2((p.x + o.x) * sx, p.y + o.y)
 				_column(q, ground_min(q.x, q.y, 1.0) - 0.5, 2.6 + 0.9 * float(c % 2) + 0.5, 0.7, basalt, 1.7)
-	# the island: four column pairs on its edge between the causeways, cover at the centre beacon
+	# the island: four column pairs on its edge between the causeways, cover at the center beacon
 	for a in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
 		for c in 2:
 			var q := Vector2.from_angle(a + (c - 0.5) * 0.09) * (ISLAND_R - 2.5)

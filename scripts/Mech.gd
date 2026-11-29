@@ -76,7 +76,7 @@ var _active_set: Array = []  # parallel bool array; true = included in right-cli
 ## The owner sets it; it rides the input payload to the server (V41: clamped where it's used).
 var lob_range := -1.0
 ## T531: the local camera's scope zoom (1 = none), up to 1 + skill("scope_zoom") with a scoped weapon mounted.
-## Camera only: aim stays the ray through the screen centre; mouse sensitivity scales down with it.
+## Camera only: aim stays the ray through the screen center; mouse sensitivity scales down with it.
 var scope_zoom := 1.0
 var _base_fov := 0.0
 const SCOPE_RANGE_M := 150.0
@@ -196,7 +196,7 @@ func center_mass() -> Vector3:
 			first = false
 		_cm_local = box.get_center() if not first else Vector3.UP
 		# B125 (T339): keep it inside the hit capsule -- a big forward-hung gun (Seeker's heavy MG)
-		# pulled the mesh centre 0.84 m out in front, where rays aimed at it (arc, bots) met nothing
+		# pulled the mesh center 0.84 m out in front, where rays aimed at it (arc, bots) met nothing
 		var cs := get_node_or_null("CollisionShape3D") as CollisionShape3D
 		if cs != null and cs.shape is CapsuleShape3D:
 			var cap := cs.shape as CapsuleShape3D
@@ -260,7 +260,7 @@ func _update_shoulder(delta: float) -> void:
 func _process(delta: float) -> void:
 	if _has_field_repair:
 		_update_field_ring()  # T487
-	if owner_peer_id != 0:  # bots keep a centred camera
+	if owner_peer_id != 0:  # bots keep a centerd camera
 		_update_shoulder(delta)
 	_tilt_guns()
 	if _shake_timer > 0.0:
@@ -1003,7 +1003,7 @@ func _slide(delta: float) -> void:
 
 # ---- T205: client-side prediction of the own mech ----
 # The owning client moves its mech from local input every tick (same code as the
-# server) and records where each tick left it, labelled (input seq, n-th tick on it).
+# server) and records where each tick left it, labeled (input seq, n-th tick on it).
 # Each snapshot carries the server's position after `ackt` ticks on input `ack`; the
 # client compares that with its own record for the same (seq, tick), then eases the
 # difference out (PRED_BLEND per snapshot) or snaps when it is over PRED_SNAP_M.
@@ -1469,16 +1469,16 @@ func _handle_reload() -> void:
 		if is_instance_valid(weapon) and weapon.has_method("try_reload"):
 			weapon.try_reload()
 
-# T168: lock tolerance is a world-space radius around the target's centre, not an angle,
+# T168: lock tolerance is a world-space radius around the target's center, not an angle,
 # so the cone widens naturally as the target gets closer (B22) and stays tight far away.
-# Metres per unit of target body scale (capsule is 1 m wide x 2 m tall at scale 1).
-const _LOCK_ACQ_M  := 2.5   # acquire: crosshair ray passes within this of the target centre
+# Meters per unit of target body scale (capsule is 1 m wide x 2 m tall at scale 1).
+const _LOCK_ACQ_M  := 2.5   # acquire: crosshair ray passes within this of the target center
 const _LOCK_HOLD_M := 5.0   # hold once locked (hysteresis)
 # T408 (HUMAN_FOUND: the reticle box: "There should be no max distance at which it appears"): the
 # eligible box searches as far as a camera sees; a lock still builds only within lock_weapon_range (T334)
 const _LOCK_RANGE  := 5000.0
 
-## Crosshair-ray miss distance to target's centre in target-scale units; INF if behind camera.
+## Crosshair-ray miss distance to target's center in target-scale units; INF if behind camera.
 func _lock_miss(target: Node3D, cam_pos: Vector3, cam_fwd: Vector3) -> float:
 	var to: Vector3 = (target.call("center_mass") if target.has_method("center_mass") else target.to_global(Vector3.UP)) - cam_pos  # T319
 	var along := to.dot(cam_fwd)
@@ -2063,7 +2063,7 @@ const CHARGE_ACCEL := 1.35   # m/s per s from walking pace (v2: 0.9) -- calibrat
 const CHARGE_DECEL := 7.0    # m/s per s once it pulls up: ~0.5 s from the top ("quickly, not instant"; v2: 30 from 15) -- calibration knob
 const CHARGE_HIT_S := 0.3    # s it stands in an impact
 const CHARGE_CROUCH := 0.35  # leg pose crouch at the top speed: head down, horns first
-const CHARGE_AURA_R := 2.2   # m: the aura around the body (its centre CHARGE_AURA_Y up)
+const CHARGE_AURA_R := 2.2   # m: the aura around the body (its center CHARGE_AURA_Y up)
 const CHARGE_AURA_Y := 1.3
 # T499 (user 2026-11-19: "Reenable steering, but make steering decelerate based on how much you turn
 # (momentum simulation)" / "90 deg turn means fully killed speed boost ... Goal is to be very strong but

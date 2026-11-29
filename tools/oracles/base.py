@@ -240,7 +240,7 @@ def cross_series(server, client, mech_id, mag_fn, skew=CROSS_PEER_SKEW_TICKS):
         cs = client.at(t, mech_id)
         if cs is None:
             continue
-        # B122: centre on the server tick at this snapshot's wall time -- a client that ran slow
+        # B122: center on the server tick at this snapshot's wall time -- a client that ran slow
         # under load drifts 20+ ticks from load_run's one median offset over a minute
         tc = t
         if "unix_ms" in cs and server.has_ms():

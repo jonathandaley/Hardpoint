@@ -42,7 +42,7 @@ func _ready() -> void:
 		var src: Node = load("res://scripts/InputSource.gd").new()
 		add_child(src)
 		e.set_input_source(src)
-	subj.process_mode = Node.PROCESS_MODE_DISABLED  # park the subject in the open centre
+	subj.process_mode = Node.PROCESS_MODE_DISABLED  # park the subject in the open center
 	subj.global_position = Vector3(5.1, 1.0, 11.2)
 	var fwd := -subj.global_transform.basis.z
 	for k in 24:  # far: 60 m off and in sight too

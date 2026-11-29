@@ -1,13 +1,13 @@
 extends MapScene
 # T211: Badlands. 320 m square (Math Temple's bowl is ~190 m across): rolling hills, two
 # winding canyons (trenches you enter at their shallow ends -- covered routes past the
-# centre), decrepit ruins (broken walls of uneven height, collapsed roof slabs, rubble)
+# center), decrepit ruins (broken walls of uneven height, collapsed roof slabs, rubble)
 # instead of Math Temple's precision. Point-symmetric for fairness: 5 beacons (V18),
 # 3 spawn points per team at the north / south ends. Terrain = an analytic height
 # function (ground_y), meshed on a 2 m grid with trimesh collision -> the navmesh bakes
 # from it (Arena's nav_source group, V55). Everything seeded: same map on every peer.
 
-const HALF := 160.0     # half the side, metres
+const HALF := 160.0     # half the side, meters
 const CELL := 2.0       # terrain grid
 const EDGE := 22.0      # berm width at the boundary
 const BEACONS := [Vector2(0, 0), Vector2(-85, 45), Vector2(85, -45), Vector2(85, 60), Vector2(-85, -60)]
@@ -153,8 +153,8 @@ func _boundary() -> void:  # invisible walls on top of the berm
 
 # ---- T448: bricks, wrecks, scrub ----
 # User 2026-11-17: yes to "an adobe-brick pixel texture plus a few rusted vehicle hulks or dead
-# shrubs between the ruins". Bricks: one 16 x 16 px greyscale tile (15 cm pixels, T440's chunky
-# size) shared by every ruin, tinted by the ruin's wall colour; world triplanar so it merges.
+# shrubs between the ruins". Bricks: one 16 x 16 px grayscale tile (15 cm pixels, T440's chunky
+# size) shared by every ruin, tinted by the ruin's wall color; world triplanar so it merges.
 # Hulks and scrub are visual only (no colliders: the layout, bot paths and map_stuck stay as they
 # were; a mech wades through a knee-high wreck), half sunk in the sand, from their own RNG.
 var _bricks: ImageTexture
@@ -319,7 +319,7 @@ func _collapsed_roof(at: Vector2, w: float, d: float, rot: float, tilt: float, t
 		if reach > top - g_low:  # the wall is lower than the slab's reach: rest on its top
 			tilt = asin(clampf((top - g_low) / length, 0.0, 1.0))  # its underside on the top
 			on_top = true
-	# centre along local z: the high end at the wall's inner face (or 0.4 m onto its top)
+	# center along local z: the high end at the wall's inner face (or 0.4 m onto its top)
 	var zc := -d * 0.5 + 0.35 + cos(tilt) * length * 0.5 + sin(tilt) * size.y * 0.5 - (0.4 if on_top else 0.0)
 	var yc := g_low + sin(tilt) * length * 0.5 + cos(tilt) * size.y * 0.5
 	var c: Vector3 = Vector3(at.x, 0, at.y) + basis * Vector3(0, 0, zc)

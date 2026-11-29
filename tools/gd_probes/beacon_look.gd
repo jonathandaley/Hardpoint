@@ -1,6 +1,6 @@
 extends Node
 # T450 probe (user 2026-11-17: yes to "a plinth at the base and a team-coloured light at the top"):
-# a beacon has a plinth at its foot and a lamp at the top of its beam whose colour follows the
+# a beacon has a plinth at its foot and a lamp at the top of its beam whose color follows the
 # beacon's state (neutral / team A / team B / contested) through the existing visuals update; on the
 # roofed Corvette the lamps hang under the ceiling (T451).
 
@@ -31,7 +31,7 @@ func _ready() -> void:
 			seen[m.emission.to_html()] = st
 		if seen.size() != 4:
 			bad += 1
-			_fail("the lamp shows %d colours over the 4 states, want 4" % seen.size())
+			_fail("the lamp shows %d colors over the 4 states, want 4" % seen.size())
 		# T506 (user: "All players should see their own side, beacon colors, etc as blue."): from team 1's
 		# screen a team-1 beacon is blue and a team-0 one red -- and the top-strip dot agrees
 		var lamp_col := func(st: int) -> Color:

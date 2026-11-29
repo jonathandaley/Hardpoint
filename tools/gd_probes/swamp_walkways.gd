@@ -1,8 +1,8 @@
 extends Node
 # T416 probe (user 2026-11-16: bots "stuck at an intersection of walkway and wall near the center
 # beacon (slightly to the right, from the perspective I spawned at)"): nothing solid stands across
-# any Swamp boardwalk -- rays along each deck (centre and both edges, 1-3 m up) hit nothing. The
-# sunken ruin's side slabs crossed the two centre walkways at (-16.6, 8.3) / (16.6, -8.3).
+# any Swamp boardwalk -- rays along each deck (center and both edges, 1-3 m up) hit nothing. The
+# sunken ruin's side slabs crossed the two center walkways at (-16.6, 8.3) / (16.6, -8.3).
 const Swamp := preload("res://scripts/maps/Swamp.gd")
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -35,7 +35,7 @@ func _ready() -> void:
 					q.exclude = ex
 					var hit: Dictionary = space.intersect_ray(q)
 					if not hit.is_empty():
-						bad.append("%s->%s %.0f m up, %.1f m off-centre: blocked at %s" % [a, b, h, off, (hit.position as Vector3).snapped(Vector3.ONE * 0.1)])
+						bad.append("%s->%s %.0f m up, %.1f m off-center: blocked at %s" % [a, b, h, off, (hit.position as Vector3).snapped(Vector3.ONE * 0.1)])
 	if not bad.is_empty():
 		push_error("[probe] swamp_walkways FAIL: " + "; ".join(bad))
 		get_tree().quit(1)

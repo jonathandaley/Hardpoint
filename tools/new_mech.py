@@ -32,7 +32,7 @@ STAT_KEYS = ["display_name", "description", "class_tag", "max_health", "walk_spe
              "leg_rotation_speed", "leg_hip_sweep", "leg_bob_magnitude", "leg_cycle_rate", "body_scale"]
 GODOT = os.environ.get("GODOT", os.path.expanduser("~/bin/godot"))
 
-# A plain starting biped in the kit's language (kit space: +Z is the mech's front, y up, metres
+# A plain starting biped in the kit's language (kit space: +Z is the mech's front, y up, meters
 # at body_scale 1). Torso first, then the pelvis at x = 0, then per side: hip box, three
 # M.between spans (thigh, shin, pastern) and a toe pad -- the order kit_port reads legs in.
 TEMPLATE = """// T340: {name}, a {cls} mech authored in the design kit's box language (tools/new_mech.py).

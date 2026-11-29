@@ -1,6 +1,6 @@
 extends Node
-# T494 probe (HUMAN_FOUND 2026-11-18: "Mortar should have a grey overlay like sniper to show when another
-# shot is available."): the weapon HUD greys a mortar's icon while it's between shots, like the sniper's.
+# T494 probe (HUMAN_FOUND 2026-11-18: "Mortar should have a gray overlay like sniper to show when another
+# shot is available."): the weapon HUD grays a mortar's icon while it's between shots, like the sniper's.
 
 func _fail(msg: String) -> void:
 	push_error("[probe] mortar_ready FAIL: " + msg)
@@ -27,7 +27,7 @@ func _ready() -> void:
 	var e: Dictionary = (hud.get("_entries") as Array)[0]
 	var fg: Control = e["cooldown_fg"]
 	if fg.offset_right - fg.offset_left < 1.0:
-		_fail("the mortar's icon isn't greyed half way to its next shot (overlay %.1f px)" % (fg.offset_right - fg.offset_left))
+		_fail("the mortar's icon isn't grayed half way to its next shot (overlay %.1f px)" % (fg.offset_right - fg.offset_left))
 		return
 	w.set("_cooldown", 0.0)
 	await get_tree().process_frame

@@ -39,7 +39,7 @@ var _beacons: Array = []
 var _beacon_dots: Array = []       # BeaconDot per beacon, top-center ownership circles
 var _score_bars: Array = []        # [{bg, fg, max_w}] team 0 and 1 score bars
 var _team_count_labels: Array = [] # [team0_label, team1_label] alive counters
-var _clock_label: Label = null     # T285: death match countdown (top centre, no score bars)
+var _clock_label: Label = null     # T285: death match countdown (top center, no score bars)
 
 var _original_player_mech: Node = null  # keeps the original ref after spectate switch
 var _squad_picker: Control = null
@@ -67,7 +67,7 @@ func setup(match_node: Node, player_mech: Node, player_team: int) -> void:
 	weapon_hud.setup(player_mech)
 	score_label.visible = false
 
-const MINIMAP_PX := 100.0  # HUD base px (shown 2x at 1280x720); clears the top-centre score bars
+const MINIMAP_PX := 100.0  # HUD base px (shown 2x at 1280x720); clears the top-center score bars
 var minimap: Control = null  # T202
 
 func setup_minimap(arena: Node, team: int, center: Vector2, half: float,
@@ -867,7 +867,7 @@ func _update_bog_status() -> void:
 
 # T371 (HUMAN_FOUND 2026-11-09: "powerups with an ongoing effect get a HUD indicator like bogged
 # down"): each running boost (T264 pickups) gets a line under the minimap -- under BOGGED when
-# that shows -- in the pickup's colour, with its effect and the seconds left.
+# that shows -- in the pickup's color, with its effect and the seconds left.
 const _PickupScript := preload("res://scripts/Pickup.gd")
 var boost_status: VBoxContainer = null
 
@@ -918,7 +918,7 @@ func _update_boost_status() -> void:
 	boost_status.visible = true
 
 const ELIGIBLE_HALF := 9.5
-const _Elig := preload("res://scripts/EligibleIndicator.gd")  # T408: its colours
+const _Elig := preload("res://scripts/EligibleIndicator.gd")  # T408: its colors
 
 func _update_eligible_indicator() -> void:
 	var target: Node3D = _player_mech.get("lock_eligible_target") if "lock_eligible_target" in _player_mech else null
@@ -930,10 +930,10 @@ func _update_eligible_indicator() -> void:
 		eligible_indicator.visible = false
 		return
 	var aim: Vector3 = target.call("center_mass") if target.has_method("center_mass") else target.global_position + BOT_BAR_HEAD_OFFSET * 0.20
-	var screen_pos := camera.unproject_position(aim)  # T319: centre mass, not a fixed height
+	var screen_pos := camera.unproject_position(aim)  # T319: center mass, not a fixed height
 	eligible_indicator.position = screen_pos - Vector2(ELIGIBLE_HALF, ELIGIBLE_HALF)
 	eligible_indicator.size = Vector2(ELIGIBLE_HALF * 2.0, ELIGIBLE_HALF * 2.0)
-	# T408: grey when the target is beyond every equipped weapon's reach
+	# T408: gray when the target is beyond every equipped weapon's reach
 	var reach: float = float(_player_mech.call("weapon_range")) if _player_mech.has_method("weapon_range") else INF
 	var in_range: bool = _player_mech.global_position.distance_to(target.global_position) <= reach
 	eligible_indicator.set("color", _Elig.SQ_COLOR if in_range else _Elig.OUT_OF_RANGE)
@@ -1083,7 +1083,7 @@ static func _bb(t: String) -> String:
 	return t.replace("[", "[lb]")
 
 ## T351 (HUMAN_FOUND 2026-11-08: "Some kind of indicator when picking up drops, including their
-## effect"): a short line above the weapon panel, in the pickup's colour, fading out.
+## effect"): a short line above the weapon panel, in the pickup's color, fading out.
 const TOAST_S := 2.2
 var _toast: Label = null
 
@@ -1146,7 +1146,7 @@ func _redraw_feed() -> void:
 
 # T370 (HUMAN_FOUND 2026-11-09: health bars and name tags "crunched into" the targeting reticle):
 # the bar rides BOT_BAR_HEAD_OFFSET over the feet, which at range projects inside the reticle box
-# (ELIGIBLE_HALF around centre mass). Keep it RETICLE_GAP px above that box; the tag sits above it.
+# (ELIGIBLE_HALF around center mass). Keep it RETICLE_GAP px above that box; the tag sits above it.
 const RETICLE_GAP := 2.0
 
 func _bar_top(m: Node, camera: Camera3D, head: Vector2) -> float:

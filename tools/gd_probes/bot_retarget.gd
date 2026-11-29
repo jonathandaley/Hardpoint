@@ -62,7 +62,7 @@ func _ready() -> void:
 	wall.add_child(wcs)
 	arena.add_child(wall)
 	wall.global_position = Vector3(7, DECK_Y + 4.0, 0)
-	a.set("health", float(a.get("max_health")) * 0.2)  # hurt: the score's favourite
+	a.set("health", float(a.get("max_health")) * 0.2)  # hurt: the score's favorite
 	for m in [a, v, b]:
 		m.set("velocity", Vector3.ZERO)
 	await get_tree().physics_frame

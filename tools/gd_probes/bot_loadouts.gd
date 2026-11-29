@@ -1,7 +1,7 @@
 extends Node
 # T365 probe (user 2026-11-09: "Regular difficulties have random mechs, with weapons weighted to make
 # sense with the mech"): regular bot squads mix mechs (not one mech repeated), and over many draws a
-# mech's favourite families come up most -- Slip / Seeker snipe, Cesh brawls (never a sniper),
+# mech's favorite families come up most -- Slip / Seeker snipe, Cesh brawls (never a sniper),
 # Hippogriff fires missiles -- while every family that fits still turns up sometimes.
 
 const Lobby := preload("res://scripts/Lobby.gd")

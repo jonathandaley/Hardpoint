@@ -23,7 +23,7 @@ python3 tools/run_suite.py --net wifi,bad --no-probes   # netcode under loss / j
 python3 tools/selftest.py                           # determinism baseline (sim / RNG changes)
 ```
 
-- `tools/gd_probes/` -- small scenes, one per behaviour; a probe fails by `push_error`.
+- `tools/gd_probes/` -- small scenes, one per behavior; a probe fails by `push_error`.
 - `tools/scenarios/` + `tools/oracles/` -- scripted multiplayer runs (`tools/mp_harness/`) checked by oracles.
 - Hand-run probes write a profile: prefix them with `XDG_DATA_HOME=<scratch dir>`.
 

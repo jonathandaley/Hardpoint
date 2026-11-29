@@ -14,7 +14,7 @@ func _do_fire() -> void:
 	if cam == null:
 		return
 
-	# Cast from camera centre to find where the crosshair is pointing.
+	# Cast from camera center to find where the crosshair is pointing.
 	# The projectile spawns at the barrel but aims at that point so it
 	# converges with the crosshair regardless of the barrel's vertical offset.
 	var cam_fwd := -cam.global_transform.basis.z

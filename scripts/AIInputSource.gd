@@ -285,7 +285,7 @@ var _dodge_vec := Vector2.ZERO
 # get clear in the time left (_reach: its walk speed + acceleration) -- Elite always, lower tiers by DODGE_CHANCE,
 # rolled once per shot. A beam on the bot (laser / arc / flamer damage) -> it jinks: a new side every ~JINK_S.
 const DODGE_CHANCE := [0.0, 0.15, 0.3, 0.55, 1.0]  # Easy .. Elite. ponytail: my numbers, tune here
-const DODGE_CLEAR_M := 1.6  # a shot passing farther than this (x the mech's scale) off its centre misses
+const DODGE_CLEAR_M := 1.6  # a shot passing farther than this (x the mech's scale) off its center misses
 const JINK_S := 0.3
 const JINK_HOLD_S := 0.35  # each beam damage tick keeps the jink going this long
 const BEAM_FORGET_S := 1.0  # a beam gap longer than this = a new engagement (a new roll)
@@ -298,13 +298,13 @@ var _beam_seen := -10.0
 var _beam_jink := false
 
 # T522: an enemy Orbital Strike's ring (OrbitalStrike.pending, every peer) -- Medium+ bots inside it walk
-# straight out from its centre (the counterplay a player has: the ring shows where it lands).
+# straight out from its center (the counterplay a player has: the ring shows where it lands).
 const _Orbital := preload("res://scripts/OrbitalStrike.gd")
 const STRIKE_MARGIN_M := 2.0
 
 # T578 (user 2026-11-28: "Make bots smarter about indirect avoidance of orbital strikes (they will currently not
 # walk towards it to get away when confined)"): the way out is the nearest WALKABLE point just outside the ring --
-# of STRIKE_EXITS points round it, the shortest nav path wins (past the centre if straight out is a dead end);
+# of STRIKE_EXITS points round it, the shortest nav path wins (past the center if straight out is a dead end);
 # _steer_to follows that path. Picked once per strike per bot (path queries are dear).
 const STRIKE_EXITS := 12
 var _strike_entry: Array = []
@@ -332,7 +332,7 @@ func _strike_escape(bot_mech: Node3D) -> Vector2:
 	return Vector2.ZERO
 
 ## T578: of STRIKE_EXITS points on the circle (radius r round c), the one with the shortest walk from `from`
-## (path_len: Callable(from, to) -> metres, INF = no way there). Straight out is tried first, so it wins ties;
+## (path_len: Callable(from, to) -> meters, INF = no way there). Straight out is tried first, so it wins ties;
 ## with no way anywhere (no navmesh yet) it's straight out. Static + injectable: probe ai_strike.
 static func strike_exit(from: Vector3, c: Vector3, r: float, path_len: Callable) -> Vector3:
 	var away := from - c
@@ -353,7 +353,7 @@ static func strike_exit(from: Vector3, c: Vector3, r: float, path_len: Callable)
 		best.y = from.y
 	return best
 
-## Walking metres from a to b on the nav map (INF: the path stops short of b); straight-line with no map.
+## Walking meters from a to b on the nav map (INF: the path stops short of b); straight-line with no map.
 static func _path_len(map: RID, a: Vector3, b: Vector3) -> float:
 	if not map.is_valid():
 		return a.distance_to(b)
@@ -377,7 +377,7 @@ func _plus() -> bool:
 func _dodge_chance() -> float:
 	return float(DODGE_CHANCE[clampi(_level(), 0, DODGE_CHANCE.size() - 1)])
 
-## T577: metres sideways a mech gets in t seconds from standing (accelerating at a up to speed v).
+## T577: meters sideways a mech gets in t seconds from standing (accelerating at a up to speed v).
 static func _reach(t: float, v: float, a: float) -> float:
 	if a <= 0.0 or t < v / a:
 		return 0.5 * a * t * t if a > 0.0 else v * t
@@ -441,7 +441,7 @@ func _check_dodge(bot_mech: Node3D) -> void:
 			continue
 		var side := Vector3(-v.z, 0.0, v.x).normalized()
 		if side.dot(rel) < 0.0:
-			side = -side  # step out the way it's already off-centre
+			side = -side  # step out the way it's already off-center
 		_dodge_vec = _to_move(bot_mech, side)
 		_dodge_t = DODGE_S
 		return
@@ -612,7 +612,7 @@ func _claim_beacon(beacon: Node) -> void:
 	else:
 		Game.ai_director_clear_intent(get_parent())
 
-## True when no collideable geometry lies between `from`'s eye and `em`'s centre.
+## True when no collideable geometry lies between `from`'s eye and `em`'s center.
 ## Same PhysicsRayQueryParameters3D pattern as the weapon scripts.
 func _los_to(from: Node3D, em: Node3D) -> bool:
 	var eye: Vector3 = from.global_position + Vector3(0, 2.0, 0)
@@ -731,7 +731,7 @@ func _pref_range(w: Node) -> float:
 		return 9.0
 	return clampf(float(w.range) * 0.45, 10.0, 60.0) * float(personality.get("range_k", 1.0))  # T350
 
-## T172: where to aim -- target centre plus `lead` x its motion over the shot's flight time.
+## T172: where to aim -- target center plus `lead` x its motion over the shot's flight time.
 ## Homing (lock) weapons and beams don't lead.
 func _aim_point(bot_mech: Node3D, w: Node, lead: float) -> Vector3:
 	var c: Vector3 = _target.call("center_mass") if _target.has_method("center_mass") else _target.to_global(Vector3.UP)  # T319

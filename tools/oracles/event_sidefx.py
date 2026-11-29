@@ -17,7 +17,7 @@ from . import base
 
 NAME = "event_sidefx"
 
-# A per-tick position delta above this (metres in one physics tick) is a jump.
+# A per-tick position delta above this (meters in one physics tick) is a jump.
 # Normal mech travel is well under 1 m/tick at 60 Hz; a respawn teleport is tens.
 DEFAULTS = {"jump_threshold": 8.0, "event_window": 3}
 

@@ -1,6 +1,6 @@
 extends Node
 # T560 probe (chaos_21): every mech's DEFAULT weapons are catalog weapons of their slot's size. Kestrel's
-# second slot defaulted to ProjectileGun.tscn, the April prototype (a grey box, not in WEAPON_CATALOG): the
+# second slot defaulted to ProjectileGun.tscn, the April prototype (a gray box, not in WEAPON_CATALOG): the
 # hangar can only show catalog weapons, so it showed RIFLE LIGHT there, but a squad slot whose rows were
 # never cycled spawns with the mech's defaults -- the player got the prototype gun it never saw.
 

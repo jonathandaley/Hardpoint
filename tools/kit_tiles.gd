@@ -1,7 +1,7 @@
 extends SceneTree
 # T182: copies the design kit's pixel tiles (design/ is .gdignore'd) into assets/hardpoint/textures
 # and derives tiles for the mechs the kit export lacks (T340): Cesh's tile noise (each pixel's
-# ratio to the tile average) re-based onto their palette colours (tools/kit_mechs/*.js).
+# ratio to the tile average) re-based onto their palette colors (tools/kit_mechs/*.js).
 # Run: ~/bin/godot --headless -s res://tools/kit_tiles.gd
 
 const SRC := "res://design/assets/textures/"

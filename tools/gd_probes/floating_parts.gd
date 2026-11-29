@@ -6,7 +6,7 @@ extends Node
 #  - short post: a piece whose top stops TOUCH..GAP_MAX under a piece covering it, with nothing
 #    between (Giza's temple roofs over dune-following pillars).
 #  - slope hover: a piece standing on the floor (its AABB's lowest corner touches) with a corner of
-#    its own bottom face more than HOVER_TOL above the floor (props set at their centre's ground
+#    its own bottom face more than HOVER_TOL above the floor (props set at their center's ground
 #    height on a slope).
 # Skips things under scripted nodes (beacons, water, fog, pickups), floor planes and terrain
 # (ArrayMesh); the slope and short-post checks skip anything 40 m+ tall (trunks, towers: sunk on
@@ -67,7 +67,7 @@ static func _xz(b: AABB) -> Rect2:
 static func problems(map: Node) -> Array:
 	var boxes: Array[AABB] = []
 	var names: Array = []
-	var feet: Array = []  # the mesh's own bottom-face corners + centre, in world space
+	var feet: Array = []  # the mesh's own bottom-face corners + center, in world space
 	var covers: Array = []  # [world -> mesh transform, its own AABB]: what it really sits over
 	var bodies: Array = []  # its collider's RID (excluded from the floor ray), or none
 	for n in map.find_children("*", "MeshInstance3D", true, false):

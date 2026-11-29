@@ -78,6 +78,8 @@ def main():
         rc = sh(sec + (["--godot", args.godot] if args.godot else []))
         rc += sh([os.path.join(HERE, "oracles", "test_net_security.py")])
         results.append(("security", "PASS" if rc == 0 else "FAIL"))
+        # T580: US spelling in our own text (tools/us_spelling.py --fix rewrites)
+        results.append(("us_spelling", "PASS" if sh([os.path.join(HERE, "us_spelling.py")]) == 0 else "FAIL"))
 
     print("\n=== suite summary ===")
     bad = 0

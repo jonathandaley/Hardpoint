@@ -197,7 +197,7 @@ func _ready() -> void:
 	if shows != [true, false]:
 		bad.append("two mortars: shows_marker %s, want [true, false] (one marker)" % [shows])
 	# T585 (HUMAN_FOUND: "Mortar arrow is great, but it's off-center from the crosshair"): a pilot's mortars
-	# all land on the torso's centre line (the crosshair's), not each off to its own hardpoint's side
+	# all land on the torso's center line (the crosshair's), not each off to its own hardpoint's side
 	_inert(b)
 	var torso: Node3D = b.get("torso")
 	var tf := -torso.global_transform.basis.z

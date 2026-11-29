@@ -2,7 +2,7 @@ extends MapScene
 # T235: ship interior in the spirit of the Tantive IV's corridors (HUMAN_FOUND_ISSUES
 # 2026-11-04; not a copy). Roofed (user 2026-11-04): a 184 x 92 m hull, floor to a 10 m
 # ceiling. Three long corridors (along x) and four cross corridors, all 11 m wide, cut a
-# grid of solid wall blocks; the blocks at the ends are open spawn halls, the centre ones
+# grid of solid wall blocks; the blocks at the ends are open spawn halls, the center ones
 # a reactor room, and four are beacon alcoves off the outer corridors. White panelled
 # walls with (visual, 0.15 m) ribs, ceiling light strips. Mirror-symmetric across x = 0:
 # team 0 west, team 1 east; 5 beacons (V18), 3 spawns each. Colliders: boxes (V59).
@@ -17,8 +17,8 @@ const HX := 92.0 * S            # hull half length (x)
 const HZ := 46.0 * S            # hull half width (z)
 const H := 10.0                 # ceiling height
 const W := 11.0 * S             # corridor width
-const ROWS := [-30.0 * S, 0.0, 30.0 * S]                  # corridor centre lines along x (z values)
-const COLS := [-60.0 * S, -20.0 * S, 20.0 * S, 60.0 * S]  # cross corridor centre lines along z (x values)
+const ROWS := [-30.0 * S, 0.0, 30.0 * S]                  # corridor center lines along x (z values)
+const COLS := [-60.0 * S, -20.0 * S, 20.0 * S, 60.0 * S]  # cross corridor center lines along z (x values)
 const BEACONS := [Vector2(0, 0), Vector2(-40, -37) * S, Vector2(40, -37) * S, Vector2(-40, 37) * S, Vector2(40, 37) * S]
 # T358 (user on T303: "Reduce to two spawnpoint, neither of them partly inside the wall like they
 # are now. Make sure mechs can't stick into the walls"): the team's spawn line (8 m apart, up to
@@ -131,7 +131,7 @@ func _open(xs: Array, zs: Array) -> bool:
 	var cz := (float(zs[0]) + float(zs[1])) * 0.5
 	if absf(cx) > 70.0 * S:  # the end columns: spawn halls
 		return true
-	if absf(cx) < 1.0 and absf(cz) < 20.0 * S:  # centre column, inner rows: the reactor room
+	if absf(cx) < 1.0 and absf(cz) < 20.0 * S:  # center column, inner rows: the reactor room
 		return true
 	if absf(absf(cx) - 40.0 * S) < 1.0 and absf(cz) > 35.0 * S:  # beacon alcoves off the outer corridors
 		return true
@@ -189,7 +189,7 @@ func _ribs(c: Vector3, sx: float, sz: float) -> void:
 # T554 (user 2026-11-25: "Corvette frames are good. Maybe some accent colors, don't change the whole
 # aesthetic (red highlights)"): door frames at the junctions -- a heavy dark post on every wall-block
 # corner with a red glow edge, and a dark header with a red underside across each corridor stretch that
-# is walled on both sides (the centre corridor's doorways). Visual only, <= 0.2 m proud like the ribs:
+# is walled on both sides (the center corridor's doorways). Visual only, <= 0.2 m proud like the ribs:
 # collision, nav and spawns are untouched; one MultiMesh per material = 2 draws for all of them.
 func _frames(xs_all: Array, zs_all: Array) -> void:
 	var dark: Array[Transform3D] = []
@@ -233,7 +233,7 @@ func _multi(xforms: Array[Transform3D], mat: Material) -> void:
 	mmi.material_override = mat
 	add_child(mmi)
 
-# Light strips down every corridor's centre line under the ceiling, and over the halls.
+# Light strips down every corridor's center line under the ceiling, and over the halls.
 func _lights() -> void:
 	var lamp := _glow(Color("#e8f4ff"))
 	for z in ROWS:

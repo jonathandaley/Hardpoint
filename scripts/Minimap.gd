@@ -1,8 +1,8 @@
 extends Control
 # T202: north-up top-down minimap (world +X right, world -Z up). Corner widget
 # during play; the HUD enlarges it as the spawn picker (T203). Draws the map
-# outline, beacons coloured from the local player's side (own blue, enemy red,
-# neutral grey, contested yellow), every live mech that isn't stealthed, and the
+# outline, beacons colored from the local player's side (own blue, enemy red,
+# neutral gray, contested yellow), every live mech that isn't stealthed, and the
 # local mech as a heading triangle.
 
 const ALLY      := Color(0.2, 0.5, 1.0)
@@ -13,8 +13,8 @@ const REDRAW_S  := 0.1
 
 var arena: Node = null                    # reads _team_mechs + player_mech
 var local_team := 0
-var center := Vector2.ZERO                # world XZ of the map centre
-var half := 100.0                         # metres from the centre to the map edge
+var center := Vector2.ZERO                # world XZ of the map center
+var half := 100.0                         # meters from the center to the map edge
 var outline := PackedVector2Array()       # world XZ boundary polygon
 var beacons: Array = []
 var bg_alpha := 0.55                      # the spawn picker darkens it (T203)

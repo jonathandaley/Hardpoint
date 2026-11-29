@@ -12,13 +12,13 @@ const WADE := 0.55
 const BEACONS := [Vector2(0, 0), Vector2(-70, 55), Vector2(70, -55), Vector2(-70, -55), Vector2(70, 55)]
 const SPAWNS := [[Vector2(-112, -35), Vector2(-116, 0), Vector2(-112, 35)],
 	[Vector2(112, 35), Vector2(116, 0), Vector2(112, -35)]]
-# dry hummocks [centre, radius]; mirrored through the centre
+# dry hummocks [center, radius]; mirrored through the center
 const HUMMOCKS := [[Vector2(-40, 20), 12.0], [Vector2(-30, -45), 10.0], [Vector2(-95, 85), 13.0],
 	[Vector2(-15, 90), 11.0], [Vector2(-100, -90), 12.0], [Vector2(-55, -100), 9.0]]
 const BOARDWALKS := [[Vector2(-40, 20), Vector2(-70, 55)], [Vector2(-30, -45), Vector2(-70, -55)],
 	[Vector2(-40, 20), Vector2(0, 0)], [Vector2(-15, 90), Vector2(-70, 55)]]
 const MUD := Color("#3d3424")
-const MURK := Color(0.15, 0.17, 0.09)  # T250: swamp water colour
+const MURK := Color(0.15, 0.17, 0.09)  # T250: swamp water color
 const MURK_ALPHA := 0.94
 const GRASS := Color("#4f5a2e")
 
@@ -308,9 +308,9 @@ func _dead_tree(p: Vector2, h: float, lean: Vector3, mat: Material) -> void:
 		body.add_child(moss)
 	add_child(body)
 
-# A sunken concrete hulk at the centre: tilted wall slabs half in the water, gaps >= 9 m.
+# A sunken concrete hulk at the center: tilted wall slabs half in the water, gaps >= 9 m.
 # T416 (user 2026-11-16: bots stuck "at an intersection of walkway and wall near the center beacon"):
-# the side slabs were 14 m long at z -4 and stood across the two centre boardwalks at (+-16.6, +-8.3);
+# the side slabs were 14 m long at z -4 and stood across the two center boardwalks at (+-16.6, +-8.3);
 # now 7 m at z 0, ~3 m clear of the deck (probe swamp_walkways).
 func _sunken_ruin() -> void:
 	var conc := _mat(Color("#6b6a62"))

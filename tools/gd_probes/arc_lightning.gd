@@ -2,7 +2,7 @@ extends Node
 # T259 probe (HUMAN_FOUND_ISSUES 2026-11-05: "Arc weapon animation: lightning arc
 # (continuous)"): while the arc fires at a locked target its beam is a jagged bolt -- kinked
 # sideways, pinned at the muzzle, reaching the target -- that re-shapes frame to frame, and
-# keeps its colour through a shield flash (B112).
+# keeps its color through a shield flash (B112).
 
 const SlotDef := preload("res://scripts/WeaponSlotDef.gd")
 
@@ -67,12 +67,12 @@ func _ready() -> void:
 		if _beam(w).visible and pts is PackedVector3Array and pts.size() > 2:
 			shapes.append(pts.duplicate())
 	# B112: Mech's shield flash sets then nulls material_override on every torso mesh; the
-	# bolt's colour must survive that, so it lives on the mesh surface.
+	# bolt's color must survive that, so it lives on the mesh surface.
 	_beam(w).material_override = null
 	var smat = _beam(w).mesh.surface_get_material(0) if _beam(w).mesh.get_surface_count() > 0 else null
 	src.prim = false
 	if not (smat is StandardMaterial3D) or (smat as StandardMaterial3D).albedo_color.g < 0.9:
-		_fail("bolt colour is not on its mesh surface (a shield flash greys it): %s" % smat)
+		_fail("bolt color is not on its mesh surface (a shield flash grays it): %s" % smat)
 		get_tree().quit(1); return
 	if shapes.size() < 5:
 		_fail("no bolt points while firing (%d frames)" % shapes.size())

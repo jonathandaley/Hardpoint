@@ -13,7 +13,7 @@ const BLOCK := 34.0      # city block side
 const BEACONS := [Vector2(0, 0), Vector2(-70, -80), Vector2(70, -80), Vector2(-70, 70), Vector2(70, 70)]
 const SPAWNS := [[Vector2(-132, -40), Vector2(-136, 10), Vector2(-132, 60)],
 	[Vector2(132, -40), Vector2(136, 10), Vector2(132, 60)]]
-const PARKS := [Vector2(-76, 6), Vector2(76, 6)]  # block centres kept green
+const PARKS := [Vector2(-76, 6), Vector2(76, 6)]  # block centers kept green
 const ASPHALT := Color("#2b2d31")
 const PAVE := Color("#55575c")
 const CONCRETE := Color("#8a8a86")
@@ -186,13 +186,13 @@ func _infill(rng: RandomNumberGenerator, facades: Array) -> void:
 			if big:
 				_parapet(q, size, h)
 				_roof_plant(q, size, h)
-			else:  # kiosk: a deep overhanging roof in the awning colour
+			else:  # kiosk: a deep overhanging roof in the awning color
 				_deco(Vector3(size.x + 1.4, 0.25, size.y + 1.4), Vector3(q.x, h + 0.125, q.y), _awnings[pick % _awnings.size()], "Awning")
 
 # T441 (user 2026-11-17: "the skyscrapers in Sydney are great, the various smaller buildings are
 # boring"): the low-rise infill gets sandstone / brick / render facades with their own windows,
 # every low building and podium a lit shopfront band at street level under an awning, the
-# infill a parapet and roof plant (AC units, a stair hut, a water tank), kiosks a deep coloured
+# infill a parapet and roof plant (AC units, a stair hut, a water tank), kiosks a deep colored
 # roof. All visual (no colliders: the T221 layout and its lanes are untouched); the plant is
 # seeded per mirrored pair so both halves match; materials are shared so the merge (T424) keeps
 # it to one draw each.
@@ -318,11 +318,11 @@ func _roof_plant(c: Vector2, size: Vector2, h: float) -> void:
 		mi.position = Vector3(tk.x, top + 0.6 + 1.1, tk.y)
 		add_child(mi)
 
-# T449 (user 2026-11-17: yes to "lane markings, crosswalks and kerbs"): dashed white centre lines
+# T449 (user 2026-11-17: yes to "lane markings, crosswalks and kerbs"): dashed white center lines
 # down the streets, zebra crossings on each arm of a junction, and a pavement with a kerb round
 # every city block. Flat and visual only (no colliders); markings skip anything solid at street
 # level (_rects: blocks, parks, kiosks), the beacon plazas and the spawns; merged per material.
-const STREET_X := [0.0, 52.0, -52.0, 100.0, -100.0]  # centre lines between the block columns
+const STREET_X := [0.0, 52.0, -52.0, 100.0, -100.0]  # center lines between the block columns
 const STREET_Z := [-66.0, -18.0, 30.0, 78.0]          # and between the block rows
 const DASH := 3.0
 const DASH_GAP := 3.0
@@ -342,7 +342,7 @@ func _streets() -> void:
 	var paint := _mat(Color("#d6d4c8"), 0.8)
 	var walk := _mat(Color("#6e7076"))
 	var kerb := _mat(Color("#9a9a94"))
-	# centre dashes, along z on the x lines and along x on the z lines
+	# center dashes, along z on the x lines and along x on the z lines
 	for x in STREET_X:
 		var z := QUAY_Z + 4.0
 		while z < HALF - 6.0:
@@ -355,7 +355,7 @@ func _streets() -> void:
 			if _street_free(Vector2(x, z), 1.0) and _street_free(Vector2(x + DASH, z), 1.0) and not _at_junction(Vector2(x + DASH * 0.5, z)):
 				_solid(Vector3(DASH, 0.03, 0.25), Vector3(x + DASH * 0.5, 0.015, z), paint, 0.0, false)
 			x += DASH + DASH_GAP
-	# zebra crossings on each arm of every junction, 9 m out from its centre
+	# zebra crossings on each arm of every junction, 9 m out from its center
 	for x in STREET_X:
 		for z in STREET_Z:
 			for arm in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:

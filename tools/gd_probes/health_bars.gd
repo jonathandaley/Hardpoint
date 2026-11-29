@@ -3,7 +3,7 @@ extends Node
 # shorter"): an enemy in view gets an over-head bar no bigger than MAX_W x MAX_H px (on the
 # 640 x 360 canvas; it was 32 x 6), and it is still drawn above the mech.
 # T370 (HUMAN_FOUND 2026-11-09): far away too, the bar and its name tag stay clear above the
-# targeting reticle (ELIGIBLE_HALF around centre mass) instead of crunched into it.
+# targeting reticle (ELIGIBLE_HALF around center mass) instead of crunched into it.
 
 const MAX_W := 20.0
 const MAX_H := 3.0

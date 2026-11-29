@@ -29,7 +29,7 @@ func _ready() -> void:
 		if (drones[i] as Node3D).position.distance_to(p0[i]) > 0.5:
 			moved += 1
 	if moved == 0:
-		_fail("no swarm drone travelled in 2 s")
+		_fail("no swarm drone traveled in 2 s")
 	if arms.size() > 0 and absf((arms[0] as Node3D).rotation.z - float(r0[0])) < 0.01:
 		_fail("assembly arms don't swing")
 	if tread == null or is_equal_approx(tread.uv1_offset.x, u0):

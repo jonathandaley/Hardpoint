@@ -45,7 +45,7 @@ func _muzzle() -> Vector3:
 	return to_global(muzzle_local) if muzzle_local != Vector3.ZERO else global_position
 
 ## Where this mortar would land now: a bot's target; else the pilot's range (Mech.lob_range) along their
-## horizontal aim from the torso centre (T585), dropped onto whatever is below (ground or roof).
+## horizontal aim from the torso center (T585), dropped onto whatever is below (ground or roof).
 func aim_point() -> Vector3:
 	var src: Node = owner_mech.get("_input_source") if owner_mech != null else null
 	var tgt = src.get("_target") if src != null and "_target" in src else null
@@ -61,7 +61,7 @@ func aim_point() -> Vector3:
 	var torso := owner_mech.get("torso") as Node3D
 	var fwd := -torso.global_transform.basis.z
 	var flat := Vector3(fwd.x, 0.0, fwd.z).normalized()
-	# T585: from the torso's centre line (the crosshair's), so every mortar lands on the one marker
+	# T585: from the torso's center line (the crosshair's), so every mortar lands on the one marker
 	var at := Vector3(torso.global_position.x, global_position.y, torso.global_position.z) \
 			+ flat * lob_distance(float(owner_mech.get("lob_range")))
 	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 80.0, at + Vector3.DOWN * 150.0)
@@ -183,7 +183,7 @@ func marker_lift(g: Vector3) -> float:
 			continue
 		var p := (m as Node3D).global_position
 		if Vector2(p.x - g.x, p.z - g.z).length() < 2.0 * (m as Node3D).global_transform.basis.get_scale().x:
-			# ponytail: twice the body centre's height ~ the top; a real top if a tall mech pokes through
+			# ponytail: twice the body center's height ~ the top; a real top if a tall mech pokes through
 			top = maxf(top, 2.0 * (m.call("center_mass") as Vector3).y - p.y)
 	return top - g.y
 

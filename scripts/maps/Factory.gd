@@ -242,7 +242,7 @@ func _digit(n: int, corner: Vector3, mat: Material) -> void:
 			var cy := k / w
 			_box(Vector3(0.6, 0.02, 0.6), corner + Vector3(cx * 0.6, 0.0, cy * 0.6), mat, false)
 
-# Launch rails down the middle line (flush, visual) with a lit centre stripe; a blast
+# Launch rails down the middle line (flush, visual) with a lit center stripe; a blast
 # deflector (solid, upright) across each rail near either end.
 func _rails() -> void:
 	var rail := _mat(Color("#7a828c"), 0.3, 0.8)

@@ -1,7 +1,7 @@
 extends MapScene
 # T459 (user 2026-11-17: "Denali worked well: add as many mechs as you think are good. Also maps and
 # weapons."): Glacier. ~320 m of snowfield: a frozen lake in the middle (flat, open, fast -- the
-# centre beacon sits on the ice), two shallow ravines down each half (cover from the lake; slopes
+# center beacon sits on the ice), two shallow ravines down each half (cover from the lake; slopes
 # under 40 deg so mechs and bots walk in and out), ice ridges and leaning seracs, dark rock
 # outcrops, and a research station on each side. Mirror-symmetric across x = 0: team 0 west,
 # team 1 east; 5 beacons (V18), 3 spawns each. Colliders: boxes and the terrain (V59).

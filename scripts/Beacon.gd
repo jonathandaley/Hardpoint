@@ -69,7 +69,7 @@ func _ready() -> void:
 
 	# T450 (user 2026-11-17: yes to "a plinth at the base and a team-coloured light at the top"):
 	# a dark octagonal plinth round the pole's foot, and a bright lamp where the beam ends that
-	# takes the beacon's colour in _update_visuals (no new network state: it follows `state`).
+	# takes the beacon's color in _update_visuals (no new network state: it follows `state`).
 	# Visual only; +2 draws a beacon (scripted, so not merged).
 	if _plinth_mat == null:
 		_plinth_mat = StandardMaterial3D.new()

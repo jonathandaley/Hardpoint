@@ -276,7 +276,7 @@ def hardpoints(m):
 
 
 # T337 (user 2026-11-08): casings shot through the body; most fixed by ejecting mid-gun + outward
-# (Casings.gd), these centre guns also sit a little forward of their mount (slot index -> metres).
+# (Casings.gd), these center guns also sit a little forward of their mount (slot index -> meters).
 SLOT_FORWARD = {"Hippogriff": {1: 0.35}, "Vesuvius": {1: 0.2}}
 
 

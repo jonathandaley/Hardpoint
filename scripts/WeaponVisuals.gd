@@ -65,8 +65,8 @@ static func apply(weapon: Node3D, mult := 1.0) -> void:
 static var _muzzles := {}
 
 ## [muzzle point, barrel width] in kit units. The front plane's boxes (within 2 cm of the most
-## forward point) make the muzzle: the centre of their outline (a missile pod's tube grid ->
-## the pod's centre), barrel width = the widest of them (one tube, one barrel).
+## forward point) make the muzzle: the center of their outline (a missile pod's tube grid ->
+## the pod's center), barrel width = the widest of them (one tube, one barrel).
 static func _muzzle(key: String) -> Array:
 	if _muzzles.has(key):
 		return _muzzles[key]
@@ -93,7 +93,7 @@ static func _front_z(b: Array) -> float:
 	var hz := absf(r.x.z) * float(b[0]) * 0.5 + absf(r.y.z) * float(b[1]) * 0.5 + absf(r.z.z) * float(b[2]) * 0.5
 	return float(b[5]) - hz
 
-# T569: boxes of two materials sharing a face plane (a detail plate flush with the armour's top) are two
+# T569: boxes of two materials sharing a face plane (a detail plate flush with the armor's top) are two
 # merged meshes drawing one surface -- they z-fight on the gun at any range. Each material's boxes grow by
 # its rank x GROW (kit units, each side), so the accent always sits a hair proud: 1.5 mm a rank on a
 # light gun, 2.4 on a heavy (probe weapon_zfight: no model shares a face between materials).
@@ -123,7 +123,7 @@ static func _parts(key: String, s: float) -> Array:
 	return parts
 
 # T182: merged boxes can't use box-local triplanar, so bake each face's planar UVs
-# (metres / TEX_M, the kit's constant texel size) before the box is transformed.
+# (meters / TEX_M, the kit's constant texel size) before the box is transformed.
 static func _box(size: Vector3, off: Vector2) -> ArrayMesh:
 	var bm := BoxMesh.new()
 	bm.size = size

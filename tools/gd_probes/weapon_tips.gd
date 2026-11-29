@@ -2,7 +2,7 @@ extends Node
 # T538 probe (user 2026-11-20: "A few weapons don't show their damage correctly; Patience, for example, should
 # show a range. Arc, too."): every catalog weapon's damage_range() is positive and ordered, and its hangar tip
 # prints its real numbers: Patience min - max, Arc far - close, Shotgun the pellets' close / far totals (not
-# the unused base `damage`), Orbital centre / rim, Mortar / Missile direct + splash, the MG's spin-up rates.
+# the unused base `damage`), Orbital center / rim, Mortar / Missile direct + splash, the MG's spin-up rates.
 # T537: the stat bars' bounds are per slot size (Inferno LT's 14 m is the light minimum, Patience's 300 m
 # the heavy maximum) and StatBar puts the min holder at 0, the max at 1, a range as its span.
 # T562 (user: "Modify hangar to match current behavior."): a direct hit takes no splash (the blast skips the

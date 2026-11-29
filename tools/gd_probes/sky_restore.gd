@@ -1,7 +1,7 @@
 extends Node
 # T320 probe: Factory recolours the arena's own Sky (a new Sky leaked two radiance maps at exit
 # in the compatibility renderer -- checked under Xvfb, not visible headless). That Sky is shared
-# through the resource cache, so a later match on another map must get its own colours back.
+# through the resource cache, so a later match on another map must get its own colors back.
 
 func _fail(msg: String) -> void:
 	push_error("[probe] sky_restore FAIL: " + msg)

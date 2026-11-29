@@ -2,13 +2,13 @@ extends Node
 # T578 probe (user 2026-11-28: "Make bots smarter about indirect avoidance of orbital strikes (they will
 # currently not walk towards it to get away when confined)"): AIInputSource.strike_exit picks the way out of a
 # ring by WALKING distance (path_len). Open ground: straight out. Walled in on the outward side (a dead end:
-# no path there): a point on another side, even past the centre. No paths at all (no navmesh): straight out.
+# no path there): a point on another side, even past the center. No paths at all (no navmesh): straight out.
 const AI := preload("res://scripts/AIInputSource.gd")
 
 func _ready() -> void:
 	var bad: Array = []
 	var c := Vector3(0, 0, 0)
-	var from := Vector3(6, 0, 0)  # 6 m east of the centre, ring 10 m
+	var from := Vector3(6, 0, 0)  # 6 m east of the center, ring 10 m
 	var r := 11.0
 	var straight := func(a: Vector3, b: Vector3) -> float: return a.distance_to(b)
 	var p: Vector3 = AI.strike_exit(from, c, r, straight)

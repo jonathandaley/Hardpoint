@@ -20,7 +20,7 @@ func _arm(me: Node, path: String) -> Node:
 	me.configure_weapons([slot])
 	return me.get_weapons()[0]
 
-# put `m` so its centre mass sits at `p`
+# put `m` so its center mass sits at `p`
 func _place(m: Node3D, p: Vector3) -> void:
 	m.global_position = p - (m.call("center_mass") - m.global_position)
 

@@ -196,7 +196,7 @@ func _claim_beacon(beacon: Node) -> void:
 		Game.ai_director_clear_intent(get_parent())
 
 # Returns true when no collideable geometry lies between the bot's eye and the
-# target's centre.  Uses the same PhysicsRayQueryParameters3D pattern as the
+# target's center.  Uses the same PhysicsRayQueryParameters3D pattern as the
 # weapon scripts so it respects the same collision layers.
 func _check_los(bot_mech: Node3D) -> void:
 	if _target == null or not is_instance_valid(_target) or not _target.visible:
@@ -314,8 +314,8 @@ func _physics_process_impl(delta: float) -> void:
 		var cam_arm := bot_mech.get_node_or_null("Torso/CameraArm") as SpringArm3D
 		var cam     := bot_mech.get_node_or_null("Torso/CameraArm/Camera3D") as Camera3D
 		if cam_arm and cam:
-			var target_centre := _target.global_position + Vector3(0, 1.0, 0)
-			var cam_to_target := target_centre - cam.global_position
+			var target_center := _target.global_position + Vector3(0, 1.0, 0)
+			var cam_to_target := target_center - cam.global_position
 			var cam_h_dist: float = Vector2(cam_to_target.x, cam_to_target.z).length()
 			var desired_pitch: float = atan2(cam_to_target.y, maxf(cam_h_dist, 0.01))
 			var pitch_diff: float    = desired_pitch - cam_arm.rotation.x + _jitter.y

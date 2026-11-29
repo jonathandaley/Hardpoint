@@ -556,7 +556,7 @@ static func _clean_token(raw: String) -> String:
 func peer_token(id: int) -> String:
 	return _late_tokens.get(id, "")
 
-## T206: per-install id, so a reconnect is recognised (the ENet id changes). Lives in its
+## T206: per-install id, so a reconnect is recognized (the ENet id changes). Lives in its
 ## own [net] section: a saved pilot_name is what makes a profile (T192), not this.
 func player_token() -> String:
 	if profile.get("token", "") == "":
@@ -885,7 +885,7 @@ func _apply_ready(peer_id: int, ready: bool) -> void:
 	broadcast_lobby()
 
 # T476 (HUMAN_FOUND 2026-11-18/19: "Team selection" / "Multiplayer should allow picking teams"): a
-# player's team wish -- -1 AUTO, 0 A, 1 B -- kept in its lobby entry; the roster honours it while the
+# player's team wish -- -1 AUTO, 0 A, 1 B -- kept in its lobby entry; the roster honors it while the
 # team has room (Lobby._build_roster). Client input: clamped, rate-limited, lobby members only.
 func _apply_team(peer_id: int, pref: int) -> void:
 	if not mp_lobby["peers"].has(peer_id):

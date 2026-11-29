@@ -1,6 +1,6 @@
 extends Node
 # T476 probe (HUMAN_FOUND 2026-11-18/19: "Team selection" / "Multiplayer should allow picking teams. Also
-# named Elite bots, as well as specific difficulty for each slot."): the roster honours team wishes while
+# named Elite bots, as well as specific difficulty for each slot."): the roster honors team wishes while
 # a side has room (the rest overflow), AUTO players balance the sides, the host's bot slots set each
 # bot's difficulty and name an Elite; the lobby's TEAM menu sets the host's own wish.
 

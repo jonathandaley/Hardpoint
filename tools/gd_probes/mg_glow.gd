@@ -71,7 +71,7 @@ func _ready() -> void:
 		return
 	var hot: Color = (glow.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color
 	if float(w.call("get_heat")) < 0.99 or hot.r < 0.9:
-		_fail("not red-hot at max rate: heat %.2f colour %s" % [float(w.call("get_heat")), hot])
+		_fail("not red-hot at max rate: heat %.2f color %s" % [float(w.call("get_heat")), hot])
 		return
 	if mid_r < 0.0 or mid_r >= hot.r * 0.8:
 		_fail("glow does not build with the ramp (mid %.2f vs max %.2f)" % [mid_r, hot.r])

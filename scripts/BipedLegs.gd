@@ -116,7 +116,7 @@ func _animate_walk(velocity: Vector3, delta: float, walk_speed := 1.0) -> void:
 	var swing_l: float = maxf(0.0, sl) * t
 	var swing_r: float = maxf(0.0, sr) * t
 
-	# Stance bend: slight flex peaks at mid-stance to keep foot travelling level.
+	# Stance bend: slight flex peaks at mid-stance to keep foot traveling level.
 	var stance_l: float = maxf(0.0, -sl) * STANCE_FLEX * t
 	var stance_r: float = maxf(0.0, -sr) * STANCE_FLEX * t
 

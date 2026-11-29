@@ -41,7 +41,7 @@ static func _mat_tex(path: String) -> StandardMaterial3D:
 	return m
 
 # T178: unshaded draws albedo only, so a black albedo left every glow part black;
-# the glow colour is the albedo (emission still feeds glow/bloom where enabled).
+# the glow color is the albedo (emission still feeds glow/bloom where enabled).
 static func _mat_e(emit: Color, energy: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -59,7 +59,7 @@ static func _paint(mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
 # new"; then on attempt 2's four flat shades: "each block of glow is the same color; I meant to
 # texture it like the non-emissive parts of the mech (speckle?)"): the glow parts wear the
 # mech's own armor speckle -- its tile's brightness squeezed into 0.7-1.0 and tinted the glow
-# colour -- with the armor's mapping and pixel size. Same boxes; nothing added.
+# color -- with the armor's mapping and pixel size. Same boxes; nothing added.
 const GLOW_FLOOR := 0.7
 static var _speckles := {}
 
@@ -150,7 +150,7 @@ const _REST_HIP   := 0.524  # BipedLegs.REST_HIP: the shin end sits at this pitc
 # kit boxes in different meshes (materials, torso vs legs, a leg segment vs the next) that share a face plane
 # z-fight. Each box grows by its material's rank x GROW_M a side, torso boxes LAYER_M more than the legs', and
 # the animated leg segments inset LAYER_M more each down the leg -- no two meshes meet in one plane
-# (probe mech_zfight). Millimetres: the silhouette doesn't change.
+# (probe mech_zfight). Millimeters: the silhouette doesn't change.
 const GROW_M := 0.0035  # not a multiple of the kit's 5 mm grid: a grown face must not land on a neighbour's
 const LAYER_M := 0.0015
 const _RANK := {"A": 0, "D": 1, "MO": 1, "SO": 2, "E": 2}
@@ -241,7 +241,7 @@ static func _merge_parts(mech: Node3D) -> void:
 		if not (mi.mesh is BoxMesh) or not String(mi.name).begins_with("@") or mi.get_child_count() > 0:
 			continue
 		# Everest's kit shield: Mech._adopt_shield_meshes moves these under the shield (T242) -- merged on their
-		# own (T583: its two crossed glow bars were two meshes drawing one face), placed at their centre
+		# own (T583: its two crossed glow bars were two meshes drawing one face), placed at their center
 		var in_shield := mi.get_parent() == torso and Mech.in_shield_volume(shield, mi.position)
 		var key := [mi.get_parent(), mi.get_surface_override_material(0), in_shield]
 		if not groups.has(key):
@@ -254,7 +254,7 @@ static func _merge_parts(mech: Node3D) -> void:
 			continue
 		var mat := key[1] as StandardMaterial3D
 		var tri := mat != null and mat.uv1_triplanar
-		var at := Vector3.ZERO  # shield parts: the merged mesh sits at their centre (adoption tests its position)
+		var at := Vector3.ZERO  # shield parts: the merged mesh sits at their center (adoption tests its position)
 		if key[2]:
 			for mi in parts:
 				at += (mi as Node3D).position / float(parts.size())

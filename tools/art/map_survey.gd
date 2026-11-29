@@ -8,7 +8,7 @@ extends Node
 # Writes <out_dir>/<Map>_<n>.png. Viewpoints are fractions of the map's half-size, so every map
 # gets comparable shots without per-map tuning.
 const VIEWS := [  # [x, z, height above ground, look-at x, look-at z, look-at height]
-	[0.0, 0.0, 120.0, 0.0, 0.3, 0.0],     # 0 high overview from the centre
+	[0.0, 0.0, 120.0, 0.0, 0.3, 0.0],     # 0 high overview from the center
 	[0.7, 0.7, 45.0, 0.0, 0.0, 0.0],      # 1 oblique from a corner
 	[-0.7, -0.7, 45.0, 0.0, 0.0, 0.0],    # 2 oblique from the other corner
 	[0.0, 0.5, 5.0, 0.0, -0.5, 5.0],      # 3 eye level across the middle

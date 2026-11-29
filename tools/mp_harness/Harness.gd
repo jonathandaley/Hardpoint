@@ -347,7 +347,7 @@ func _chaos_pick(arena: Node, hud: Node) -> void:
 # T164/T176: "menu": true -> reach the match through the real UI, as a player does:
 # Title PLAY -> SignIn CONFIRM -> Hangar (squad: slot -> roster mech -> weapon arrows,
 # BACK) -> FIND MATCH -> HOST / JOIN -> MPEntry (port / IP) -> Lobby (ready, start).
-# Buttons get real mouse clicks at their on-screen centre (a hidden, covered or
+# Buttons get real mouse clicks at their on-screen center (a hidden, covered or
 # disabled button fails the step); OptionButton items are chosen by text via
 # select()+item_selected (ponytail: popup clicks skipped). Per-peer "squad":
 # [{"mech": "Slip", "weapons": ["MG LT"]}, ...] keyed by process role (client_1 ...):

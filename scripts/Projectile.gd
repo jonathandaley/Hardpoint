@@ -188,7 +188,7 @@ static func mech_distance(mech: Node3D, p: Vector3) -> float:
 	var b := xf * Vector3(0, half, 0)
 	return maxf(Geometry3D.get_closest_point_to_segment(p, a, b).distance_to(p) - cap.radius * k, 0.0)
 
-# T258: an orange fireball swells and fades in 0.3 s inside a slower grey smoke puff,
+# T258: an orange fireball swells and fades in 0.3 s inside a slower gray smoke puff,
 # sized to the splash radius. Purely visual; freed after 0.9 s. T272 (user: "20% too
 # big"): fireball radius 0.4 x splash radius (was 0.5), smoke 0.56 (was 0.7).
 const BOOM_SCALE := 0.8

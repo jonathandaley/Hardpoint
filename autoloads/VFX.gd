@@ -3,7 +3,7 @@ extends Node
 # --- public API ---
 
 # T525: every piece below is an instance in the arena's FxPool (two MultiMeshes: 2 draw calls in all)
-# -- same shapes, sizes, colours and timings as the node-per-piece effects it replaced.
+# -- same shapes, sizes, colors and timings as the node-per-piece effects it replaced.
 var _fx_pool: Node = null
 
 ## T523 (user 2026-11-19: "Graphics upgrade, option in menu: better sparks, bullets, smoke, explosions, etc.

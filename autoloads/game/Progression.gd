@@ -78,7 +78,7 @@ var profile: Dictionary = {
 }
 
 # Loadout is set in Hangar and consumed by Arena.
-# mech_def is a MechDef resource; null until Hangar initialises it.
+# mech_def is a MechDef resource; null until Hangar initializes it.
 var loadout: Dictionary = {
 	"mech_def": null,
 	"bot_def": preload("res://resources/mechs/Hippogriff.tres"),

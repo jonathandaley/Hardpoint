@@ -1,6 +1,6 @@
 class_name RaycastGun
 extends "res://scripts/WeaponBase.gd"
-# Hitscan weapon. Ray fires from screen centre in camera's forward direction.
+# Hitscan weapon. Ray fires from screen center in camera's forward direction.
 # Muzzle flash is cosmetic - stays at hardpoint position.
 
 @onready var muzzle_flash: MeshInstance3D = $MuzzleFlash

@@ -4,7 +4,7 @@ extends "res://scripts/WeaponBase.gd"
 # locks on. Big circle target graphic centered on locked target's position at time of fire, doesn't move.
 # 10 seconds later, big boom from above."): needs a lock (as the aerial strike did). Firing marks the
 # ground under the locked target -- fixed, shown to everyone as a big ring -- and DELAY_S later the
-# strike lands: area damage from full at the centre to edge_damage at the rim (server), a beam from
+# strike lands: area damage from full at the center to edge_damage at the rim (server), a beam from
 # the sky and an explosion everywhere. Anyone who walks out of the ring in time is safe: the
 # counterplay. Bots step out of an enemy ring they stand in (AIInputSource._strike_escape).
 # Numbers are mine (calibration knobs): radius 10 m, 350 -> 120, 10 s, reload 18 s.
@@ -20,7 +20,7 @@ const WAVE_GAP_S := 0.14  # s between rings
 const MAP_LIMIT_M := 10000.0  # T544: a pick further out than this is junk
 
 @export var strike_radius: float = 10.0
-@export var edge_damage: float = 120.0  # `damage` is the centre hit
+@export var edge_damage: float = 120.0  # `damage` is the center hit
 
 ## Strikes on their way, every peer: [ground point, radius, seconds left, team, ring node].
 static var pending: Array = []
@@ -221,5 +221,5 @@ func damage_range() -> Vector2:  # T538
 	return Vector2(edge_damage, damage)
 
 func damage_text() -> String:
-	return "%s at the centre -> %s at the rim (r %s m), %d s after the mark" % [num(damage), num(edge_damage),
+	return "%s at the center -> %s at the rim (r %s m), %d s after the mark" % [num(damage), num(edge_damage),
 		num(strike_radius), roundi(DELAY_S)]

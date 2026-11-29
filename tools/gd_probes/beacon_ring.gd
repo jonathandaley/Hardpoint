@@ -1,6 +1,6 @@
 extends Node
 # T229 probe (HUMAN_FOUND_ISSUES 2026-11-04: "Sydney doesn't show the ring around the
-# beacons, probably covered by the grey rectangle"): on every map, each beacon's capture ring
+# beacons, probably covered by the gray rectangle"): on every map, each beacon's capture ring
 # sits above the top of every flat mesh (plaza pads, slabs, pads, water) under its footprint.
 
 const Beacon := preload("res://scripts/Beacon.gd")

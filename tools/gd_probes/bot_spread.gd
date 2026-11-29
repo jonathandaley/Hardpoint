@@ -12,7 +12,7 @@ const MAX_SHARE := 2.8    # mean of the per-sample maximum bots on one beacon (o
                           # went 7-27 m -> 44-49 m (the T189 failure was the opposite: one blob)
 const MIN_SPACING := 10.0  # m, mean pairwise teammate distance, both teams averaged (old AI:
                            # 6-8; new: 16-17 -- on MathTemple one team's two pairs share the
-                           # route past the centre for a while, the other spreads ~25 m).
+                           # route past the center for a while, the other spreads ~25 m).
                            # 2026-11-03: one match still varies (nav bake timing): 11.2 m
                            # twice against the old 12 bar -> 10 (old AI still well under) and
                            # a 30 s window (the suite caps probes at 6000 frames)

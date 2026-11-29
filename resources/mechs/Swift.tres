@@ -16,7 +16,7 @@ weapon_scene = ExtResource("4")
 [resource]
 script = ExtResource("1")
 display_name = "Swift"
-description = "Light, 200 HP, no shield, one light hardpoint. DASH (SPACE): a burst of about 5 m in whichever direction it is moving -- two charges, recharging one at a time, 5 s each. Pale grey with navy fins and amber lamps: courier pilots built Swift to cross open ground under fire, and the best of them are never where the last shot went."
+description = "Light, 200 HP, no shield, one light hardpoint. DASH (SPACE): a burst of about 5 m in whichever direction it is moving -- two charges, recharging one at a time, 5 s each. Pale gray with navy fins and amber lamps: courier pilots built Swift to cross open ground under fire, and the best of them are never where the last shot went."
 class_tag = "Light"
 max_health = 200.0
 walk_speed = 2.5

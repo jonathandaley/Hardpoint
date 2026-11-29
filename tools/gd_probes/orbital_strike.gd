@@ -3,7 +3,7 @@ extends Node
 # graphic, locks on. Big circle target graphic centered on locked target's position at time of fire,
 # doesn't move. 10 seconds later, big boom from above."): fired at a locked target, the strike marks the
 # ground under it (a pending entry + a ring there), nothing lands before 10 s, then the target at the
-# centre takes ~the full hit and one 15 m off (outside the 10 m ring) nothing; a Medium+ enemy bot in
+# center takes ~the full hit and one 15 m off (outside the 10 m ring) nothing; a Medium+ enemy bot in
 # the ring wants out of it. ORBITAL HV replaced AERIAL HV in the catalog.
 const DECK_Y := 400.0
 const Orbital := preload("res://scripts/OrbitalStrike.gd")
@@ -153,7 +153,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	var took: float = h0 - float(hit.get("health"))
 	if absf(took - float(w.get("damage"))) > 40.0:
-		bad.append("the target at the centre took %.0f (want ~%.0f)" % [took, float(w.get("damage"))])
+		bad.append("the target at the center took %.0f (want ~%.0f)" % [took, float(w.get("damage"))])
 	if float(off.get("health")) < 5000.0:
 		bad.append("a mech 15 m off (outside the 10 m ring) took %.0f" % (5000.0 - float(off.get("health"))))
 	if not Orbital.pending.is_empty():
@@ -187,7 +187,7 @@ func _ready() -> void:
 	if back.distance_to(wp) > 0.01:
 		bad.append("minimap from_map(to_map(%s)) = %s" % [wp, back])
 	mm.free()
-	# T543 (user 2026-11-21: the third orbital hit the map centre): the click path -- three orbitals fired
+	# T543 (user 2026-11-21: the third orbital hit the map center): the click path -- three orbitals fired
 	# together, three clicks, each lands where it was clicked (the last one went to (0,0,0))
 	var pm: Node3D = arena.get("player_mech")
 	pm.call("configure_weapons", [slot, slot, slot])
@@ -215,5 +215,5 @@ func _ready() -> void:
 	if not bad.is_empty():
 		_fail("; ".join(bad))
 		return
-	print("[probe] orbital_strike done (centre took %.0f, 15 m off 0; player pick 244 m off lands there; 3 clicks land at 3 picks)" % took)
+	print("[probe] orbital_strike done (center took %.0f, 15 m off 0; player pick 244 m off lands there; 3 clicks land at 3 picks)" % took)
 	get_tree().quit(0)

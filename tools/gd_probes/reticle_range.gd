@@ -1,7 +1,7 @@
 extends Node
-# T408 probe (HUMAN_FOUND, queued 2026-11-13: "Targeting reticle should be grey if no equipped weapon
+# T408 probe (HUMAN_FOUND, queued 2026-11-13: "Targeting reticle should be gray if no equipped weapon
 # is within range. There should be no max distance at which it appears."): an enemy in the crosshair
-# gets the box at 300 m (past the old 200 m search), grey because nothing we carry reaches it; at 30 m
+# gets the box at 300 m (past the old 200 m search), gray because nothing we carry reaches it; at 30 m
 # it's red; and no lock builds out of range (T334 stays).
 
 func _fail(msg: String) -> void:
@@ -39,18 +39,18 @@ func _ready() -> void:
 		var cam: Camera3D = me.get("camera")
 		var fwd := -cam.global_transform.basis.z
 		var cm_off: Vector3 = enemy.call("center_mass") - enemy.global_position
-		enemy.global_position = cam.global_position + fwd * dist - cm_off  # centre mass on the crosshair ray
+		enemy.global_position = cam.global_position + fwd * dist - cm_off  # center mass on the crosshair ray
 		for i in 20:
 			await get_tree().physics_frame
 		var shown: bool = box.visible and me.get("lock_eligible_target") == enemy
 		var col: Color = box.get("color") if box.get("color") != null else Color(1, 0, 0)
-		var grey: bool = absf(col.r - col.g) < 0.1
+		var gray: bool = absf(col.r - col.g) < 0.1
 		if not shown:
 			_fail("no reticle box on an enemy in the crosshair %.0f m away" % dist)
-		elif dist <= reach and grey:
-			_fail("box grey at %.0f m, within reach %.0f m" % [dist, reach])
-		elif dist > reach and not grey:
-			_fail("box %s at %.0f m, beyond every weapon's %.0f m (want grey)" % [col, dist, reach])
+		elif dist <= reach and gray:
+			_fail("box gray at %.0f m, within reach %.0f m" % [dist, reach])
+		elif dist > reach and not gray:
+			_fail("box %s at %.0f m, beyond every weapon's %.0f m (want gray)" % [col, dist, reach])
 	if me.get("locked_target") == enemy:
 		_fail("a lock built on a target out of range")
 	print("[probe] reticle_range done (reach %.0f m)" % reach)

@@ -26,7 +26,7 @@ const DM_TIME_S := 900.0
 # so a spawn index means the same spot everywhere); a beacon index is OPEN only while held.
 var rush := false
 var _rush_beacons: Array = []
-const RUSH_SPAWN_R := 3.5  # m from the beacon centre, inside its 6 m pad ring
+const RUSH_SPAWN_R := 3.5  # m from the beacon center, inside its 6 m pad ring
 var _beacons_captured: Array[int] = [0, 0]
 var _captures_by_ri := {}  # T280: roster idx -> beacons its mechs were in the zone for when they flipped
 var _disconnected_peers: Dictionary = {}  # peer_id -> true; set on mid-match disconnect
@@ -232,7 +232,7 @@ func spawn_position(team: int, idx: int, count: int, spawn: int) -> Vector3:
 
 func _spawn_facing(base: Vector3) -> float:
 	var to_c: Vector2 = _map.center - Vector2(base.x, base.z)
-	return rad_to_deg(atan2(-to_c.x, -to_c.y))  # face the map centre
+	return rad_to_deg(atan2(-to_c.x, -to_c.y))  # face the map center
 
 func _spawn_one_mech(mech_def, team: int, idx: int, count: int, weapon_paths: Array = [], mech_name := "",
 		spawn := 0) -> CharacterBody3D:
@@ -240,7 +240,7 @@ func _spawn_one_mech(mech_def, team: int, idx: int, count: int, weapon_paths: Ar
 	var facing_y: float = _spawn_facing(base)
 	if spawn >= _map.spawn_points(team).size():
 		# T496 (HUMAN_FOUND 2026-11-19: "On spawning at a beacon should face toward enemy side"): a
-		# beacon pad can sit on or past the centre -- face the enemy's base instead
+		# beacon pad can sit on or past the center -- face the enemy's base instead
 		var foe: Vector3 = _map.spawn_points(1 - team)[0]
 		facing_y = rad_to_deg(atan2(-(foe.x - base.x), -(foe.z - base.z)))
 	var at := spawn_position(team, idx, count, spawn)
@@ -477,7 +477,7 @@ func team_counts(team: int) -> Vector2i:
 # HUD bars, beacons and minimap from `team`'s side, following `mech` (own or spectated).
 func _setup_hud(team: int, mech: Node) -> void:
 	_local_team = team
-	Game.local_team = team  # T506: beacons / dots / score bars colour from this side
+	Game.local_team = team  # T506: beacons / dots / score bars color from this side
 	for b in get_tree().get_nodes_in_group("beacons"):
 		b.call("_update_visuals")
 	hud.arena = self  # T217: team counts
@@ -607,7 +607,7 @@ func _switch_spectator(m: Node) -> void:
 	_spectated_mech = m
 	if _spec_pivot == null:
 		_create_spectator_camera()
-		# Initialise yaw from the mech's current facing so there is no jump.
+		# Initialize yaw from the mech's current facing so there is no jump.
 		var torso: Node3D = m.get_node_or_null("Torso")
 		_spec_yaw = torso.global_rotation.y if torso else m.global_rotation.y
 	_spec_cam.make_current()

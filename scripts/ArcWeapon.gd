@@ -34,8 +34,8 @@ func _ready() -> void:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var mi := MeshInstance3D.new()
 	mi.mesh = ImmediateMesh.new()  # T259: the bolt, rebuilt every frame it shows
-	# B112: the colour lives on the mesh surface -- Mech's shield flash sets and then nulls
-	# material_override on every torso mesh, which left a material_override bolt grey.
+	# B112: the color lives on the mesh surface -- Mech's shield flash sets and then nulls
+	# material_override on every torso mesh, which left a material_override bolt gray.
 	_bolt_mat = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_beam_pivot.add_child(mi)

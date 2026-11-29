@@ -1,6 +1,6 @@
 extends Node
 # T449 probe (user 2026-11-17: yes to Sydney's "lane markings, crosswalks and kerbs"): City has
-# dashed centre lines, zebra crossings and a kerb round its blocks, none of it inside a building or
+# dashed center lines, zebra crossings and a kerb round its blocks, none of it inside a building or
 # on a beacon plaza, and nothing new collides (city_lowrise checks the collider count).
 
 func _fail(msg: String) -> void:

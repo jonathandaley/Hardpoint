@@ -72,17 +72,17 @@ static func casing_scale(weapon: Node3D) -> float:
 	return (1.4 if heavy else 1.0) * clampf(weapon.global_transform.basis.get_scale().x, 0.5, 2.0)
 
 ## Which way casings fly sideways: outward -- a gun on the mech's left throws them to its left
-## (a casing thrown right from there crossed the whole torso); centre and right guns to the right.
+## (a casing thrown right from there crossed the whole torso); center and right guns to the right.
 static func side(weapon: Node3D) -> float:
 	var m = weapon.get("owner_mech")
 	if m == null or not is_instance_valid(m) or not (m is Node3D):
 		return 1.0
 	return -1.0 if (m as Node3D).to_local(weapon.global_position).x < -0.05 else 1.0
 
-## A centre-line gun (Hippogriff's under the chest plate, Vesuvius's on top) throws its casings
+## A center-line gun (Hippogriff's under the chest plate, Vesuvius's on top) throws its casings
 ## lower and shorter: thrown like a shoulder gun's they flew up into the plate / across onto the
 ## shoulder block.
-static func centre(weapon: Node3D) -> bool:
+static func center(weapon: Node3D) -> bool:
 	var m = weapon.get("owner_mech")
 	return m != null and is_instance_valid(m) and m is Node3D and absf((m as Node3D).to_local(weapon.global_position).x) <= 0.05
 
@@ -90,8 +90,8 @@ static func centre(weapon: Node3D) -> bool:
 ## the spread (0.5 = the mean, what the clearance probe checks).
 static func launch(weapon: Node3D, jitter_side: float, jitter_up: float, back: float) -> Vector3:
 	var b := weapon.global_transform.basis
-	var c := 0.55 if centre(weapon) else 1.0
-	var u := 0.35 if centre(weapon) else 1.0
+	var c := 0.55 if center(weapon) else 1.0
+	var u := 0.35 if center(weapon) else 1.0
 	return b.x.normalized() * side(weapon) * lerpf(2.5, 4.0, jitter_side) * c \
 		+ b.y.normalized() * lerpf(2.0, 3.5, jitter_up) * u + b.z.normalized() * back
 

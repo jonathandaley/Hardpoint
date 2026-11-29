@@ -1,7 +1,7 @@
 extends Node
 # T410 probe (HUMAN_FOUND, queued 2026-11-13: "\"Select spawn point\" should be more visible, a
 # different color, bigger across the top when picking mechs in a match"): while the spawn picker is
-# open, SELECT SPAWN POINT is a banner across the top of the screen -- big, coloured, not the
+# open, SELECT SPAWN POINT is a banner across the top of the screen -- big, colored, not the
 # minimap's small white corner label -- and it goes with the picker.
 
 func _fail(msg: String) -> void:

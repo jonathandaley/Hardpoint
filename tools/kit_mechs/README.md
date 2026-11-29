@@ -33,21 +33,21 @@ build: function (M) {
 }
 ```
 
-- `M.box(sx, sy, sz, px, py, pz, mat, rx, ry, rz)` -- a box: size, centre, material, rotation
+- `M.box(sx, sy, sz, px, py, pz, mat, rx, ry, rz)` -- a box: size, center, material, rotation
   (radians; don't mix rx with ry / rz on one box).
 - `M.between(a, b, thick, depth, mat)` -- a leg span from point a to point b.
 - `M.glow(...)` -- ignored in the game (a kit preview light); harmless to keep.
-- Materials: `A` armor and `D` detail (pixel tiles in the palette colours), `MO` mount and
-  `SK` socket (neutral dark), `E` glow (the palette's emissive colour, speckled like the armor).
+- Materials: `A` armor and `D` detail (pixel tiles in the palette colors), `MO` mount and
+  `SK` socket (neutral dark), `E` glow (the palette's emissive color, speckled like the armor).
 
-**Space:** kit space, metres at body_scale 1: +Z is the mech's front, +Y up, ground at y = 0,
-x = 0 the centre line. Class sets `body_scale` (light 0.85, medium 1.0, heavy 1.25).
+**Space:** kit space, meters at body_scale 1: +Z is the mech's front, +Y up, ground at y = 0,
+x = 0 the center line. Class sets `body_scale` (light 0.85, medium 1.0, heavy 1.25).
 
 **Order (kit_port reads legs by position in the call list):**
 1. torso, head, shoulders, mounts, anything above the hips;
 2. the pelvis: a box at x = 0 (not `E`);
 3. per side (`[-1, 1].forEach`): the hip box, exactly three `M.between` spans (thigh, shin,
-   pastern) starting at the hip box's centre, then the toe pad box. Extra leg details after the
+   pastern) starting at the hip box's center, then the toe pad box. Extra leg details after the
    toe pad attach to the nearest joint. The game animates its own 3-segment legs from these
    thicknesses / depths, the hip spacing, the toe pad and the pelvis.
 

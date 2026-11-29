@@ -52,7 +52,7 @@ func _ready() -> void:
 	var r := b.get_global_rect()
 	if not view.encloses(r):
 		_fail("results button off screen: %s in %s" % [r, view])
-	# a real click at its centre (as tools/mp_harness does) must press it. The real
+	# a real click at its center (as tools/mp_harness does) must press it. The real
 	# handler changes scene (freeing this probe) -- unhook it and count the press.
 	for c in b.pressed.get_connections():
 		b.pressed.disconnect(c["callable"])

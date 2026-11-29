@@ -1,7 +1,7 @@
 extends Node
 # T446 probe (user 2026-11-17: yes to Swamp's dressing, "keep the moody fog"): Swamp has reeds at
 # the water's edge, lily pads on open water, moss on its dead trees and an AMBIENT EFFECTS setting for
-# the fireflies -- and the fog is exactly what it was (colour, density) and nothing new collides
+# the fireflies -- and the fog is exactly what it was (color, density) and nothing new collides
 # (the colliders are the same count as before).
 const FOG := Color("#4b5440")
 const FOG_DENSITY := 0.012

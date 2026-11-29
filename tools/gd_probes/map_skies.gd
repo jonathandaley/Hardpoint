@@ -2,7 +2,7 @@ extends Node
 # T445 probe (user 2026-11-17: yes to Giza "a sun disc and a gradient ... lighter fog"): Giza's fog
 # no longer paints the whole sky (fog_sky_affect < 1: a gradient shows) and is lighter than the
 # old 0.0025, and its sun is warmed; none of it carries into the next match (City afterwards has
-# the arena's own sun colour, sky and full-sky defaults). T453: Giza has a desert Sky of its own (own_sky,
+# the arena's own sun color, sky and full-sky defaults). T453: Giza has a desert Sky of its own (own_sky,
 # after the T346 fix) with a small sun disc, and its sun low enough to see; City keeps the arena's.
 
 func _fail(msg: String) -> void:

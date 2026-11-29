@@ -4,7 +4,7 @@ A mech FPS with modular weapons and area control, inspired by War Robots. Single
 
 > **SUPERSEDED (2026-08-29): SPEC.md is canonical.** This file is the original design
 > doc, kept as historical reference. Known-stale vs current state: internal res is
-> 640×360 (not 320×180), art direction is Matrix-3 rust/neon (not white/grey/blue
+> 640×360 (not 320×180), art direction is Matrix-3 rust/neon (not white/gray/blue
 > math temple), and multiplayer is largely built (T109-T128). Do not load this at
 > session start; load SPEC.md.
 
@@ -24,7 +24,7 @@ A mech FPS with modular weapons and area control, inspired by War Robots. Single
 - Chunky-pixel 3D: render at ~320×180 internal, blit nearest-neighbor to window.
 - Flat shading, limited palette, no textures-as-detail.
 - Reference point: Minecraft mobs (guardian, warden). Coarser than Lunacid or Dread Delusion.
-- Arena tone: mathematical temple. White/grey/blue palette throughout.
+- Arena tone: mathematical temple. White/gray/blue palette throughout.
 
 ### Locked non-goals
 - No normal maps.

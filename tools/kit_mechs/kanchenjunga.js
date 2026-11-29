@@ -28,7 +28,7 @@ build: function (M) {
   M.box(0.08, 0.08, 0.04, 0.84, 2.92, 0.08, E);           // summit lamp
   M.box(0.06, 0.24, 0.04, 1.28, 1.96, 0.22, E);           // flank lamp
 
-  // ---- HEAD: a low visor off-centre ----
+  // ---- HEAD: a low visor off-center ----
   M.box(0.50, 0.20, 0.30, -0.10, 1.98, 0.42, A);
   M.box(0.38, 0.05, 0.04, -0.10, 2.00, 0.58, E);          // visor
 

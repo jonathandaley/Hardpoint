@@ -72,7 +72,7 @@ func _do_fire() -> void:
 	var result: Dictionary = ray["result"]
 	# T299 (user: "Laser and arc should not go through targets, but stop when hitting a mech"):
 	# the beam leaves the muzzle, not the camera -- a mech (or shield) on the way to the crosshair
-	# point stops it and takes the hit. Walls there keep the old crosshair behaviour.
+	# point stops it and takes the hit. Walls there keep the old crosshair behavior.
 	var mq := PhysicsRayQueryParameters3D.create(global_position, hit_pos)
 	mq.exclude = owner_mech.get_exclude_rids()
 	var mr := get_world_3d().direct_space_state.intersect_ray(mq)

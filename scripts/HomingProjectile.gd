@@ -87,7 +87,7 @@ func _physics_process_impl(delta: float) -> void:
 		if is_instance_valid(target):
 			var aim_at: Vector3 = target.call("center_mass") if target.has_method("center_mass") else target.global_position
 			var to_aim := aim_at + target_offset - global_position
-			var desired := _avoid(to_aim.normalized(), minf(look, to_aim.length()))  # T319: centre mass, was the feet
+			var desired := _avoid(to_aim.normalized(), minf(look, to_aim.length()))  # T319: center mass, was the feet
 			var rate := turn_rate * (AVOID_TURN if _avoiding else 1.0)
 			var angle := _velocity_dir.angle_to(desired)
 			var t := minf(1.0, rate * delta / maxf(angle, 0.0001))
