@@ -146,6 +146,17 @@ const MechKit := preload("res://scripts/MechKit.gd")  # generated data (tools/ki
 const _KIT_MOUNT  := Color(0.169, 0.169, 0.204)  # kit NEUTRAL_MOUNT 0x2b2b34
 const _KIT_SOCKET := Color(0.078, 0.078, 0.102)  # kit NEUTRAL_SOCKET 0x14141a
 const _REST_HIP   := 0.524  # BipedLegs.REST_HIP: the shin end sits at this pitch; the foot undoes it
+# T583 / T587 (HUMAN_FOUND 2026-11-28: Kanchenjunga's gun base and "hip to thigh joint also fights visually"):
+# kit boxes in different meshes (materials, torso vs legs, a leg segment vs the next) that share a face plane
+# z-fight. Each box grows by its material's rank x GROW_M a side, torso boxes LAYER_M more than the legs', and
+# the animated leg segments inset LAYER_M more each down the leg -- no two meshes meet in one plane
+# (probe mech_zfight). Millimetres: the silhouette doesn't change.
+const GROW_M := 0.0035  # not a multiple of the kit's 5 mm grid: a grown face must not land on a neighbour's
+const LAYER_M := 0.0015
+const _RANK := {"A": 0, "D": 1, "MO": 1, "SO": 2, "E": 2}
+
+static func _grow(sz: Vector3, key: String, layer: float) -> Vector3:
+	return sz + Vector3.ONE * 2.0 * (GROW_M * float(_RANK.get(key, 0)) + LAYER_M * layer)
 
 # T427: the boxes are merged per material per moving part at the end (_merge_parts).
 # Torso boxes as authored. Legs keep the game's animated rig (BipedLegs gait needs its
@@ -171,7 +182,7 @@ static func _kit(mech: Node3D, k: Dictionary, tex: String) -> void:
 			if old:
 				old.mesh = null
 		for b in k["torso"]:
-			var mi := _add_box(t, Vector3(b[3], b[4], b[5]), Vector3(b[0], b[1], b[2]))
+			var mi := _add_box(t, Vector3(b[3], b[4], b[5]), _grow(Vector3(b[0], b[1], b[2]), b[9], 1.0))
 			mi.rotation = Vector3(b[6], b[7], b[8])
 			_paint(mi, pick.call(b[9]))
 	var l := mech.get_node_or_null("Legs") as Node3D
@@ -180,11 +191,11 @@ static func _kit(mech: Node3D, k: Dictionary, tex: String) -> void:
 	var pv: Array = k["pelvis"]
 	var hips := l.get_node_or_null("Hips") as MeshInstance3D
 	if hips:
-		_bm(hips, Vector3(pv[0], pv[1], pv[2]))
+		_bm(hips, _grow(Vector3(pv[0], pv[1], pv[2]), pv[6], 0.0))
 		hips.position = Vector3(pv[3], pv[4], pv[5])
 		_paint(hips, pick.call(pv[6]))
 	for e in k["pelvis_extra"]:
-		_paint(_add_box(l, Vector3(e[3], e[4], e[5]), Vector3(e[0], e[1], e[2])), pick.call(e[6]))
+		_paint(_add_box(l, Vector3(e[3], e[4], e[5]), _grow(Vector3(e[0], e[1], e[2]), e[6], 0.0)), pick.call(e[6]))
 	var hb: Array = k["hip"]
 	var segs: Array = k["segs"]
 	var tp: Array = k["toe"]
@@ -194,23 +205,24 @@ static func _kit(mech: Node3D, k: Dictionary, tex: String) -> void:
 		if hip == null:
 			continue
 		hip.position.x = side[1] * k["hip_x"]
-		_paint(_add_box(l, hip.position, Vector3(hb[0], hb[1], hb[2])), pick.call(hb[3]))
+		_paint(_add_box(l, hip.position, _grow(Vector3(hb[0], hb[1], hb[2]), hb[3], 0.0)), pick.call(hb[3]))
 		var k1 := hip.get_node(side[0] + "Knee1") as Node3D
 		var k2 := k1.get_node(side[0] + "Knee2") as Node3D
 		var seg_nodes: Array = [hip.get_node("Upper" + side[0]), k1.get_node("Mid" + side[0]), k2.get_node("Lower" + side[0])]
 		for i in 3:
-			_bm(seg_nodes[i], Vector3(segs[i][0], 0.55, segs[i][1]))
+			var inset := 2.0 * LAYER_M * float(i + 1)  # T587: each segment inside the one above / the hip block
+			_bm(seg_nodes[i], Vector3(segs[i][0] - inset, 0.55, segs[i][1] - inset))
 			_paint(seg_nodes[i], pick.call(segs[i][2]))
 		var foot := Node3D.new()
 		foot.name = "Foot"
 		foot.position = Vector3(0.0, -0.55, 0.0)
 		foot.rotation.x = -_REST_HIP
 		k2.add_child(foot)
-		_paint(_add_box(foot, pad, Vector3(tp[0], tp[1], tp[2])), pick.call(tp[3]))
+		_paint(_add_box(foot, pad, _grow(Vector3(tp[0], tp[1], tp[2]), tp[3], 0.0)), pick.call(tp[3]))
 		for e in k["leg_extra"]:
 			var at: Node3D = {"knee1": k1, "knee2": k2, "foot": foot}[e[0]]
 			var off := Vector3(e[4], e[5], e[6]) + (pad if e[0] == "foot" else Vector3.ZERO)
-			_paint(_add_box(at, off, Vector3(e[1], e[2], e[3])), pick.call(e[7]))
+			_paint(_add_box(at, off, _grow(Vector3(e[1], e[2], e[3]), e[7], 0.0)), pick.call(e[7]))
 	_merge_parts(mech)
 
 # T427 (draw calls: ~40 boxes a mech = ~40 draw calls, ~550 a 5v5 frame): the unnamed kit boxes
@@ -228,9 +240,10 @@ static func _merge_parts(mech: Node3D) -> void:
 		var mi := n as MeshInstance3D
 		if not (mi.mesh is BoxMesh) or not String(mi.name).begins_with("@") or mi.get_child_count() > 0:
 			continue
-		if mi.get_parent() == torso and Mech.in_shield_volume(shield, mi.position):
-			continue  # Everest's kit shield: Mech._adopt_shield_meshes moves these under the shield (T242)
-		var key := [mi.get_parent(), mi.get_surface_override_material(0)]
+		# Everest's kit shield: Mech._adopt_shield_meshes moves these under the shield (T242) -- merged on their
+		# own (T583: its two crossed glow bars were two meshes drawing one face), placed at their centre
+		var in_shield := mi.get_parent() == torso and Mech.in_shield_volume(shield, mi.position)
+		var key := [mi.get_parent(), mi.get_surface_override_material(0), in_shield]
 		if not groups.has(key):
 			groups[key] = []
 		groups[key].append(mi)
@@ -241,6 +254,10 @@ static func _merge_parts(mech: Node3D) -> void:
 			continue
 		var mat := key[1] as StandardMaterial3D
 		var tri := mat != null and mat.uv1_triplanar
+		var at := Vector3.ZERO  # shield parts: the merged mesh sits at their centre (adoption tests its position)
+		if key[2]:
+			for mi in parts:
+				at += (mi as Node3D).position / float(parts.size())
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for mi in parts:
@@ -255,9 +272,10 @@ static func _merge_parts(mech: Node3D) -> void:
 				var nm := norms[i]
 				st.set_normal((xf.basis * nm).normalized())
 				st.set_uv(_triplanar_uv(v, nm, mat.uv1_scale, mat.uv1_offset) if tri else uvs[i])
-				st.add_vertex(xf * v)
+				st.add_vertex(xf * v - at)
 		var out := MeshInstance3D.new()
 		out.mesh = st.commit()
+		out.position = at
 		if tri:
 			if not baked.has(mat):
 				var m2 := mat.duplicate() as StandardMaterial3D

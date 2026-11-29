@@ -10,19 +10,18 @@
 [sub_resource type="Resource" id="1"]
 script = ExtResource("3")
 slot_size = 1
-position = Vector3(1.157, 1.9735, -0.718)
+position = Vector3(1.152, 1.9725, -0.716)
 weapon_scene = ExtResource("5")
 
 [sub_resource type="Resource" id="2"]
 script = ExtResource("3")
 slot_size = 1
-position = Vector3(1.157, 1.33, -0.719)
+position = Vector3(1.1525, 1.333, -0.716)
 weapon_scene = ExtResource("5")
 
 [resource]
 script = ExtResource("1")
 display_name = "Kanchenjunga"
-gun_tilt_max = 0.0
 description = "Heavy, 950 HP, no shield, both heavy hardpoints on the left. STOMP (SPACE): it rears up on its right leg and slams it down -- a shockwave through every enemy within 12 m, up to 80 damage, half at the edge -- and for 10 s they walk at half speed and their guns hit 40% softer, then 18 s to recharge. Snow-white slabs, slate rock and gold lamps: named for the Five Treasures of Snow, it was built for the high passes, and it doesn't move aside."
 class_tag = "Heavy"
 max_health = 950.0

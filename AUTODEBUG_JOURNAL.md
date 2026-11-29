@@ -78,3 +78,4 @@
 2026-11-28|T577|DONE|(this commit)|bots dodge straight shots they can physically clear (Elite always, lower tiers by chance), skip homing, jink under beams; probe ai_dodge red -> green; suite 251/251
 2026-11-28|inbox|queued T583-T587 (Kanch gun base fight + tilt restore, self-destruct death anim, mortar marker off-center, strike ring on ground, Kanch hip joint fight)
 2026-11-28|T588|queued|user: online server archived (keep LAN, tag online-archive then delete, cancel T571-T575); NEEDS_HUMAN: server shutdown commands
+2026-11-28|T583+T587|DONE|(this commit)|Kanchenjunga tilts again; body self-fights (21 pairs, 10 mechs) fixed by kit growth ranks + leg insets + Everest shield merge; probe mech_zfight red -> green; hardpoints re-solved; suite 250/252, bot_lock + map_stuck pass rerun alone (load flakes)
