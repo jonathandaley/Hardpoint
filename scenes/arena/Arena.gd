@@ -628,7 +628,9 @@ func _cycle_spectator() -> void:
 
 func _process(_delta: float) -> void:
 	_check_host_silence()  # T214
-	if is_instance_valid(_ride_cam) and not _ride_cam.current:  # T267: the next mech took over
+	if _ride_left > 0.0:
+		_ride_step(_delta)
+	elif is_instance_valid(_ride_cam) and not _ride_cam.current:  # T267: the next mech took over
 		_ride_cam.queue_free()
 		_ride_cam = null
 	_spectate_fallback()  # T516
@@ -1141,9 +1143,17 @@ func _on_local_mech_died_mp() -> void:
 		return
 	var pod = player_mech.get("ejected_pod") if is_instance_valid(player_mech) else null
 	if is_instance_valid(pod):
-		await _ride_pod(pod)  # T267: up with the canister first, then the picker
-		if _match_over or not is_inside_tree():
-			return
+		_ride_pod(pod)  # T267: up with the canister first, then the picker
+		get_tree().create_timer(POD_RIDE_S).timeout.connect(_show_picker_after_death)
+		return
+	_show_picker_after_death()
+
+func _show_picker_after_death() -> void:
+	if _match_over or not is_inside_tree() or _player == null:
+		return
+	var my_id := multiplayer.get_unique_id()
+	if not _peer_slot_used.has(my_id):
+		return
 	var squad: Array = []
 	for entry in Game.mp_active_match["roster"]:
 		if entry.get("peer_id", 0) == my_id:
@@ -1156,8 +1166,15 @@ func _on_local_mech_died_mp() -> void:
 # seconds before switching to the mech picker"): a camera starts from the dead mech's view and
 # climbs with the canister, looking at it, for POD_RIDE_S; it stays put under the picker and
 # is freed once the next mech's camera takes over (_process).
+# T584 (HUMAN_FOUND 2026-11-28: "Death animation only shows on self-destruct if it's your first robot."):
+# a respawned mech connects _on_spectated_mech_died AFTER _on_local_mech_died_mp, so the spectator camera
+# (on a teammate, for under the picker) took over as the ride began -- the ride now holds the camera each
+# frame. It runs in _process (no coroutine left waiting if the game quits mid-ride).
 const POD_RIDE_S := 0.75
 var _ride_cam: Camera3D = null
+var _ride_of: Node3D = null
+var _ride_last := Vector3.ZERO
+var _ride_left := 0.0
 
 func _ride_pod(pod: Node3D) -> void:
 	var from: Camera3D = player_mech.get("camera") if is_instance_valid(player_mech) else null
@@ -1170,18 +1187,21 @@ func _ride_pod(pod: Node3D) -> void:
 		_ride_cam.global_transform = from.global_transform
 		_ride_cam.fov = from.fov
 	_ride_cam.current = true
-	var last := pod.global_position
-	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < int(POD_RIDE_S * 1000.0) and is_instance_valid(pod) and is_instance_valid(_ride_cam) \
-			and is_inside_tree():
-		await get_tree().process_frame
-		if not is_inside_tree() or not is_instance_valid(pod) or not is_instance_valid(_ride_cam) or not pod.is_inside_tree():
-			break  # T559: the Arena (or the pod) left the tree mid-ride -- BACK TO LOBBY
-		var p := pod.global_position
-		_ride_cam.global_position += (p - last) * 0.9  # ride up with it, a touch behind
-		last = p
-		if _ride_cam.global_position.distance_to(p) > 0.5:
-			_ride_cam.look_at(p, Vector3.UP)
+	_ride_of = pod
+	_ride_last = pod.global_position
+	_ride_left = POD_RIDE_S
+
+func _ride_step(delta: float) -> void:
+	_ride_left -= delta
+	if not is_instance_valid(_ride_of) or not _ride_of.is_inside_tree() or not is_instance_valid(_ride_cam):
+		_ride_left = 0.0  # T559: the pod left the tree mid-ride
+		return
+	_ride_cam.current = true
+	var p := _ride_of.global_position
+	_ride_cam.global_position += (p - _ride_last) * 0.9  # ride up with it, a touch behind
+	_ride_last = p
+	if _ride_cam.global_position.distance_to(p) > 0.5:
+		_ride_cam.look_at(p, Vector3.UP)
 
 # Server-side validation and dispatch for squad slot selection (V35, V41).
 func _process_pick_next_mech(sender: int, slot_idx: int, spawn: int) -> void:
