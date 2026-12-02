@@ -659,7 +659,7 @@ const WEAPON_DESC := {
 	"ROCKET": "Needs a lock (hold the box on a target), then fires a homing rocket that hits hard. Lock early, fire once.",
 	"LASER": "A continuous beam: keep it on the target, nothing to lead -- a jinking target makes you re-track. Kestrel pilots hold it like a searchlight.",
 	"ARC": "Needs a lock, then throws lightning at the target -- no travel time, no miss once locked. Bred from a mining cutter.",
-	"MORTAR": "Lobs a shell high over anything in the way onto where you aim -- a ring shows where it will land. Slow to fire, slow to reload, hits everything near the landing. Siege crews swear by it.",  # T458
+	"MORTAR": "Lobs a shell high over anything in the way onto where you aim -- a ring shows where it will land. Quick light shells you walk onto the target, a slow reload, and each one hits everything near the landing. Siege crews swear by it.",  # T458
 	"INFERNO": "A cone of fire for close work: everything in front of it burns, and keeps burning for 2 s after. The tank refills while you're not firing. Foundry crews never put theirs down.",  # T457
 	"SWARM": "Needs a lock. A salvo of homing rockets; a rocket that misses loops back for another pass, and a hit sometimes splits into two that chase someone else nearby.",
 	"ORBITAL": "Fire, then click a spot on the map -- anywhere. 10 s later a strike from orbit hits everything in the ring. Whoever walks out in time is safe.",  # T541 / T547: no lock

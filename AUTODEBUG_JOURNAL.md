@@ -94,3 +94,4 @@
 2026-12-02|T593|DONE|(this commit)|orbital strike sends the hit confirm per enemy (hit marker + balance hits); probe red-tested; suite 252/252. Queued T594-T602 (user's balance picks)
 2026-12-02|T594|DONE|(this commit)|ARC 15% less damage (batch suite 252/252)
 2026-12-02|T595|DONE|(this commit)|RIFLE 25% more damage
+2026-12-02|T598|DONE|(this commit)|MORTAR 2.5x shells, same clip time and damage

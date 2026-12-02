@@ -11,17 +11,17 @@ albedo_color = Color(0.10, 0.10, 0.12, 1)
 [node name="MortarHeavy" type="Node3D"]
 script = ExtResource("1")
 slot_size = 1
-damage = 60.0
-fire_rate = 0.35
+damage = 24.0
+fire_rate = 0.875
 range = 120.0
-max_ammo = 6
+max_ammo = 15
 magazine_type = 0
 reload_time = 5.0
 shake_magnitude = 0.01
 muzzle_flash_enabled = true
 muzzle_color = Color(1.0, 0.6, 0.25, 1)
 splash_radius = 5.0
-splash_damage = 50.0
+splash_damage = 20.0
 
 [node name="Body" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0, -0.2)
