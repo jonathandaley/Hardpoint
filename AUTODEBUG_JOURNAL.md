@@ -95,3 +95,4 @@
 2026-12-02|T594|DONE|(this commit)|ARC 15% less damage (batch suite 252/252)
 2026-12-02|T595|DONE|(this commit)|RIFLE 25% more damage
 2026-12-02|T598|DONE|(this commit)|MORTAR 2.5x shells, same clip time and damage
+2026-12-02|T599|DONE|(this commit)|Taurus 500 HP
