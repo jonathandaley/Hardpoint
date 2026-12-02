@@ -92,3 +92,4 @@
 2026-11-29|T589|DONE|(this commit)|full run 1360 matches published; win CI per side not per life; runner keeps stderr on a failed job
 2026-12-02|T592|DONE|(this commit)|balance shot counter also counts ammo drops: PATIENCE shots now seen (18 shots / 17 hits in a test duel)
 2026-12-02|T593|DONE|(this commit)|orbital strike sends the hit confirm per enemy (hit marker + balance hits); probe red-tested; suite 252/252. Queued T594-T602 (user's balance picks)
+2026-12-02|T594|DONE|(this commit)|ARC 15% less damage (batch suite 252/252)
