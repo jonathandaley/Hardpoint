@@ -29,6 +29,7 @@ var _lock: Dictionary = {}  # T339: lock-weapon mech -> [samples a lock was poss
 var _st: Dictionary = {}  # T589: mech -> {shots, hits, abil, beacon_s, caps, assists, band: [4], hurt: {att: t}}
 var _cool: Dictionary = {}  # weapon -> cooling last frame (a shot = its cooldown starting)
 var _abil_was: Dictionary = {}  # mech -> {ability key: busy at the last census}
+var _ammo: Dictionary = {}  # T592: weapon -> ammo last frame
 var _aim_err: Array = [[], [], [], []]  # per band: |aim error| deg at shots
 var _t := 0
 var _fam_of: Dictionary = {}  # weapon scene path -> family ("RIFLE")
@@ -189,7 +190,7 @@ func _ready() -> void:
 		"size": int(_arg["size"]), "mode": _arg["mode"], "aim": _arg["aim"], "team0": _arg["team0"], "team1": _arg["team1"]}))
 	get_tree().quit(0)
 
-## Every frame: shots (a weapon's cooldown starting) and, at each, the aim error as aim_calibrate.py
+## Every frame: shots (a weapon's cooldown starting, or its ammo dropping) and, at each, the aim error as aim_calibrate.py
 ## measures a human's -- the flat angle from the torso's aim to the nearest enemy within 20 deg / 400 m.
 func _shots(arena: Node) -> void:
 	for team in 2:
@@ -199,10 +200,13 @@ func _shots(arena: Node) -> void:
 			var shot := false
 			for w in m.get_weapons():
 				var c: bool = float(w.get("_cooldown")) > 0.0
-				if c and not _cool.get(w, false):
+				var a: int = int(w.get("ammo"))
+				# T592: or a round used -- PATIENCE's cooldown (fire_rate 100) ends inside one frame
+				if (c and not _cool.get(w, false)) or a < int(_ammo.get(w, a)):
 					_st[m]["shots"] += 1
 					shot = true
 				_cool[w] = c
+				_ammo[w] = a
 			if shot:
 				_aim_sample(arena, m, team)
 
