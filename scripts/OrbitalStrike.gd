@@ -156,6 +156,7 @@ func _land(at: Vector3, team: int) -> void:
 		if d > strike_radius:
 			continue
 		m.call("take_damage", lerpf(damage, edge_damage, d / strike_radius), self)
+		_emit_hit_if_visible(m, (m as Node3D).global_position)  # T593: the hit marker (+ the owner's peer), like every other weapon
 
 func _ground_from_above(p: Vector3) -> Vector3:  # T541: a minimap pick has no height: the top surface there
 	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 80.0, p + Vector3.DOWN * 150.0)

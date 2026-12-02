@@ -117,6 +117,8 @@ func _ready() -> void:
 		bad.append("the orbital still locks on (T547)")
 	shooter.get("_input_source").set("_target", hit)
 	var h0: float = hit.get("health")
+	var confirms := [0]  # T593: the strike's hit marker -- once per enemy in the ring
+	w.hit_confirmed.connect(func(): confirms[0] += 1)
 	w.call("_do_fire")
 	if Orbital.pending.size() != 1:
 		bad.append("%d strikes pending after one shot (want 1)" % Orbital.pending.size())
@@ -158,6 +160,8 @@ func _ready() -> void:
 		bad.append("a mech 15 m off (outside the 10 m ring) took %.0f" % (5000.0 - float(off.get("health"))))
 	if not Orbital.pending.is_empty():
 		bad.append("the strike is still pending after it landed")
+	if confirms[0] != 1:
+		bad.append("%d hit confirms from a strike on 1 enemy in the ring (want 1: the hit marker, T593)" % confirms[0])
 	# T541: a PLAYER's orbital -- the trigger alone fires nothing; T544: a pick 244 m away (past the bot lock
 	# range) is marked on the ground right there; the shot is spent; the minimap maps clicks back to the ground
 	shooter.call("configure_weapons", [slot])
@@ -215,5 +219,5 @@ func _ready() -> void:
 	if not bad.is_empty():
 		_fail("; ".join(bad))
 		return
-	print("[probe] orbital_strike done (center took %.0f, 15 m off 0; player pick 244 m off lands there; 3 clicks land at 3 picks)" % took)
+	print("[probe] orbital_strike done (center took %.0f, 1 hit confirm, 15 m off 0; player pick 244 m off lands there; 3 clicks land at 3 picks)" % took)
 	get_tree().quit(0)
