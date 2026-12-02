@@ -35,7 +35,7 @@ emission_energy_multiplier = 4.0
 [node name="RifleHeavy" type="Node3D"]
 script = ExtResource("1")
 slot_size = 1
-damage = 10.0
+damage = 12.5
 fire_rate = 2.7
 range = 100.0
 max_ammo = 12
