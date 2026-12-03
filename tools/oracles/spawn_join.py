@@ -50,7 +50,9 @@ def run(ctx):
                 bad = ("team", "%s vs %s" % (ss.get("team"), cs.get("team")))
             elif ss.get("owner") != cs.get("owner"):
                 bad = ("owner", "%s vs %s" % (ss.get("owner"), cs.get("owner")))
-            elif abs(ss.get("health", 0) - cs.get("health", 0)) > 0.01:
+            # T604: health in the same window -- a hit within a latency of the first common tick
+            # (a late joiner's stream starts mid-fight) is not a wrong-at-birth HP
+            elif not any(n is not None and abs(n.get("health", 0) - cs.get("health", 0)) <= 0.01 for n in near):
                 bad = ("health", "%s vs %s" % (ss.get("health"), cs.get("health")))
             if bad:
                 return base.verdict(NAME, base.FAIL, mech_id=mid, first_tick=first,

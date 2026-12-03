@@ -10,7 +10,7 @@
   "server_opts": {"team_size": 2, "min_players": 2, "bot_fill": true, "map_path": "res://resources/maps/MathTemple.tres"},
   "actions": [
     {"tick": 300, "peer": "client_2", "action": "pause_quit"},
-    {"tick": 360, "peer": "client_2", "action": "rejoin"},
+    {"tick": 400, "peer": "client_2", "action": "rejoin"},
     {"tick": 560, "peer": "server", "action": "kill_mech", "slot": "client_1"}
   ],
   "oracles": ["dedicated", "spawn_join", "team_assignment", "transform_desync", "health_desync", "crash_scan",
