@@ -6,6 +6,9 @@ func _fail(msg: String) -> void:
 	push_error("[probe] net_clean: " + msg)
 
 func _ready() -> void:
+	# T610: Game's tick (T603: the server drops a closing WebSocket peer) runs in every game, not only harness runs
+	if not Game.is_physics_processing():
+		_fail("Game's physics tick is off: T603's server-side peer drop never runs")
 	# names
 	for c in [["[b]Evil[/b]\nX", "bEvil/bX"], ["  Ace  ", "Ace"], ["A".repeat(500), "A".repeat(16)],
 			["\u0007\t", "Pilot"], [5, "Pilot"], [null, "Pilot"], [{"x": 1}, "Pilot"], ["<{\\}>", "Pilot"]]:

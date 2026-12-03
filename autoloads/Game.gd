@@ -37,7 +37,7 @@ func _ready() -> void:
 	smp.peer_authentication_failed.connect(_on_mp_auth_failed)
 	set_process(false)
 	_parse_sync_log_args()
-	set_physics_process(sync_logging_enabled)  # M0.2: zero-cost when flag off
+	set_physics_process(true)  # T610: also runs T603's drop of a closing WebSocket peer on any server; SyncLog's part returns at once with logging off (M0.2)
 	_maybe_start_harness()  # M0.4: only when --mp-scenario= is present
 	_maybe_start_dedicated()  # T204: only when --server is present
 	# T420: test switches -- page address ?perf&sp&map=City&bots=4,5 in a browser, or after "--" on a

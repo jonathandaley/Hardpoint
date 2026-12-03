@@ -106,3 +106,4 @@
 2026-12-03|T597|DONE|(this commit)|user "keep": beacon score_limit 1000 -> 1300 in Arena.tscn (~26% longer bot matches, measured in T597); SWARM reload unchanged (question answered)
 2026-12-03|T606|DONE|(this commit)|Taurus 500 -> 650 HP (T599 + T602: +28% HP moved it 16->16 Elite / 23->30 human); measured in T608
 2026-12-03|T607|DONE|(this commit)|Denali anchor: damage taken 0.35 -> 0.2, recharge 13 -> 8 s (T600 barely moved it); measured in T608
+2026-12-03|T610|DONE|(this commit)|T603 follow-up: Game's tick was off outside harness / recorder runs (set_physics_process(sync_logging_enabled)), so the closing-peer drop never ran on a real server; now always on; net_clean asserts it (red/green)
