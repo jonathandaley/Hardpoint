@@ -2055,7 +2055,7 @@ func repair(amount: float) -> float:
 # taken, its hits x ANCHOR_DAMAGE_OUT. Server decides; clients learn it from the ability RPCs
 # (the owner's prediction stops walking on arrival, reconciled like the jump). Calibration knobs.
 # ponytail: a late joiner during the 6 s doesn't see the crouch; add it to the snapshot if that matters.
-const ANCHOR_DAMAGE_IN := 0.35  # T600: was 0.5
+const ANCHOR_DAMAGE_IN := 0.2  # T607: was 0.35 (T600: 0.5)
 const ANCHOR_DAMAGE_OUT := 1.3
 const ANCHOR_CROUCH := 0.6   # leg pose crouch (0..1)
 var anchored := false

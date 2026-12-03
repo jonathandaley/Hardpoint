@@ -8,4 +8,4 @@ ability_name = "ANCHOR"
 trigger = 0
 effect_key = "anchor"
 duration = 6.0
-cooldown = 13.0
+cooldown = 8.0
