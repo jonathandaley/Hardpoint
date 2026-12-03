@@ -228,8 +228,11 @@ func _clear_of_play(p: Vector2) -> bool:
 	return absf(p.x) < HALF - EDGE and absf(p.y) < HALF - EDGE
 
 ## A rusted car hulk: body + cabin + a dark window band, sunk 0.4 m and tilted with the ground.
+## T609 (user 2026-12-03: "solid and redo pathfinding"): solid -- a box collider per painted part, so it is cover
+## that stops mechs and shots, and the navmesh bakes around it like the ruins (static colliders, V55).
 func _hulk(p: Vector2, yaw: float, paint: Material, glass: Material) -> void:
-	var holder := Node3D.new()
+	var holder := StaticBody3D.new()
+	holder.add_to_group(&"hulks")
 	var g := ground_min(p.x, p.y, 2.4)
 	holder.position = Vector3(p.x, g - 0.4, p.y)
 	holder.rotation = Vector3(0.06, yaw, -0.08)
@@ -243,6 +246,12 @@ func _hulk(p: Vector2, yaw: float, paint: Material, glass: Material) -> void:
 		mi.material_override = part[2]
 		mi.position = part[1]
 		holder.add_child(mi)
+		if part[2] != glass:
+			var col := CollisionShape3D.new()
+			col.shape = BoxShape3D.new()
+			(col.shape as BoxShape3D).size = part[0]
+			col.position = part[1]
+			holder.add_child(col)
 	add_child(holder)
 
 # ---- ruins ----

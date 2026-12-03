@@ -31,7 +31,7 @@ class Walker extends "res://scripts/InputSource.gd":
 	func get_move_direction() -> Vector2:
 		return dir
 
-static func run(arena: Node, spacing: float, mech_path := "res://resources/mechs/Hippogriff.tres") -> Dictionary:
+static func run(arena: Node, spacing: float, mech_path := "res://resources/mechs/Hippogriff.tres", extra: Array = []) -> Dictionary:
 	var tree: SceneTree = arena.get_tree()
 	var region: NavigationRegion3D = arena.get("_nav_region")
 	for i in 3000:
@@ -73,6 +73,10 @@ static func run(arena: Node, spacing: float, mech_path := "res://resources/mechs
 				pts.append(q)
 			z += spacing
 		x += spacing
+	for e in extra:  # T609: spots a caller wants walked (around Badlands' hulks)
+		var q := NavigationServer3D.map_get_closest_point(nav, e)
+		if Vector2(q.x, q.z).distance_to(Vector2(e.x, e.z)) < 2.0:
+			pts.append(q)
 	out["tested"] = pts.size()
 	var md: Resource = load(mech_path)
 	var home: Vector3 = arena.spawn_points(0)[0]

@@ -108,3 +108,4 @@
 2026-12-03|T607|DONE|(this commit)|Denali anchor: damage taken 0.35 -> 0.2, recharge 13 -> 8 s (T600 barely moved it); measured in T608
 2026-12-03|T610|DONE|(this commit)|T603 follow-up: Game's tick was off outside harness / recorder runs (set_physics_process(sync_logging_enabled)), so the closing-peer drop never ran on a real server; now always on; net_clean asserts it (red/green)
 2026-12-03|T605|DONE|(this commit)|visible-body hits for every ray / projectile weapon (not arc / flamer / orbital); per-frame cache of mechs + body bounds keeps it at ~+0.2 ms a tick (all-MG 5v5 native; uncached +0.8)
+2026-12-03|T609|DONE|(this commit)|Badlands car hulks solid (box per part), navmesh goes round them; badlands_dressing: shot stops, nav goes round 12/12, 97 walk-outs 0 stuck (red with walk-through hulks)
