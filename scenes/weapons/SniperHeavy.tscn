@@ -38,6 +38,7 @@ emission_energy_multiplier = 4.0
 [node name="SniperHeavy" type="Node3D"]
 script = ExtResource("1")
 slot_size = 1
+near_miss = 0.0
 damage = 60.0
 fire_rate = 0.45
 range = 200.0

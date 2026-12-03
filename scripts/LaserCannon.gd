@@ -51,6 +51,8 @@ func _crosshair_ray() -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(from, to)
 	query.exclude = owner_mech.get_exclude_rids()
 	var result := get_world_3d().direct_space_state.intersect_ray(query)
+	if near_miss >= 0.0:  # T596
+		result = near_miss_hit(get_tree(), from, to, result, int(owner_mech.get("team")), near_miss)
 	return {"pos": result.position if result else to, "result": result, "from": from}
 
 

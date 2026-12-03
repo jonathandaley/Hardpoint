@@ -31,6 +31,7 @@ emission_energy_multiplier = 4.0
 [node name="LaserCannonHeavy" type="Node3D"]
 script = ExtResource("1")
 slot_size = 1
+near_miss = 0.1
 damage = 2.1
 fire_rate = 8.0
 range = 150.0

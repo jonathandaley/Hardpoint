@@ -18,6 +18,7 @@ var is_ghost: bool = false  # T100: client-side visual ghost; skips hit detectio
 var explode: bool = false   # T258: missiles burst into a fireball where they hit (ghosts too)
 var gravity_y: float = 0.0  # T458: a mortar shell falls (m/s^2); 0 = a straight shot at `speed`
 var tracer: bool = false    # T551: a bright streak behind it (Tracer Rounds), on every peer
+var near_miss: float = -1.0  # T596: from its gun (WeaponBase.near_miss_hit); < 0 off
 var _vel := Vector3.ZERO
 
 ## T458: a basis looking along v (a falling shell's nose follows its path).
@@ -135,6 +136,8 @@ func _physics_process_impl(delta: float) -> void:
 	if not _exclude_rids.is_empty():
 		query.exclude = _exclude_rids
 	var result := space.intersect_ray(query)
+	if near_miss >= 0.0 and is_instance_valid(source_weapon):  # T596: the sniper's round lands on a visible body it passed
+		result = source_weapon.near_miss_hit(get_tree(), global_position, global_position + step, result, team, near_miss)
 
 	if result:
 		if result.collider.has_method("take_damage"):

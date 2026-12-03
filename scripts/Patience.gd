@@ -81,6 +81,9 @@ func _do_fire() -> void:
 		cam.global_position, cam.global_position + cam_fwd * range)
 	query.exclude = owner_mech.get_exclude_rids()
 	var result := space.intersect_ray(query)
+	if near_miss >= 0.0:  # T596
+		result = near_miss_hit(get_tree(), cam.global_position, cam.global_position + cam_fwd * range, result,
+			int(owner_mech.get("team")), near_miss)
 	var hit_pos: Vector3 = result.position if result else cam.global_position + cam_fwd * range
 	_hit(result, actual_damage)
 

@@ -97,3 +97,4 @@
 2026-12-02|T598|DONE|(this commit)|MORTAR 2.5x shells, same clip time and damage
 2026-12-02|T599|DONE|(this commit)|Taurus 500 HP
 2026-12-02|T600|DONE|(this commit)|Denali anchor: 65% less damage taken (was 50%), 13 s recharge (was 18); suite 252/252. T596 respecified (user: fit near-misses to the visible body, never weapons)
+2026-12-02|T596|DONE|(this commit)|near-misses through the visible body (never weapons) for PATIENCE / SNIPER exact, LASER +0.1 m; heavies' bodies reach 1.1-1.3 m past their capsules; suites 252/253 x3 on unrelated MP flakes, queued T603 (disconnect send spam, pre-existing) + T604 (late_join_gap 1/7, rejoin tick gap)

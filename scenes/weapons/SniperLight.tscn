@@ -34,6 +34,7 @@ emission_energy_multiplier = 4.0
 
 [node name="SniperLight" type="Node3D"]
 script = ExtResource("1")
+near_miss = 0.0
 damage = 40.0
 fire_rate = 0.5
 range = 200.0

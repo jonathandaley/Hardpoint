@@ -18,6 +18,7 @@ enum MagazineType { FIXED, REFILLING }
 @export var refill_rate: float = 5.0   # REFILLING: ammo per second
 @export var shake_magnitude: float = 0.0  # radians; 0 = no shake
 @export var requires_lock: bool = false
+@export var near_miss: float = -1.0  # T596: < 0 off; else a miss through an enemy's visible body (boxes grown by this, m) hits
 @export var fire_sound_key: String = ""
 @export var reload_start_sound_key: String = ""
 @export var reload_done_sound_key: String = ""
@@ -188,6 +189,54 @@ func _hit(result: Dictionary, amount: float) -> void:
 	if target_team != own_team:
 		result.collider.take_damage(amount, self)
 		_emit_hit_if_visible(result.collider, result.position)
+
+## T596 (user 2026-12-02: near-misses "Fit to visible, lasers are fine to be a bit wider but not much, and don't
+## ever count weapons in hitbox"): a shot whose ray met nothing damageable still lands on an enemy whose VISIBLE BODY
+## it passed through -- the box of each of its body meshes (grown by `grow` m) -- short of whatever the ray did hit,
+## so walls still block. `ray` is intersect_ray's result for from -> to; returns that shape or `ray` unchanged.
+## The capsule stays the movement body; only these near-misses use the boxes.
+static func near_miss_hit(tree: SceneTree, from: Vector3, to: Vector3, ray: Dictionary, own_team: int, grow: float = 0.0) -> Dictionary:
+	if not ray.is_empty() and ray.collider != null and ray.collider.has_method("take_damage"):
+		return ray
+	var end: Vector3 = ray.position if not ray.is_empty() else to
+	var best := {}
+	var best_d := INF
+	for m in tree.get_nodes_in_group("mechs"):
+		if not is_instance_valid(m) or m.get("is_dead") or int(m.get("team")) == own_team:
+			continue
+		var c: Vector3 = (m as Node3D).global_position
+		if Geometry3D.get_closest_point_to_segment(c, from, end).distance_to(c) > 6.0 * maxf(1.0, (m as Node3D).scale.x):
+			continue  # nowhere near it
+		for mi in body_meshes(m):
+			var xf: Transform3D = (mi as MeshInstance3D).global_transform
+			var box: AABB = (mi as MeshInstance3D).get_aabb()
+			if grow > 0.0:
+				box = box.grow(grow / maxf(xf.basis.get_scale().x, 0.001))  # meters in the world, not the mesh
+			var p: Variant = box.intersects_segment(xf.affine_inverse() * from, xf.affine_inverse() * end)
+			if p != null:
+				var g: Vector3 = xf * (p as Vector3)
+				if from.distance_to(g) < best_d:
+					best_d = from.distance_to(g)
+					best = {"collider": m, "position": g}
+	return best if not best.is_empty() else ray
+
+## T596: what a mech looks like -- every shown mesh under its Torso and Legs, never a weapon (a WeaponBase on a
+## hardpoint) or the physical shield (a body of its own); effects hang off the mech root, outside both.
+static func body_meshes(mech: Node) -> Array:
+	var out: Array = []
+	for part in ["Torso", "Legs"]:
+		var root := mech.get_node_or_null(part)
+		if root != null:
+			_collect_body(root, out)
+	return out
+
+static func _collect_body(n: Node, out: Array) -> void:
+	for c in n.get_children():
+		if c is WeaponBase or c is PhysicsBody3D:
+			continue
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh != null and (c as MeshInstance3D).is_visible_in_tree():
+			out.append(c)
+		_collect_body(c, out)
 
 func _emit_hit_if_visible(target: Node, hit_pos: Vector3 = Vector3.ZERO, by_projectile := false) -> void:
 	if target != null and target.get("is_stealthy"):
