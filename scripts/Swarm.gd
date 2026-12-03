@@ -57,6 +57,7 @@ func _spawn_split(from: Vector3, target: Node3D) -> void:
 	proj.target = target
 	proj.owner_body = owner_mech
 	proj.source_weapon = self
+	proj.near_miss = near_miss  # T605
 	proj.arc_time = 0.0
 	proj.arc_up_blend = 0.0
 	proj.turn_rate = turn_rate * 1.5

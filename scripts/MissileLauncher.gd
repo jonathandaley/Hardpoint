@@ -32,6 +32,7 @@ func _do_fire() -> void:
 	proj.splash_damage = splash_damage
 	proj.owner_body = owner_mech
 	proj.source_weapon = self
+	proj.near_miss = near_miss  # T605
 	proj.tracer = owner_mech.has_method("tracers_active") and owner_mech.tracers_active()  # T551
 	proj.explode = true  # T258
 	proj.on_hit = func(body, pos): _emit_hit_if_visible(body, pos, true)

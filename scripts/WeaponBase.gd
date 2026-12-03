@@ -18,7 +18,7 @@ enum MagazineType { FIXED, REFILLING }
 @export var refill_rate: float = 5.0   # REFILLING: ammo per second
 @export var shake_magnitude: float = 0.0  # radians; 0 = no shake
 @export var requires_lock: bool = false
-@export var near_miss: float = -1.0  # T596: < 0 off; else a miss through an enemy's visible body (boxes grown by this, m) hits
+@export var near_miss: float = 0.0  # T596 / T605 (every ray / projectile weapon): < 0 off; else a miss through an enemy's visible body (boxes grown by this, m) hits
 @export var fire_sound_key: String = ""
 @export var reload_start_sound_key: String = ""
 @export var reload_done_sound_key: String = ""
@@ -195,19 +195,44 @@ func _hit(result: Dictionary, amount: float) -> void:
 ## it passed through -- the box of each of its body meshes (grown by `grow` m) -- short of whatever the ray did hit,
 ## so walls still block. `ray` is intersect_ray's result for from -> to; returns that shape or `ray` unchanged.
 ## The capsule stays the movement body; only these near-misses use the boxes.
+## T605: every round in flight asks this each step, so the living mechs (team, spot, reach) are gathered once per
+## physics frame, and a mech's body meshes + their world bounds once per frame it is passed near; a segment that
+## misses the bounds skips the per-mesh tests (all-MG 5v5 native: +0.8 ms a tick uncached, ~+0.2 ms now).
+## ponytail: rounds x living mechs per tick; a spatial grid if the browser bench shows it
+static var _nm_frame := -1
+static var _nm_mechs: Array = []  # [mech, position, reach, team, [body meshes, world AABB] or null until needed]
+
 static func near_miss_hit(tree: SceneTree, from: Vector3, to: Vector3, ray: Dictionary, own_team: int, grow: float = 0.0) -> Dictionary:
 	if not ray.is_empty() and ray.collider != null and ray.collider.has_method("take_damage"):
 		return ray
+	if Engine.get_physics_frames() != _nm_frame:
+		_nm_frame = Engine.get_physics_frames()
+		_nm_mechs.clear()
+		for m in tree.get_nodes_in_group("mechs"):
+			if is_instance_valid(m) and not m.get("is_dead"):
+				_nm_mechs.append([m, (m as Node3D).global_position, 6.0 * maxf(1.0, (m as Node3D).scale.x), int(m.get("team")), null])
 	var end: Vector3 = ray.position if not ray.is_empty() else to
 	var best := {}
 	var best_d := INF
-	for m in tree.get_nodes_in_group("mechs"):
-		if not is_instance_valid(m) or m.get("is_dead") or int(m.get("team")) == own_team:
+	for e in _nm_mechs:
+		if e[3] == own_team:
 			continue
-		var c: Vector3 = (m as Node3D).global_position
-		if Geometry3D.get_closest_point_to_segment(c, from, end).distance_to(c) > 6.0 * maxf(1.0, (m as Node3D).scale.x):
+		var c: Vector3 = e[1]
+		if Geometry3D.get_closest_point_to_segment(c, from, end).distance_to(c) > e[2]:
 			continue  # nowhere near it
-		for mi in body_meshes(m):
+		if not is_instance_valid(e[0]) or e[0].get("is_dead"):
+			continue  # freed or killed earlier this frame
+		var m: Node = e[0]
+		if e[4] == null:
+			var ms := body_meshes(m)
+			var wb := AABB()
+			for i in ms.size():
+				var w: AABB = (ms[i] as MeshInstance3D).global_transform * (ms[i] as MeshInstance3D).get_aabb()
+				wb = w if i == 0 else wb.merge(w)
+			e[4] = [ms, wb]
+		if (e[4][1] as AABB).grow(grow + 0.5).intersects_segment(from, end) == null:
+			continue  # misses the whole body (+0.5 m: the bounds can be a frame old; the mesh tests below are live)
+		for mi in e[4][0]:
 			var xf: Transform3D = (mi as MeshInstance3D).global_transform
 			var box: AABB = (mi as MeshInstance3D).get_aabb()
 			if grow > 0.0:

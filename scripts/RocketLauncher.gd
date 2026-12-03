@@ -28,6 +28,7 @@ func _do_fire() -> void:
 	proj.target = lock_target
 	proj.owner_body = owner_mech
 	proj.source_weapon = self
+	proj.near_miss = near_miss  # T605
 	proj.arc_time = arc_time
 	proj.arc_up_blend = arc_up_blend
 	proj.turn_rate = turn_rate

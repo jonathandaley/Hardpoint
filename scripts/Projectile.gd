@@ -136,7 +136,7 @@ func _physics_process_impl(delta: float) -> void:
 	if not _exclude_rids.is_empty():
 		query.exclude = _exclude_rids
 	var result := space.intersect_ray(query)
-	if near_miss >= 0.0 and is_instance_valid(source_weapon):  # T596: the sniper's round lands on a visible body it passed
+	if near_miss >= 0.0 and is_instance_valid(source_weapon):  # T596 / T605: the round lands on a visible body it passed
 		result = source_weapon.near_miss_hit(get_tree(), global_position, global_position + step, result, team, near_miss)
 
 	if result:

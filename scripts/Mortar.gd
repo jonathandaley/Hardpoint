@@ -93,6 +93,7 @@ func launch_at(to: Vector3) -> void:
 	proj.tracer = owner_mech.has_method("tracers_active") and owner_mech.tracers_active()  # T551
 	proj.owner_body = owner_mech
 	proj.source_weapon = self
+	proj.near_miss = near_miss  # T605
 	proj.on_hit = func(body, pos): _emit_hit_if_visible(body, pos, true)
 	_shell_look(proj)
 	get_tree().current_scene.add_child(proj)

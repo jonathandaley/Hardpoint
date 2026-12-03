@@ -283,3 +283,41 @@ func _fired(arena: Node, t: Node3D, y: float) -> void:
 			bad.append("a sniper round through the visible body did no damage")
 		if not on and took:
 			bad.append("the test line hits the capsule (a round with near-misses off still hit)")
+	await _wired(shooter, t)
+
+## T605 (user 2026-12-03: every weapon fits the visible body): each launcher hands its near-miss to the rounds it fires
+## -- the round code itself is checked by the sniper round above (Projectile) and shares its two lines with HomingProjectile.
+## Not here: arc (locks onto the target's center), flamer (a cone), orbital (an area) -- no shot line to test.
+func _wired(shooter: Node3D, t: Node3D) -> void:
+	var names := ["MachineGunHeavy", "RifleHeavy", "MissileLauncherHeavy", "MortarHeavy", "RocketLauncherLight", "ShotgunHeavy", "SwarmHeavy"]
+	var slots: Array = []
+	for p in names:
+		var slot = load("res://scripts/WeaponSlotDef.gd").new()
+		slot.slot_size = 0 if p.ends_with("Light") else 1
+		slot.position = Vector3(0.7, 1.5, 0.3)
+		slot.weapon_scene = load("res://scenes/weapons/%s.tscn" % p)
+		slots.append(slot)
+	shooter.call("configure_weapons", slots)
+	for i in 3:
+		await get_tree().physics_frame
+	var seen: Array = []  # [source weapon, near_miss] as each round enters the tree
+	var grab := func(n: Node) -> void:
+		if "near_miss" in n and "source_weapon" in n:
+			seen.append([n.get("source_weapon"), float(n.get("near_miss"))])
+	get_tree().node_added.connect(grab)
+	var ws: Array = shooter.get_weapons()
+	shooter.set("locked_target", t)  # set now: the mech re-picks its lock every tick
+	for w in ws:
+		w.call("_do_fire")
+	await get_tree().process_frame
+	get_tree().node_added.disconnect(grab)
+	if ws.size() != names.size():
+		bad.append("only %d of %d T605 weapons mounted" % [ws.size(), names.size()])
+	for w in ws:
+		var wn: String = (w as Node).scene_file_path.get_file()
+		var rounds := seen.filter(func(r): return r[0] == w)
+		if rounds.is_empty():
+			bad.append("%s fired no round the probe could see" % wn)
+		elif rounds.any(func(r): return r[1] < 0.0):
+			bad.append("%s's rounds have near-misses off" % wn)
+	print("[probe] near_miss T605: %d rounds from %d weapons, all with near-misses" % [seen.size(), ws.size()])

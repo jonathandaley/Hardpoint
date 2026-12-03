@@ -40,7 +40,7 @@ func _do_fire() -> void:
 	proj.team = owner_mech.get("team") if owner_mech.get("team") != null else 0
 	proj._exclude_rids = owner_mech.get_exclude_rids()
 	proj.source_weapon = self
-	proj.near_miss = near_miss  # T596 (the sniper's round)
+	proj.near_miss = near_miss  # T596 / T605
 	proj.tracer = owner_mech.has_method("tracers_active") and owner_mech.tracers_active()  # T551
 
 	proj.on_hit = func(body, pos): _emit_hit_if_visible(body, pos, true)

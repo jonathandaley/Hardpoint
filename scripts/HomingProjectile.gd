@@ -12,6 +12,7 @@ var owner_body: Node3D = null
 var source_weapon: Node3D = null  # T103/V28: weapon node for server-side damage clamp
 var is_ghost: bool = false  # T100: client-side visual ghost; skips hit detection
 var _exclude_rids: Array = []
+var near_miss: float = -1.0  # T605: from its launcher (WeaponBase.near_miss_hit); < 0 off
 var on_hit: Callable
 var splash_radius: float = 0.0
 var splash_damage: float = 0.0
@@ -107,6 +108,8 @@ func _physics_process_impl(delta: float) -> void:
 	if not _exclude_rids.is_empty():
 		query.exclude = _exclude_rids
 	var result := space.intersect_ray(query)
+	if near_miss >= 0.0 and is_instance_valid(source_weapon):  # T605: lands on a visible body it passed
+		result = source_weapon.near_miss_hit(get_tree(), global_position, global_position + step, result, team, near_miss)
 
 	if result:
 		if result.collider.has_method("take_damage"):
