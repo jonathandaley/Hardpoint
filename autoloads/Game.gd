@@ -1099,6 +1099,27 @@ func _do_return_to_lobby() -> void:
 	broadcast_lobby()
 	server_change_scene("res://scenes/ui/Lobby.tscn")
 
+## T603: a client mid-close stays in the WebSocket peer list -- and in every broadcast rpc(), each an
+## engine "ready_state != STATE_OPEN" error -- until its socket finishes closing, several ticks under
+## load. The server drops it at once (autoloads tick before the arena's senders): socket shut now, then
+## a poll, which removes it with the usual peer_disconnected. (The server's own closes carry no reason
+## text that this could cut off.) ponytail: the one tick in which a send first finds the socket dead
+## still logs that tick's sends (0-10 lines in friendly_fire, was up to 21); only a check per send would close it.
+func _physics_process(_delta: float) -> void:
+	super(_delta)  # SyncLog's tick (harness telemetry)
+	var ws := multiplayer.multiplayer_peer as WebSocketMultiplayerPeer
+	if ws == null or not multiplayer.is_server():
+		return
+	var closing := false
+	for p in multiplayer.get_peers():
+		var wp := ws.get_peer(p)
+		if wp != null and wp.get_ready_state() != WebSocketPeer.STATE_OPEN:
+			print("[Server] peer %d dropped mid-close (socket state %d)" % [p, wp.get_ready_state()])
+			wp.close(-1)
+			closing = true
+	if closing:
+		multiplayer.poll()
+
 func _process(_delta: float) -> void:
 	if _mp_return_deadline > 0.0 and multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		if Time.get_ticks_msec() * 0.001 >= _mp_return_deadline:

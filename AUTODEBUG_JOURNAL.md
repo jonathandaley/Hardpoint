@@ -101,3 +101,4 @@
 2026-12-02|T601|DONE|(this commit)|Heron look: one Heron per team wins 7/7 of 16; v3's weak Heron came from all-Heron duel sides; no change; balance tool logs healing + ally proximity, '+random' team spec
 2026-12-02|T597|MEASURED|(this commit)|drain 1000 -> 1300: matches 221 -> 279 s, SWARM 26% -> 32% of 38 (noise); reverted, asked the user
 2026-12-03|T602|DONE|(this commit)|paired recheck of 958 duels: ARC down (67->57 Elite), RIFLE up a little, SNIPER human 36->50, Taurus/Denali barely moved; runner bug: relative XDG_DATA_HOME is ignored by Godot -> real profile (sizes became 5v5, 872 movement logs in the user's profile); fixed in run_v3 + balance_match, invalid 1v1/3v3 results rerun
+2026-12-03|T603|DONE|(this commit)|drop a mid-close WebSocket client at tick start; friendly_fire send errors mean ~13 (max 21) -> ~2.4 (max 10); first suite try 206/250 -- the new Game._physics_process hid SyncLog's (no telemetry), fixed with super(); suite 253/253
