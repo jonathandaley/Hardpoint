@@ -122,6 +122,7 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(_arg["seed"])
 	Game.loadout["team_size"] = int(_arg["size"])
+	Game.loadout["sp_bots"] = []  # T602: a saved SP bot count would override size (fill to team_size instead)
 	Game.settings["bot_difficulty"] = int(_arg["diff"])
 	Game.loadout["mode"] = _arg["mode"]
 	if _arg["map"] != "":
