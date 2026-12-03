@@ -104,3 +104,4 @@
 2026-12-03|T603|DONE|(this commit)|drop a mid-close WebSocket client at tick start; friendly_fire send errors mean ~13 (max 21) -> ~2.4 (max 10); first suite try 206/250 -- the new Game._physics_process hid SyncLog's (no telemetry), fixed with super(); suite 253/253
 2026-12-03|T604|DONE|(this commit)|spawn_join compared health at one exact tick; a rejoiner's first common tick can sit within a latency of a hit -> health now uses pos's window (red/green on real runs); late_join_gap rejoin 360 -> 400 (peer_check race, 1/10); suite 253/253
 2026-12-03|T597|DONE|(this commit)|user "keep": beacon score_limit 1000 -> 1300 in Arena.tscn (~26% longer bot matches, measured in T597); SWARM reload unchanged (question answered)
+2026-12-03|T606|DONE|(this commit)|Taurus 500 -> 650 HP (T599 + T602: +28% HP moved it 16->16 Elite / 23->30 human); measured in T608
