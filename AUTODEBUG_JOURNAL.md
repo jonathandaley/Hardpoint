@@ -99,3 +99,4 @@
 2026-12-02|T600|DONE|(this commit)|Denali anchor: 65% less damage taken (was 50%), 13 s recharge (was 18); suite 252/252. T596 respecified (user: fit near-misses to the visible body, never weapons)
 2026-12-02|T596|DONE|(this commit)|near-misses through the visible body (never weapons) for PATIENCE / SNIPER exact, LASER +0.1 m; heavies' bodies reach 1.1-1.3 m past their capsules; suites 252/253 x3 on unrelated MP flakes, queued T603 (disconnect send spam, pre-existing) + T604 (late_join_gap 1/7, rejoin tick gap)
 2026-12-02|T601|DONE|(this commit)|Heron look: one Heron per team wins 7/7 of 16; v3's weak Heron came from all-Heron duel sides; no change; balance tool logs healing + ally proximity, '+random' team spec
+2026-12-02|T597|MEASURED|(this commit)|drain 1000 -> 1300: matches 221 -> 279 s, SWARM 26% -> 32% of 38 (noise); reverted, asked the user
