@@ -129,9 +129,14 @@ func _ready() -> void:
 	Game.setup_sp_match()
 	var md0 = Game.loadout.get("map_def")
 	_map_name = String(md0.map_name) if md0 != null else "?"
+	var first := {}  # T601: "<setup>+random" -- that setup is one bot's whole squad; every other bot on the side is random
 	for e in Game.mp_active_match["roster"]:
 		e["peer_id"] = 0  # the human slot plays as a bot too
-		e["squad"] = _squad(String(_arg["team%d" % int(e.get("team", 0))]), rng)
+		var spec := String(_arg["team%d" % int(e.get("team", 0))])
+		if spec.ends_with("+random"):
+			spec = spec.trim_suffix("+random") if not first.has(int(e.get("team", 0))) else "random"
+			first[int(e.get("team", 0))] = true
+		e["squad"] = _squad(spec, rng)
 	var arena: Node = load("res://scenes/arena/Arena.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(arena)
 	await get_tree().physics_frame
@@ -174,7 +179,8 @@ func _ready() -> void:
 				"stall": snappedf(float(_still[m][1]) / maxf(1.0, float(_still[m][0])), 0.01) if _still.has(m) else 0.0,
 				"map": _map_name, "lock_opp_s": (_lock[m][0] * 0.5) if _lock.has(m) else 0.0,
 				"lock_s": (_lock[m][1] * 0.5) if _lock.has(m) else 0.0,
-				"shots": s["shots"], "hits": s["hits"], "abil": s["abil"], "beacon_s": s["beacon_s"], "caps": s["caps"],
+				"shots": s["shots"], "hits": s["hits"], "abil": s["abil"], "beacon_s": s["beacon_s"], "healed": float(m.get("healed_others_total")),
+				"near_ally_s": s["near_ally_s"], "press_allies": s["press_allies"], "press_hurt": s["press_hurt"], "caps": s["caps"],
 				"band": (s["band"] as Array).map(func(x): return snappedf(x, 0.1))}))
 	for key in _pairs:
 		var ab: PackedStringArray = String(key).split("|")
@@ -238,7 +244,8 @@ func _census(arena: Node, t: int) -> void:
 				_born[m] = t
 				m.damage_event.connect(_on_damage.bind(m))
 				m.died.connect(_on_died.bind(m))
-				_st[m] = {"shots": 0, "hits": 0, "abil": 0, "beacon_s": 0.0, "caps": 0, "assists": 0, "band": [0.0, 0.0, 0.0, 0.0], "hurt": {}}
+				_st[m] = {"shots": 0, "hits": 0, "abil": 0, "beacon_s": 0.0, "caps": 0, "assists": 0, "band": [0.0, 0.0, 0.0, 0.0], "hurt": {},
+					"near_ally_s": 0.0, "press_allies": 0, "press_hurt": 0}  # T601
 				for w in m.get_weapons():
 					w.hit_confirmed.connect(_on_hit.bind(m))
 				var src: Node = m.get("_input_source")
@@ -259,9 +266,20 @@ func _census(arena: Node, t: int) -> void:
 				if m.has_method("charging"):
 					busy["charge"] = m.charging()
 				var was: Dictionary = _abil_was.get(m, {})
+				# T601: allies in a Heron's repair reach (18 m) -- all the time, and hurt ones (< 90%) at each press
+				var near := 0
+				var hurt := 0
+				for a in arena.get("_team_mechs")[team]:
+					if a != m and is_instance_valid(a) and not a.is_dead and (a as Node3D).global_position.distance_to(m.global_position) <= 18.0:
+						near += 1
+						hurt += 1 if float(a.health) < 0.9 * float(a.max_health) else 0
+				if near > 0:
+					_st[m]["near_ally_s"] += 0.5
 				for k in busy:
 					if busy[k] and not was.get(k, false):
 						_st[m]["abil"] += 1
+						_st[m]["press_allies"] += near
+						_st[m]["press_hurt"] += hurt
 				_abil_was[m] = busy
 				for b in beacons:
 					if ((b.get("_capturers") as Dictionary).get(team, []) as Array).has(m):
