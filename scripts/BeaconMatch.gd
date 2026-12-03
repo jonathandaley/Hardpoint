@@ -1,6 +1,6 @@
 class_name BeaconMatch
 extends "res://scripts/Match.gd"
-# Drain model: both teams start at score_limit (1000).
+# Drain model: both teams start at score_limit (1300 in Arena.tscn since T597: ~4.7 min bot matches).
 # Each tick the team holding fewer beacons loses points.
 # First to 0 loses.
 
