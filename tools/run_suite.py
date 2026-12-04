@@ -26,15 +26,27 @@ def sh(args, **kw):
 
 
 KEEP_RUNS = 150  # 2026-11-20: 813 archived runs filled the 234 GB root disk (81 GB) mid-sweep
+# T621 (user 2026-12-03: "Don't delete old suite runs, that data should be kept. There is lots of space for you to
+# use in /media/harddisk/hardpoint_backups/"): runs past the newest KEEP_RUNS move to the backup disk, never deleted
+ARCHIVE = "/media/harddisk/hardpoint_backups/suite_runs"
 
 
-def prune_runs(root):
-    """Keep the newest KEEP_RUNS timestamped run folders (YYYYMMDD_HHMMSS); named ones are kept."""
+def prune_runs(root, archive=ARCHIVE):
+    """Move the timestamped run folders (YYYYMMDD_HHMMSS) past the newest KEEP_RUNS to archive; named ones stay.
+    No archive disk (its parent missing) -> they all stay where they are. Never deletes run data."""
     if not os.path.isdir(root):
         return
     runs = sorted(d for d in os.listdir(root) if len(d) == 15 and d[8] == "_" and d.replace("_", "").isdigit())
-    for d in runs[:-KEEP_RUNS] if len(runs) > KEEP_RUNS else []:
-        shutil.rmtree(os.path.join(root, d), ignore_errors=True)
+    old = runs[:-KEEP_RUNS] if len(runs) > KEEP_RUNS else []
+    if not old:
+        return
+    if not os.path.isdir(os.path.dirname(archive)):
+        print("[run_suite] %d old runs stay in %s: no backup disk at %s" % (len(old), root, archive))
+        return
+    os.makedirs(archive, exist_ok=True)
+    for d in old:
+        if not os.path.exists(os.path.join(archive, d)):  # never overwrite an archived run
+            shutil.move(os.path.join(root, d), os.path.join(archive, d))  # across disks: copy, then remove the copied source
 
 
 def main():
@@ -208,5 +220,29 @@ def _run_probes(args, results):
             print("=== %s === %s%s" % (name, "PASS" if ok else "FAIL", why), flush=True)
             results.append((name, "PASS" if ok else "FAIL"))
 
+def _self_test():
+    """T621: prune_runs moves the oldest past KEEP_RUNS, keeps the newest + named ones, and keeps all with no disk."""
+    import tempfile
+    global KEEP_RUNS
+    KEEP_RUNS = 3
+    t = tempfile.mkdtemp()
+    root = os.path.join(t, "runs")
+    for d in ["20261101_000001", "20261101_000002", "20261101_000003", "20261101_000004", "20261101_000005", "T158_fix_bad"]:
+        os.makedirs(os.path.join(root, d))
+        open(os.path.join(root, d, "x.log"), "w").write(d)
+    prune_runs(root, os.path.join(t, "no_disk", "suite_runs"))
+    assert len(os.listdir(root)) == 6
+    arch = os.path.join(t, "disk", "suite_runs")
+    os.makedirs(os.path.dirname(arch))
+    prune_runs(root, arch)
+    assert sorted(os.listdir(root)) == ["20261101_000003", "20261101_000004", "20261101_000005", "T158_fix_bad"]
+    assert sorted(os.listdir(arch)) == ["20261101_000001", "20261101_000002"]
+    assert open(os.path.join(arch, "20261101_000001", "x.log")).read() == "20261101_000001"
+    shutil.rmtree(t)  # the test's own temp folder
+    print("run_suite self-test OK")
+
+
 if __name__ == "__main__":
+    if "--self-test" in sys.argv:
+        sys.exit(_self_test())
     sys.exit(main())
