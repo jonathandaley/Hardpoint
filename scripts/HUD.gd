@@ -420,6 +420,10 @@ func register_hit() -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# T626 (HUMAN_FOUND 2026-12-03: "Name tags are currently pretty jittery. Make them move smoothly"): the HUD is
+	# made before the mechs, so its _process ran first and placed the over-head bars and name tags from the camera
+	# the mechs' _process then moved (shoulder ease, pitch, shake) -- a frame behind. Process after them.
+	process_priority = 1000
 	Game.moment_marked.connect(_on_moment_marked)  # T556
 
 func _on_moment_marked() -> void:

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/gd_probes/name_tags.gd" id="1"]
+
+[node name="NameTags" type="Node"]
+script = ExtResource("1")
