@@ -1114,10 +1114,13 @@ func _input(e: InputEvent) -> void:
 		return
 	if not (e is InputEventMouseButton and e.pressed):
 		return
-	var m := get_global_mouse_position()
+	var m: Vector2 = (e as InputEventMouseButton).position  # T618: the click's own spot (the probe's pushed clicks too)
 	if _info_from != null and _info_from.get_global_rect().has_point(m):
 		return  # its "i" toggles it
 	if _info_box.get_global_rect().has_point(m):
+		for b in _info_box.find_children("*", "BaseButton", true, false):
+			if (b as Control).is_visible_in_tree() and (b as Control).get_global_rect().has_point(m):
+				return  # T618 (user 2026-12-03): its own buttons (TRY IT, ALL WEAPONS) take the click -- this ate them
 		get_viewport().set_input_as_handled()
 	_info_box.visible = false
 

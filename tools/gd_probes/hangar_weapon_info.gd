@@ -78,8 +78,69 @@ func _ready() -> void:
 		if sr.position.y < pr.end.y - 1.0:
 			_fail("%s: stats overlap the picker" % path.get_file())
 			bad = true
+	if not await _real_clicks(h):
+		bad = true
 	if bad:
 		get_tree().quit(1)
 		return
 	print("[probe] hangar_weapon_info done (%d mechs)" % roster.size())
 	get_tree().quit(0)
+
+## T618 (user 2026-12-03: '"all weapons" and the "try it" buttons don't work'): a player's click -- pushed through
+## the viewport, so Hangar._input sees it first, as in the game -- on the (i) box's buttons reaches them.
+## (.pressed.emit() above skips _input: it never saw the box eat every click inside it.)
+func _click(c: Control) -> void:
+	var at := c.get_global_rect().get_center()
+	var mv := InputEventMouseMotion.new()
+	mv.position = at
+	mv.global_position = at
+	get_viewport().push_input(mv, true)  # canvas coordinates, as get_global_rect gives them
+	for down in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = down
+		ev.position = at
+		ev.global_position = at
+		get_viewport().push_input(ev, true)
+
+func _box_button(h: Node, has: String) -> Button:
+	for b in (h.get("_info_box") as Node).find_children("*", "Button", true, false):
+		if (b as Button).text.contains(has) and (b as Button).is_visible_in_tree():
+			return b
+	return null
+
+func _real_clicks(h: Node) -> bool:
+	h.call("_show_detail_screen", 0)  # where a player meets the box: a squad slot's mech page
+	await get_tree().process_frame
+	var info: Button = h.find_children("Info", "Button", true, false).filter(func(x): return x.has_meta("weapon_idx")).front()
+	info.pressed.emit()
+	await get_tree().process_frame
+	var all := _box_button(h, "ALL WEAPONS")
+	if all == null:
+		_fail("no ALL WEAPONS button in a weapon's (i) box")
+		return false
+	_click(all)
+	await get_tree().process_frame
+	var table = h.get("_weapon_table")
+	if table == null or not is_instance_valid(table) or not (table as Control).visible:
+		_fail("a click on ALL WEAPONS opened no weapon table")
+		return false
+	_click(info)  # any click closes the table
+	await get_tree().process_frame
+	info.pressed.emit()
+	await get_tree().process_frame
+	var tryit := _box_button(h, "TRY IT")
+	if tryit == null:
+		_fail("no TRY IT button in a weapon's (i) box")
+		return false
+	for c in tryit.pressed.get_connections():  # the drill itself is tutorial_drills'; here only the click
+		tryit.pressed.disconnect(c["callable"])
+	var got := [false]
+	tryit.pressed.connect(func() -> void: got[0] = true)
+	_click(tryit)
+	await get_tree().process_frame
+	if not got[0]:
+		_fail("a click on TRY IT never pressed it")
+		return false
+	print("[probe] hangar_weapon_info: real clicks reach ALL WEAPONS and TRY IT")
+	return true
