@@ -1311,7 +1311,7 @@ func charge_wanted(bot_mech: Node3D, has_target: bool, dist: float) -> bool:
 		_last_charge_frame = Engine.get_physics_frames()
 	return want
 
-## T619: metres of the bot's nav path ahead that run within CHARGE_TRAVEL_RAD of `heading` (flat), from where it
+## T619: meters of the bot's nav path ahead that run within CHARGE_TRAVEL_RAD of `heading` (flat), from where it
 ## stands; 0 with no path.
 func straight_run(bot_mech: Node3D, heading: Vector3) -> float:
 	var agent := bot_mech.get_node_or_null("NavAgent") as NavigationAgent3D
