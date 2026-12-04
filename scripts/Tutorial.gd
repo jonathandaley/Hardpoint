@@ -181,10 +181,13 @@ func _launch() -> void:
 		var roster: Array = Game.mp_active_match["roster"]
 		var taken: Array = roster.map(func(e): return e.get("name", ""))
 		for e in roster:
-			e["squad"] = range(5).map(func(_i): return {"mech": mech, "weapons": guns.duplicate()})
-			if int(e["peer_id"]) == 0:
+			if int(e["peer_id"]) != 0:
+				e["squad"] = range(5).map(func(_i): return {"mech": mech, "weapons": guns.duplicate()})
+			else:
 				# T616 (HUMAN_FOUND 2026-12-03: the Easy bot was "vantablack"): the roster dealt the bot by the saved
-				# difficulty -- an Elite's name with its build, hangar and style; a tutorial bot is a plain Easy one
+				# difficulty -- an Elite's name with its build, hangar and style; a tutorial bot is a plain Easy one,
+				# a Pegasus with rifles (not the player's mech: a drill's Everest dummy held its shield slab up)
+				e["squad"] = range(5).map(func(_i): return {"mech": PEG, "weapons": [RIFLE, RIFLE]})
 				e["difficulty"] = 0
 				e["skills"] = {}
 				e.erase("personality")
