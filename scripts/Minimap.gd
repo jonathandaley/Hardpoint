@@ -167,7 +167,10 @@ func _draw() -> void:
 	var me: Node = arena.get("player_mech") if arena != null else null
 	for m in shown_mechs():
 		if m != me:
-			draw_circle(to_map(m.global_position), 2.0 * k, team_color(m.get("team")))
+			var mc := to_map(m.global_position)
+			draw_circle(mc, 2.0 * k, team_color(m.get("team")))
+			# T623 (user 2026-12-03): a thin black ring -- a dot on a beacon its team holds was the same color as it
+			draw_arc(mc, 2.0 * k, 0.0, TAU, 12, Color(0, 0, 0, 0.9), 1.0)
 	if is_instance_valid(me) and me.is_inside_tree() and not me.get("is_dead"):  # own mech even stealthed
 		var torso: Node3D = me.get("torso")
 		var f3: Vector3 = -(torso if torso != null else me as Node3D).global_transform.basis.z
