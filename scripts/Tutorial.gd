@@ -129,6 +129,7 @@ var _arrived := false  # reached one of the chapter's screens (before that, the 
 var _seen := {}  # per step: what its check has watched so far
 var _text: Label
 var _buttons: HBoxContainer
+var _panel: PanelContainer
 
 func _ch() -> Dictionary:
 	return def
@@ -144,13 +145,8 @@ func _ready() -> void:
 	bg.set_border_width_all(1)
 	bg.set_content_margin_all(6)
 	panel.add_theme_stylebox_override("panel", bg)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	panel.offset_left = -190
-	panel.offset_right = 190
-	panel.offset_bottom = -4
-	add_child(panel)
+	add_child(panel)  # placed by _place_panel (T631)
+	_panel = panel
 	var box := VBoxContainer.new()
 	panel.add_child(box)
 	var head := Label.new()
@@ -313,7 +309,32 @@ func _leave(path: String) -> void:
 	queue_free()
 	get_tree().change_scene_to_file(path)
 
+## T631 (HUMAN_FOUND 2026-12-03: "The tutorial box blocks the play button for chapter 10."): in the arena the box sits
+## bottom center (clear of the HUD); on any other screen it is a little narrower and takes the first spot -- bottom,
+## top, middle -- that covers no button's middle (FIND MATCH, the squad slots, the tabs ...).
+func _place_panel() -> void:
+	var s := get_tree().current_scene
+	var arena := s == null or s.scene_file_path == ARENA
+	_text.custom_minimum_size.x = 370.0 if arena else 290.0
+	_panel.reset_size()
+	var vp := get_viewport().get_visible_rect().size
+	var sz := _panel.get_combined_minimum_size()
+	var x := (vp.x - sz.x) / 2.0
+	var ys: Array = [vp.y - sz.y - 4.0] if arena else [vp.y - sz.y - 4.0, 2.0, (vp.y - sz.y) / 2.0]
+	var mids: Array = []
+	if not arena:
+		for b in s.find_children("*", "BaseButton", true, false):
+			if (b as Control).is_visible_in_tree():
+				mids.append((b as Control).get_global_rect().get_center())
+	_panel.position = Vector2(x, ys[0])  # nowhere free: the bottom
+	for y in ys:
+		var r := Rect2(Vector2(x, y), sz)
+		if not mids.any(func(p): return r.has_point(p)):
+			_panel.position = r.position
+			return
+
 func _process(_delta: float) -> void:
+	_place_panel()  # ponytail: a button search a frame on menu screens (a few hundred nodes); throttle if it shows
 	var here := _scene_path()
 	var ok: Array = [ARENA] if _ch().has("arena") else _ch()["scenes"]
 	if ok.has(here):

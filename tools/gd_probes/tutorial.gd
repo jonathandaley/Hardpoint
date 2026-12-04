@@ -79,6 +79,13 @@ func _run() -> void:
 						return
 					ok = true
 					break
+				if f == 0 and not ch.has("arena"):  # T631: the panel never sits on a button the screen offers (before acting)
+					var cs := get_tree().current_scene
+					var panel: Control = d.find_children("*", "PanelContainer", true, false)[0]
+					for b in (cs.find_children("*", "BaseButton", true, false) if cs != null else []):
+						if (b as Control).is_visible_in_tree() and panel.get_global_rect().has_point((b as Control).get_global_rect().get_center()):
+							_fail("chapter %s step %d: the tutorial box covers %s ('%s')" % [ch["id"], s + 1, b.name, b.get("text")])
+							return
 				_act(d, check, f)
 			Input.action_release("move_forward")
 			if not ok:

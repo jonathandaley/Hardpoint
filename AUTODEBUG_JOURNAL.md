@@ -120,3 +120,4 @@
 - 2026-12-03 T621: suite runs are never deleted -- past the newest 150 they move to /media/harddisk/hardpoint_backups/suite_runs (self-test).
 - 2026-12-03 T624: the Sniper Scope skill zooms with rifles too (red/green).
 - 2026-12-03 T623: minimap / orbital picker mech dots get a thin black ring (a dot on its own team's beacon was invisible).
+- 2026-12-03 T631: the tutorial box moves off the hangar's buttons (FIND MATCH etc.) on menu screens (red/green).
