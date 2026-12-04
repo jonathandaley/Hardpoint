@@ -16,6 +16,7 @@ const HANGAR := "res://scenes/ui/Hangar.tscn"
 const SIGNIN := "res://scenes/ui/SignIn.tscn"
 const MP_ENTRY := "res://scenes/ui/MPEntry.tscn"
 const INDEX := "res://scenes/ui/TutorialIndex.tscn"
+const _BotNames := preload("res://scripts/BotNames.gd")
 
 ## arena: [ally bots, enemy bots] (an Arena chapter); mixed: the mech's two guns differ (else both the same);
 ## pick: the player picks mech + drop point (else the first of each); scenes: the screens it may visit.
@@ -177,11 +178,20 @@ func _launch() -> void:
 		Game.setup_sp_match()
 		var guns: Array = ch.get("guns", [RIFLE, SHOTGUN] if ch.get("mixed", false) else [RIFLE, RIFLE])
 		var mech: String = ch.get("mech", PEG)
-		for e in Game.mp_active_match["roster"]:
-			if int(e["peer_id"]) != 0:
-				e["squad"] = range(5).map(func(_i): return {"mech": mech, "weapons": guns.duplicate()})
-			else:
-				e["difficulty"] = 0  # Easy
+		var roster: Array = Game.mp_active_match["roster"]
+		var taken: Array = roster.map(func(e): return e.get("name", ""))
+		for e in roster:
+			e["squad"] = range(5).map(func(_i): return {"mech": mech, "weapons": guns.duplicate()})
+			if int(e["peer_id"]) == 0:
+				# T616 (HUMAN_FOUND 2026-12-03: the Easy bot was "vantablack"): the roster dealt the bot by the saved
+				# difficulty -- an Elite's name with its build, hangar and style; a tutorial bot is a plain Easy one
+				e["difficulty"] = 0
+				e["skills"] = {}
+				e.erase("personality")
+				e.erase("elite")
+				if _BotNames.ELITE.has(e["name"]):
+					e["name"] = _BotNames.next_name(taken, false)
+					taken.append(e["name"])
 		get_tree().change_scene_to_file(ARENA)
 	else:
 		Game.tutorial_hold_end = false

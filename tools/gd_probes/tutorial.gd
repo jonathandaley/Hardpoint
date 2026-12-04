@@ -5,6 +5,7 @@ extends Node
 # profile; chapter 3 flies two of the same gun, chapter 4 two different ones; no tutorial match ends itself.
 
 const T := preload("res://scripts/Tutorial.gd")
+const BotNames := preload("res://scripts/BotNames.gd")
 
 func _fail(msg: String) -> void:
 	push_error("[probe] tutorial FAIL: " + msg)
@@ -20,6 +21,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	get_tree().current_scene = null  # the probe stays under the root while the tutorial changes scenes
+	Game.settings["bot_difficulty"] = 4  # T616: a player whose bots are Elite still meets an Easy, plain bot
 	if T.bind_text("{move_forward}/{fire_primary}/{fire_secondary}") != "W/LEFT-CLICK/RIGHT-CLICK":
 		_fail("bindings text: " + T.bind_text("{move_forward}/{fire_primary}/{fire_secondary}"))
 		return
@@ -70,6 +72,11 @@ func _run() -> void:
 			if guns.size() != 2 or (guns[0] == guns[1]) == bool(ch.get("mixed", false)):
 				_fail("chapter %s guns %s (mixed=%s)" % [ch["id"], guns, ch.get("mixed", false)])
 				return
+			for e in Game.mp_active_match["roster"]:  # T616: no Elite name, build, hangar or style on a tutorial bot
+				if int(e["peer_id"]) == 0 and (int(e.get("difficulty", -1)) != 0 or BotNames.ELITE.has(e["name"])
+						or not (e.get("skills", {}) as Dictionary).is_empty() or e.has("personality")):
+					_fail("chapter %s bot %s isn't a plain Easy bot: %s" % [ch["id"], e["name"], e])
+					return
 		if c + 1 < T.CHAPTERS.size():
 			_button(d, "NEXT").pressed.emit()
 	_button(_dir(), "GO PLAY").pressed.emit()

@@ -112,3 +112,4 @@
 - 2026-12-03 T608: full balance rerun after round 2 (1358/1360) -- Taurus 31/30%, Denali 40/34% still under 40%; Denali holds beacons half as long as the winners (28% beacons vs 88% finished deathmatch), so health/anchor is the wrong lever for beacons; SWARM 40/52%; no real overshoot; report section added.
 - 2026-12-03 T613: tutorial reload text -- the SHOOT chapter flies rifles, which refill (R did nothing there); now says R is for guns that run dry.
 - 2026-12-03 T615: tutorial beacons text says circles (the minimap draws circles).
+- 2026-12-03 T616: tutorial bots are plain Easy bots -- with Elite saved as the bot difficulty the roster dealt an Elite (name, +12 skills, kit squad, style) and the tutorial only reset its difficulty; probe red/green.
