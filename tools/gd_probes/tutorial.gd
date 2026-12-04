@@ -56,6 +56,9 @@ func _run() -> void:
 					_fail("chapter %s ended itself at step %d (scene %s)" % [ch["id"], s + 1, get_tree().current_scene.scene_file_path])
 					return
 				if int(d.get("step")) > s or d.get("_done"):
+					if check == "grouped" and f < 30:
+						_fail("chapter %s: the number-key step passed before a key was pressed (frame %d)" % [ch["id"], f])
+						return
 					ok = true
 					break
 				_act(d, check, f)
@@ -122,12 +125,15 @@ func _act(d: Node, check: String, f: int) -> void:
 			if me != null:
 				for i in (me.get("_weapons") as Array).size():
 					me.fire_weapon(i)
-		"grouped":
-			if me != null and f == 1:
-				me.toggle_weapon_slot(0)
+		"grouped":  # T614: nothing pressed yet -> the step waits; then the number key, as a player presses it
+			if f == 30:
+				Input.action_press("weapon_slot_1")
+			elif f == 32:
+				Input.action_release("weapon_slot_1")
 		"fired_group":
 			if me != null:
-				me.fire_weapon(0)
+				var aset: Array = me.get("_active_set")
+				me.fire_weapon(aset.find(true))
 		"ability":
 			if me != null and f % 30 == 1:
 				me._activate_ability(me.get("_abilities")[0])

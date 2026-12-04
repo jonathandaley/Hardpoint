@@ -33,8 +33,10 @@ const CHAPTERS := [
 		{"text": "This rifle refills as it fires: it never needs a reload. Guns that run dry instead (machine gun, sniper, rockets) reload by themselves; press {reload} to reload one early.", "check": ""}]},
 	{"id": "groups", "title": "WEAPON GROUPS", "arena": [0, 0], "mixed": true, "steps": [
 		{"text": "This mech carries two different guns: a rifle and a shotgun. {fire_primary} fires both.", "check": "fired"},
-		{"text": "Press {weapon_slot_1} or {weapon_slot_2} to put that gun in your {fire_secondary} group. Its icon lights up, bottom right.", "check": "grouped"},
-		{"text": "Now hold {fire_secondary}: it fires only the group.", "check": "fired_group"}]},
+		# T614 (HUMAN_FOUND 2026-12-03: "ends immediately after pressing right click, and doesn't cover the number keys"):
+		# every gun starts in the right-click group (Mech._build_weapon_list), so a number key takes one OUT
+		{"text": "Right now {fire_secondary} fires both too. Press {weapon_slot_1} or {weapon_slot_2} to take that gun out of your {fire_secondary} group (again puts it back). Its icon dims, bottom right.", "check": "grouped"},
+		{"text": "Now hold {fire_secondary}: it fires only the gun still in the group.", "check": "fired_group"}]},
 	{"id": "ability", "title": "ABILITY", "arena": [0, 0], "steps": [
 		{"text": "Press {ability_1} for your mech's ability. This one jumps and repairs.", "check": "ability"},
 		{"text": "Every mech has its own ability. Read what it does with the (i) in the hangar.", "check": ""}]},
@@ -372,9 +374,15 @@ func _shots() -> Array:
 func _c_fired() -> bool:
 	return _shots().reduce(func(a, b): return a + b, 0) >= 5
 
+## T614: a number key changed the group since the step began, and it holds some guns but not all (it starts full).
 func _c_grouped() -> bool:
 	var me := _me()
-	return me != null and (me.get("_active_set") as Array).has(true)
+	if me == null:
+		return false
+	var aset: Array = me.get("_active_set")
+	if not _seen.has("group0"):
+		_seen["group0"] = aset.duplicate()
+	return aset != _seen["group0"] and aset.has(true) and aset.has(false)
 
 ## Only the right-click group fired: 3+ shots from it, none from the rest.
 func _c_fired_group() -> bool:

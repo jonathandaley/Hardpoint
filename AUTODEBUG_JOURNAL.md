@@ -114,3 +114,4 @@
 - 2026-12-03 T615: tutorial beacons text says circles (the minimap draws circles).
 - 2026-12-03 T616: tutorial bots are plain Easy bots -- with Elite saved as the bot difficulty the roster dealt an Elite (name, +12 skills, kit squad, style) and the tutorial only reset its difficulty; probe red/green.
 - 2026-12-03 T618: hangar (i) box buttons (ALL WEAPONS, TRY IT) never got a click -- Hangar._input handled every press inside the box; probes used .pressed.emit(), which skips _input. Fixed + real-click probe (red/green).
+- 2026-12-03 T614: tutorial WEAPON GROUPS -- every gun starts in the right-click group, so the number-key step passed at once; now it waits for a key that changes the group (red/green).
