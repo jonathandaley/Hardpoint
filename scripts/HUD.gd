@@ -331,12 +331,15 @@ func setup_beacon_bars(beacons: Array) -> void:
 		add_child(dot)
 		_beacon_dots.append(dot)
 
-	# Team score bars flanking the dot strip
-	var colors: Array = [Game.team_color(0), Game.team_color(1)]  # T506: own side blue
-	for t in 2:
+	# Team score bars flanking the dot strip. T628 (HUMAN_FOUND 2026-12-03: the enemy bar should "shrink from the left
+	# toward the right, and the right edge should stay constant"): by the player's side -- slot 0 (left) is our team,
+	# slot 1 (right) the enemy's, whichever team number we play (a team-1 player had the enemy on the left, shrinking
+	# toward the middle, and our alive count under it)
+	for s in 2:
+		var t: int = _player_team if s == 0 else 1 - _player_team
 		var bar_left: float
 		var bar_right: float
-		if t == 0:
+		if s == 0:
 			bar_right = strip_x - _BAR_GAP
 			bar_left  = bar_right - _BAR_W
 		else:
@@ -350,13 +353,13 @@ func setup_beacon_bars(beacons: Array) -> void:
 		bg.offset_bottom = _BAR_Y + _BAR_H
 		add_child(bg)
 		var fg := ColorRect.new()
-		fg.color = colors[t]
+		fg.color = Game.team_color(t)  # T506: own side blue
 		fg.offset_left   = bar_left
 		fg.offset_right  = bar_right
 		fg.offset_top    = _BAR_Y
 		fg.offset_bottom = _BAR_Y + _BAR_H
 		add_child(fg)
-		_score_bars.append({"bg": bg, "fg": fg, "left": bar_left, "right": bar_right, "max_w": _BAR_W})
+		_score_bars.append({"bg": bg, "fg": fg, "left": bar_left, "right": bar_right, "max_w": _BAR_W, "team": t})
 		if _match != null and _match.get("deathmatch"):  # T285: no score at all
 			bg.visible = false
 			fg.visible = false
@@ -377,12 +380,11 @@ func setup_beacon_bars(beacons: Array) -> void:
 		if is_instance_valid(entry):
 			entry.queue_free()
 	_team_count_labels.clear()
-	var count_colors: Array = [Game.team_color(0).lightened(0.3), Game.team_color(1).lightened(0.3)]  # T506
-	for t in 2:
-		var bar: Dictionary = _score_bars[t]
+	for s in 2:  # T628: under its own team's bar (slot 0 ours)
+		var bar: Dictionary = _score_bars[s]
 		var lbl := Label.new()
 		lbl.add_theme_font_size_override("font_size", 11)
-		lbl.add_theme_color_override("font_color", count_colors[t])
+		lbl.add_theme_color_override("font_color", Game.team_color(int(bar["team"])).lightened(0.3))  # T506
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lbl.offset_left   = bar["left"]
@@ -772,11 +774,11 @@ func _process(delta: float) -> void:
 	if _match != null:
 		var scores: Array = _match.get("scores")
 		var s_limit: int = _match.get("score_limit") if "score_limit" in _match else 1000
-		for t in _score_bars.size():
-			var entry: Dictionary = _score_bars[t]
-			var pct: float = clampf(float(scores[t]) / float(s_limit), 0.0, 1.0)
+		for s in _score_bars.size():
+			var entry: Dictionary = _score_bars[s]
+			var pct: float = clampf(float(scores[int(entry["team"])]) / float(s_limit), 0.0, 1.0)
 			var fg: ColorRect = entry.fg
-			if t == 0:
+			if s == 0:  # ours: the left edge stays; the enemy's (T628): the right edge stays
 				fg.offset_left  = entry.left
 				fg.offset_right = entry.left + entry.max_w * pct
 			else:

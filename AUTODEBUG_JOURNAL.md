@@ -127,3 +127,4 @@
 - 2026-12-03 T630: rifle (and other) smoke trails are continuous -- joined segments instead of a puff every 3.3 m; probe red/green; the T568 trail check no longer passes on other shots' beams.
 - 2026-12-03 T620: web cleanup -- export preset, 3 scripts and all web-only branches removed; web build tools + export moved to the backup disk.
 - 2026-12-03 T629: crouches keep the feet planted -- the leg rig and torso sink by what the bend raises the foot (Denali anchor lifted them 0.18 m; red/green).
+- 2026-12-03 T628: score bars by the player's side -- a team-1 player had the enemy bar on the left shrinking the wrong way; new probe score_bars (red/green).
