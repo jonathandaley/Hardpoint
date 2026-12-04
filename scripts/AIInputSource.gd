@@ -1013,7 +1013,7 @@ func wanted_pickup(bot_mech: Node3D, has_target: bool, dist: float, fire_range: 
 			best_d = d
 	return best
 
-## T359 (user 2026-11-08: bots "continue firing with reload-while-firing weapons that are empty ...
+## T359 (Medium since T627; user 2026-11-08: bots "continue firing with reload-while-firing weapons that are empty ...
 ## should probably only be for hard and elite"; then "RWF bots shouldn't always wait until they are
 ## full, rather, be smart about it (press forward if enemy has low health, hide if enemy has a
 ## reload-while-empty weapon, burst for a few shots, etc.)"): with a REFILLING gun, Hard / Elite fire
@@ -1028,6 +1028,12 @@ var rwf_cover := false
 
 func _update_rwf(w: Node) -> void:
 	rwf_cover = false
+	# T627 (user 2026-12-03: "Firing in bursts (how easier bots are supposed to shoot) should not apply to harder
+	# ones inherently. Fire when they have a clear shot, but don't stop shooting for no reason."): the hold reads as
+	# bursts -- Hard / Elite fire a refilling gun right down (empty is its own reason); Medium keeps the hold
+	if _level() >= 3:
+		rwf_hold = false
+		return
 	if w == null or not is_instance_valid(w) or int(w.get("max_ammo")) <= 0 or int(w.get("magazine_type")) != 1:
 		rwf_hold = false
 		return

@@ -1,11 +1,13 @@
 extends Node
 # T359 probe (user 2026-11-08: "RWF bots shouldn't always wait until they are full, rather, be smart
 # about it (press forward if enemy has low health, hide if enemy has a reload-while-empty weapon,
-# burst for a few shots)"): three Hard bots with a light laser (reload-while-firing) on a deck high
+# burst for a few shots)"): three bots with a light laser (reload-while-firing) on a deck high
 # above the map, side by side, each facing a standing target 40 m off:
-#  A (healthy target, rifle): fires down to ~15%, then holds fire until 40% is back;
-#  B (target at 15% health): presses on below 15%;
-#  C (healthy target with a sniper -- reload-when-empty): gives ground while it refills.
+#  A (Medium, healthy target, rifle): fires down to ~15%, then holds fire until 40% is back;
+#  B (Medium, target at 15% health): presses on below 15%;
+#  D (Hard -- T627, user 2026-12-03: "Firing in bursts ... should not apply to harder ones inherently. Fire when
+#    they have a clear shot, but don't stop shooting for no reason."): never holds -- it fires the laser right down.
+#    (T359's C -- give ground from a reload-when-empty gun while refilling -- went with Hard's hold.)
 
 const SlotDef := preload("res://scripts/WeaponSlotDef.gd")
 const InputSource := preload("res://scripts/InputSource.gd")
@@ -65,26 +67,14 @@ func _ready() -> void:
 		t.set("invincible", true)  # its health share stays put
 		_arm(e, "LaserCannonLight")
 		e.set("invincible", true)
-		e.get("_input_source").set("difficulty", 3)
+		e.get("_input_source").set("difficulty", 3 if i == 2 else 2)  # T627: the hold is Medium's now
 		var base := Vector3(i * 300.0, DECK_Y + 0.5, 0.0)
 		e.global_position = base
 		t.global_position = base + Vector3(0, 0, 40.0)
 	await get_tree().physics_frame
 	var series: Array = [[], [], []]  # per tick: [ammo fraction, distance]
-	var c_state := []  # T489: C's AI state each second -- a failure (3 of 88 suites) shows why it held still
 	for k in 60 * 14:
 		await get_tree().physics_frame
-		if k % 60 == 59:
-			var ai: Node = shooters[2].get("_input_source")
-			var cm := shooters[2] as CharacterBody3D
-			var hit := ""  # what it slid against, if anything
-			for ci in cm.get_slide_collision_count():
-				var col := cm.get_slide_collision(ci).get_collider() as Node
-				if col != null and absf(cm.get_slide_collision(ci).get_normal().y) < 0.7:
-					hit += String(col.name) + " "
-			c_state.append("pos%s hit[%s] " % [Vector2(cm.global_position.x, cm.global_position.z).snapped(Vector2.ONE * 0.1), hit] + "t%d mv%s v%.1f tgt%s clear%s hold%s cover%s esc%.1f floor%s" % [(k + 1) / 60, (ai.get("_move_dir") as Vector2).snapped(Vector2.ONE * 0.1),
-				Vector2(cm.velocity.x, cm.velocity.z).length(), ai.get("_target") != null, ai.get("_has_clear_shot"), ai.get("rwf_hold"), ai.get("rwf_cover"),
-				float(ai.get("_escape_timer")), cm.is_on_floor()])
 		for i in 3:
 			var w: Node = shooters[i].get_weapons()[0]
 			series[i].append([float(w.get("ammo")) / float(w.get("max_ammo")), (shooters[i] as Node3D).global_position.distance_to(targets[i].global_position)])
@@ -108,23 +98,12 @@ func _ready() -> void:
 	var b_min: float = series[1].reduce(func(m, x): return minf(m, x[0]), 1.0)
 	if b_min > 0.08:
 		bad.append("B stopped at %.0f%% ammo against a target at 15%% health (want it emptied)" % (b_min * 100.0))
-	# C: gives ground while refilling against a reload-when-empty gun
-	var c: Array = series[2]
-	var c_low := -1
-	for k in c.size():
-		if c[k][0] <= 0.16:
-			c_low = k
-			break
-	var c_far := 0.0  # the farthest it got during the hold (a strafe flip or a stuck-escape can stall it for a moment)
-	if c_low >= 0:
-		for k in range(c_low, mini(c_low + 240, c.size())):
-			c_far = maxf(c_far, c[k][1])
-	if c_low < 0 or c_low + 180 >= c.size():
-		bad.append("C never reached its hold (min ammo %.2f)" % c.reduce(func(m, x): return minf(m, x[0]), 1.0))
-	elif c_far < c[c_low][1] + 1.0:
-		bad.append("C stayed within %.1f -> %.1f m of a sniper while refilling (want it backing off); C each second: %s" % [c[c_low][1], c_far, " | ".join(c_state)])
+	# D (T627): a Hard bot never holds -- it runs the laser right down, as B does, against a healthy target
+	var d_min: float = series[2].reduce(func(m, x): return minf(m, x[0]), 1.0)
+	if d_min > 0.08:
+		bad.append("D (Hard) stopped at %.0f%% ammo against a healthy target (want no hold: fire it right down)" % (d_min * 100.0))
 	if not bad.is_empty():
 		_fail("; ".join(bad))
 		return
-	print("[probe] bot_rwf done (A low at %.1f s, B min %.0f%%, C %.1f -> %.1f m)" % [low_at / 60.0, b_min * 100.0, c[c_low][1], c_far])
+	print("[probe] bot_rwf done (A low at %.1f s, B min %.0f%%, D (Hard) min %.0f%%)" % [low_at / 60.0, b_min * 100.0, d_min * 100.0])
 	get_tree().quit(0)
