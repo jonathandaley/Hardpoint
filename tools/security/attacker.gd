@@ -363,7 +363,6 @@ func _match_attacks() -> void:
 		if orbs.is_empty():
 			_say("orbital_requests", "the attacker's mech carries no ORBITAL HV (squad refused?) -- nothing attacked")
 		else:
-			var n0: int = OrbitalStrike.pending.size()
 			for o in orbs:
 				o.rpc_id(1, &"_rpc_request_strike", Vector3(NAN, 0, INF))
 				o.rpc_id(1, &"_rpc_request_strike", "here")
@@ -373,11 +372,13 @@ func _match_attacks() -> void:
 			for e in OrbitalStrike.pending:
 				if not (e[0] as Vector3).is_finite():
 					junk = "a junk request marked a strike at %s" % e[0]
-			var p: Vector3 = (mine as Node3D).global_position
+			var tgt: Vector3 = (mine as Node3D).global_position + Vector3(5000, 0, 5000)
 			for i in 50:
-				(orbs[i % orbs.size()] as Node).rpc_id(1, &"_rpc_request_strike", p + Vector3(5000, 0, 5000))
+				(orbs[i % orbs.size()] as Node).rpc_id(1, &"_rpc_request_strike", tgt)
 			await _wait(1.5)
-			var marked: int = OrbitalStrike.pending.size() - n0
+			# T632: only strikes at OUR spot -- the match has bots, and a bot's own orbital marking in this window
+			# read as ours (1 run in 7 on 2026-12-03: "50 strike requests marked 4 strikes from 2 orbitals")
+			var marked: int = OrbitalStrike.pending.filter(func(e): return Vector2((e[0] as Vector3).x - tgt.x, (e[0] as Vector3).z - tgt.z).length() < 1.0).size()
 			_say("orbital_requests", junk if junk != "" else ("" if marked <= orbs.size()
 				else "50 strike requests marked %d strikes from %d orbitals" % [marked, orbs.size()]))
 	await _wait(1.5)
