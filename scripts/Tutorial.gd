@@ -28,7 +28,8 @@ const CHAPTERS := [
 		{"text": "Look around with the mouse. Your legs walk; your torso and guns turn where you look.", "check": "looked"}]},
 	{"id": "shoot", "title": "SHOOT", "arena": [0, 0], "steps": [
 		{"text": "Hold {fire_primary} to fire. Both guns on this mech are the same, so one trigger fires them all.", "check": "fired"},
-		{"text": "Guns run dry and reload by themselves. Press {reload} to reload early.", "check": ""}]},
+		# T613 (HUMAN_FOUND 2026-12-03: "r only reloads non-RWF weapons"): rifles refill as they fire (REFILLING)
+		{"text": "This rifle refills as it fires: it never needs a reload. Guns that run dry instead (machine gun, sniper, rockets) reload by themselves; press {reload} to reload one early.", "check": ""}]},
 	{"id": "groups", "title": "WEAPON GROUPS", "arena": [0, 0], "mixed": true, "steps": [
 		{"text": "This mech carries two different guns: a rifle and a shotgun. {fire_primary} fires both.", "check": "fired"},
 		{"text": "Press {weapon_slot_1} or {weapon_slot_2} to put that gun in your {fire_secondary} group. Its icon lights up, bottom right.", "check": "grouped"},
