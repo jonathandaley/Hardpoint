@@ -858,6 +858,14 @@ func _physics_process_impl(delta: float) -> void:
 	else:
 		_look_delta = Vector2.ZERO
 		_firing = false
+		if tactics and _can_charge(bot_mech):  # T619: a charger with nothing to fight faces down its path (a charge runs along the facing)
+			var agent := bot_mech.get_node_or_null("NavAgent") as NavigationAgent3D
+			if agent != null and not agent.is_navigation_finished():
+				var to := agent.get_next_path_position() - bot_mech.global_position
+				to.y = 0.0
+				if to.length() > 0.5:
+					var ang: float = (-bot_mech.get_aim_basis().z).signed_angle_to(to.normalized(), Vector3.UP)
+					_look_delta.x = -clampf(ang * 0.5, -eff_turn * delta, eff_turn * delta) / sens
 
 	var own_max_hp: float = maxf(bot_mech.get("max_health") if bot_mech.get("max_health") != null else 1.0, 1.0)
 	var own_hp_pct: float = clampf(bot_mech.health / own_max_hp, 0.0, 1.0)
@@ -1260,11 +1268,28 @@ func jump_travel_wanted(bot_mech: Node3D, has_target: bool, own_hp_pct: float) -
 		return false
 	return bot_mech.global_position.distance_to((_claimed_beacon as Node3D).global_position) > JUMP_TRAVEL_M
 
+## T619 (HUMAN_FOUND 2026-12-03: "Taurus bots do not use charge for mobility."): with nothing to fight, a bot
+## heading somewhere charges when its nav path runs straight ahead (within CHARGE_TRAVEL_RAD of its facing) for
+## CHARGE_TRAVEL_M or more, and pulls up CHARGE_TRAVEL_END_M before that straight run ends (a turn or the goal).
+const CHARGE_TRAVEL_M := 25.0      # calibration knob
+const CHARGE_TRAVEL_END_M := 8.0   # calibration knob
+const CHARGE_TRAVEL_RAD := 0.35
+var _travel_charge := false  # the running charge is a trip, not an attack
+
+## T619: the mech has CHARGE (an array of one or two: no cache, a respawn can change the mech)
+func _can_charge(bot_mech: Node) -> bool:
+	for ab in bot_mech.get("_abilities"):
+		if ab.effect_key == "charge":
+			return true
+	return false
+
 func charge_wanted(bot_mech: Node3D, has_target: bool, dist: float) -> bool:
 	if Engine.get_physics_frames() - _last_charge_frame < CHARGE_GAP_TICKS:
 		return false
 	var want := false
-	if bot_mech.call("charging"):
+	if bot_mech.call("charging") and _travel_charge and not has_target:
+		want = straight_run(bot_mech, bot_mech.get("_lunge_dir")) < CHARGE_TRAVEL_END_M  # T619: pull up before the turn
+	elif bot_mech.call("charging"):
 		want = not has_target
 		if has_target:
 			var to := _target.global_position - bot_mech.global_position
@@ -1277,9 +1302,36 @@ func charge_wanted(bot_mech: Node3D, has_target: bool, dist: float) -> bool:
 		var fwd: Vector3 = -(bot_mech.get_aim_basis() as Basis).z
 		fwd.y = 0.0
 		want = to.length() > 0.01 and fwd.angle_to(to) < CHARGE_AIM_RAD
+		_travel_charge = false
+	elif not bot_mech.get("lunging") and not has_target and _move_dir.length() > 0.5:  # T619: a trip
+		var fwd: Vector3 = -(bot_mech.get_aim_basis() as Basis).z
+		want = straight_run(bot_mech, fwd) >= CHARGE_TRAVEL_M
+		_travel_charge = want
 	if want:
 		_last_charge_frame = Engine.get_physics_frames()
 	return want
+
+## T619: metres of the bot's nav path ahead that run within CHARGE_TRAVEL_RAD of `heading` (flat), from where it
+## stands; 0 with no path.
+func straight_run(bot_mech: Node3D, heading: Vector3) -> float:
+	var agent := bot_mech.get_node_or_null("NavAgent") as NavigationAgent3D
+	if agent == null or agent.is_navigation_finished():
+		return 0.0
+	var path: PackedVector3Array = agent.get_current_navigation_path()
+	var at := bot_mech.global_position
+	var h := Vector3(heading.x, 0.0, heading.z)
+	if h.length_squared() < 0.0001:
+		return 0.0
+	var run := 0.0
+	for i in range(agent.get_current_navigation_path_index(), path.size()):
+		var seg := Vector3(path[i].x - at.x, 0.0, path[i].z - at.z)
+		if seg.length() < 0.5:
+			continue
+		if seg.angle_to(h) > CHARGE_TRAVEL_RAD:
+			break
+		run += seg.length()
+		at = path[i]
+	return run
 
 ## T295 (HUMAN_FOUND 2026-11-05 late: "Cesh bots should use stealth more intelligently"): cloak
 ## for a reason, not whenever a fight is on (24 s on, 24 s off) -- to close in on a target still

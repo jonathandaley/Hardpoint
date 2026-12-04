@@ -128,3 +128,4 @@
 - 2026-12-03 T620: web cleanup -- export preset, 3 scripts and all web-only branches removed; web build tools + export moved to the backup disk.
 - 2026-12-03 T629: crouches keep the feet planted -- the leg rig and torso sink by what the bend raises the foot (Denali anchor lifted them 0.18 m; red/green).
 - 2026-12-03 T628: score bars by the player's side -- a team-1 player had the enemy bar on the left shrinking the wrong way; new probe score_bars (red/green).
+- 2026-12-04 T619: Taurus bots charge to get around -- they face down their path with nothing to fight and charge straight runs of 25 m+ (red 36 m walked / green 92 m).
