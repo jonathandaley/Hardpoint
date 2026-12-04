@@ -54,7 +54,10 @@ const TUCK_KNEE   := 0.70   # rad extra knee flex
 # only -- the torso carries the camera, so no lean.
 const CROUCH_HIP  := 0.45   # rad forward of rest, both legs (left a touch more)
 const CROUCH_KNEE := 0.95   # rad extra knee flex
-const CROUCH_DROP := 0.22   # m the body sinks
+# T629 (HUMAN_FOUND 2026-12-03: "Denali crouch animation brings feet off the ground. It looks like the hips are the
+# stationary point instead of the feet."): the body sank a fixed 0.22 m but the hips stayed put, so the bend lifted
+# the feet (0.19 m on Denali). Now the whole leg rig (and the torso on it) sinks by what the crouch's bend raises
+# the lower foot -- from the crouch angles alone, so the walk cycle's own foot lift is untouched.
 const LEAP_HIP_L  := 0.65   # rad forward: the lead leg tucked under
 const LEAP_KNEE_L := 1.0
 const LEAP_HIP_R  := -0.6   # rad back: the push-off leg trailing
@@ -67,6 +70,7 @@ const POSE_EASE   := 5.0    # pose units / s back to rest when a ram cuts the lu
 var _torso: Node3D = null
 var _pose := Vector3.ZERO
 var _lift := 0.0  # m this node is raised by the leap (applied as a delta: rest y stays whatever it is)
+var _drop := 0.0  # T629: m this node is lowered by the crouch (a delta too)
 var _phase: float = 0.0
 var _air_time: float = 0.0
 var _air: float = 0.0  # 0 = walking .. 1 = tucked
@@ -74,8 +78,10 @@ var _air: float = 0.0  # 0 = walking .. 1 = tucked
 func update_gait(velocity: Vector3, mech_basis: Basis, rot_speed: float, walk_speed: float, delta: float,
 		airborne: bool = false, lunge_pose: Vector3 = Vector3.ZERO) -> void:
 	_pose = lunge_pose if lunge_pose != Vector3.ZERO else _pose.move_toward(Vector3.ZERO, POSE_EASE * delta)
-	position.y += _pose.z - _lift
+	var drop := _crouch_drop()
+	position.y += _pose.z - _lift - (drop - _drop)
 	_lift = _pose.z
+	_drop = drop
 	if _torso == null:
 		_torso = get_parent().get_node_or_null("Torso") as Node3D
 	_air_time = _air_time + delta if airborne else 0.0
@@ -102,7 +108,7 @@ func _animate_walk(velocity: Vector3, delta: float, walk_speed := 1.0) -> void:
 
 	# Body bob - torso dips at transition points (inverted-pendulum walk).
 	if _torso != null:
-		_torso.position.y = -bob_magnitude * abs(sl) * t * (1.0 - _air) - CROUCH_DROP * _pose.x + _pose.z
+		_torso.position.y = -bob_magnitude * abs(sl) * t * (1.0 - _air) - _drop + _pose.z
 
 	# Hip drive: -cos separates fore/aft sweep from the lift.
 	# phase=0: back(liftoff)  phase=PI/2: neutral  phase=PI: forward(heel-strike)
@@ -144,3 +150,20 @@ func _face_velocity(velocity: Vector3, mech_basis: Basis, rot_speed: float, walk
 	var speed_frac: float = clampf(horiz.length() / maxf(walk_speed, 0.1), 0.0, 1.5)
 	var eff_rot: float = pow(walk_speed, 1.5) * 2.5
 	rotation.y    += clamp(diff * 0.5, -eff_rot * speed_frac * delta, eff_rot * speed_frac * delta)
+
+## T629: m the crouch's bend (pose.x, the left / right hip + knee angles below) raises the lower foot over standing.
+func _crouch_drop() -> float:
+	if _pose.x <= 0.0:
+		return 0.0
+	var rest := _foot_y(REST_HIP, 0.0)
+	var k := _pose.x
+	return minf(_foot_y(REST_HIP + CROUCH_HIP * 1.15 * k, CROUCH_KNEE * k), _foot_y(REST_HIP + CROUCH_HIP * 0.85 * k, CROUCH_KNEE * k)) - rest
+
+## The foot's height under the hip (Legs space) at hip angle `hip` and knee flex `flex`, as _animate_walk bends a
+## leg: three segments as the rig has them (hip -> knee1 -> knee2 -> foot, the last as long as the one before).
+func _foot_y(hip: float, flex: float) -> float:
+	var s1: Vector3 = left_knee1.position
+	var s2: Vector3 = left_knee2.position
+	var b2 := Basis(Vector3.RIGHT, REST_KNEE2 + flex * 0.5)
+	var b1 := Basis(Vector3.RIGHT, REST_KNEE1 - flex)
+	return (Basis(Vector3.RIGHT, hip) * (s1 + b1 * (s2 + b2 * s2))).y

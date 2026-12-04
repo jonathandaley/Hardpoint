@@ -112,6 +112,9 @@ func _ready() -> void:
 	get_tree().physics_frame.connect(watch)
 
 	var bad: Array = []
+	for k in 30:  # T629: settled on the deck, standing still
+		await get_tree().physics_frame
+	var foot0 := _foot_y(a)
 	var free_walk: float = await _walked(a, 1.0)
 	var hit_in0 := _hit(a, ta)
 	var hit_out0 := _hit(ta, a)
@@ -120,6 +123,7 @@ func _ready() -> void:
 		bad.append("ANCHOR didn't set anchored")
 	var planted_walk: float = await _walked(a, 1.0)
 	var pose: Vector3 = (a.get("legs") as Node).get("_pose")
+	var foot1 := _foot_y(a)  # T629: crouched
 	var hit_in := _hit(a, ta)
 	var hit_out := _hit(ta, a)
 	await _walked(a, Anchor.duration - 0.8)  # past the duration
@@ -137,6 +141,8 @@ func _ready() -> void:
 		bad.append("A moved %.2f m in 1 s while anchored (want planted)" % planted_walk)
 	if pose.x < 0.3:
 		bad.append("A's legs not crouched while anchored (pose %s)" % str(pose))
+	if absf(foot1 - foot0) > 0.05:  # T629 (user 2026-12-03: "Denali crouch animation brings feet off the ground")
+		bad.append("the anchor crouch moves A's feet %.2f m off where they stand (want planted)" % (foot1 - foot0))
 	if hit_in0 <= 0.0 or absf(hit_in / hit_in0 - Mech.ANCHOR_DAMAGE_IN) > 0.02:
 		bad.append("hit on A while anchored %.1f vs %.1f before (want x%.2f)" % [hit_in, hit_in0, Mech.ANCHOR_DAMAGE_IN])
 	if hit_out0 <= 0.0 or absf(hit_out / hit_out0 - Mech.ANCHOR_DAMAGE_OUT) > 0.02:
@@ -153,3 +159,12 @@ func _ready() -> void:
 	print("[probe] anchor done (walk %.2f -> %.2f -> %.2f m/s, in x%.2f, out x%.2f, crouch %.2f)" % [
 		free_walk, planted_walk, walk_after, hit_in / hit_in0, hit_out / hit_out0, pose.x])
 	_quit(0)
+
+## T629: the lower foot's height over the mech's origin (where it stands); a foot is a shin's length past its knee.
+func _foot_y(m: Node3D) -> float:
+	var legs: Node = m.get("legs")
+	var lo := INF
+	for side in ["Left", "Right"]:
+		var k2 := legs.get_node("%sHip/%sKnee1/%sKnee2" % [side, side, side]) as Node3D
+		lo = minf(lo, (k2.global_transform * k2.position).y)
+	return lo - m.global_position.y
