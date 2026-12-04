@@ -11,7 +11,7 @@ extends "res://autoloads/game/Progression.gd"  # T393: profile / skills / loadou
 
 ## T389: a dedicated server always records; a player's game only with Settings > RECORD MATCHES.
 func _records_sessions() -> bool:
-	return dedicated or (not OS.has_feature("web") and bool(settings.get("record_matches", false)))  # T420: no files in a browser
+	return dedicated or bool(settings.get("record_matches", false))
 
 # ---- Multiplayer transport (V5: no new autoload; stays in Game.gd) ----
 
@@ -43,9 +43,6 @@ func _ready() -> void:
 	# T420: test switches -- page address ?perf&sp&map=City&bots=4,5 in a browser, or after "--" on a
 	# desktop command line (godot --path . -- perf sp map=City): perf = timing overlay, sp = straight into a match
 	var flags: PackedStringArray = OS.get_cmdline_user_args()
-	if OS.has_feature("web"):
-		flags = str(JavaScriptBridge.eval("location.search")).trim_prefix("?").split("&")
-		get_tree().process_frame.connect(_check_mouse_lock)
 	if "fancy" in flags:  # T523: the perf bench's FANCY EFFECTS switch (?fancy / -- fancy)
 		settings["fancy_effects"] = true
 	if "perf" in flags:
@@ -1125,21 +1122,8 @@ func _process(_delta: float) -> void:
 		if Time.get_ticks_msec() * 0.001 >= _mp_return_deadline:
 			_do_return_to_lobby()
 
-# ---- T420: mouse capture. A browser grants the pointer lock only right after a click or key,
-# and its own Esc drops the lock without a key event: a click takes the lock back (and doesn't
-# fire), a lock lost behind the game's back tells the arena (pause menu). Desktop: plain set. ----
-signal mouse_lock_lost
+# ---- mouse capture (T620: the browser's pointer-lock handling is gone with the web build) ----
 var _want_captured := false
-var _had_lock := false
-
-func _check_mouse_lock() -> void:  # web only, every frame (Game's own _process is off most of the time)
-	if not _want_captured:
-		return
-	var locked := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-	if _had_lock and not locked:
-		_had_lock = false
-		mouse_lock_lost.emit()
-	_had_lock = _had_lock or locked
 
 ## T497 / T498 (HUMAN_FOUND 2026-11-19: "In multiplayer, mouse is not freed to pick spawnpoints or exit the
 ## results screen. Sometimes." / "Back to lobby doesn't work."): while a screen that needs the pointer is
@@ -1152,16 +1136,11 @@ func set_mouse_captured(on: bool) -> void:
 	if on and ui_needs_pointer:
 		on = false
 	_want_captured = on
-	_had_lock = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).physical_keycode == KEY_F9:
 		mark_moment()
-	if OS.has_feature("web") and _want_captured and event is InputEventMouseButton and event.pressed \
-			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		get_viewport().set_input_as_handled()
 
 func ai_director_intent_count(beacon: Node, team: int) -> int:
 	var count := 0

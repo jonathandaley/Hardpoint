@@ -77,8 +77,6 @@ var _prog_nodes_container: Control = null
 func _ready() -> void:
 	Game.set_mouse_captured(false)
 	weapon_slot_label.visible = false
-	if OS.has_feature("web"):  # T422: a browser joins (WebSocket) but can't host -- no server sockets there
-		get_node("FindMatchPanel/Choices/HostBtn").visible = false
 	_opaque_tooltips()
 	var pilot_name: String = Game.profile.get("pilot_name", "Pilot")
 	pilot_label.text = pilot_name

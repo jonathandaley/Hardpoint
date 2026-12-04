@@ -125,3 +125,4 @@
 - 2026-12-03 T632: security orbital_requests flake (1 in 7) -- counted bots' strikes; now only strikes at the attacker's spot; red-tested with an ammo bypass.
 - 2026-12-03 T627: Hard / Elite bots no longer hold fire to let a refilling gun recover (that read as bursts); Medium keeps it (red/green).
 - 2026-12-03 T630: rifle (and other) smoke trails are continuous -- joined segments instead of a puff every 3.3 m; probe red/green; the T568 trail check no longer passes on other shots' beams.
+- 2026-12-03 T620: web cleanup -- export preset, 3 scripts and all web-only branches removed; web build tools + export moved to the backup disk.

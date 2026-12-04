@@ -54,7 +54,6 @@ func _ready() -> void:
 	pause_menu.resume_requested.connect(_on_pause_resume)
 	pause_menu.quit_requested.connect(_on_pause_quit)
 	pause_menu.self_destruct_requested.connect(_on_pause_self_destruct)  # T278
-	Game.mouse_lock_lost.connect(_on_mouse_lock_lost)  # T420
 	Game.set_mouse_captured(true)
 	# T328 (before release: any screen shape): the match fills the window -- 16:10, 21:9, a tall
 	# browser -- instead of letterboxing to 16:9; the HUD lays out from the real visible size.
@@ -675,11 +674,6 @@ func _toggle_pause() -> void:
 		get_tree().paused = true
 	Game.set_mouse_captured(false)
 	pause_menu.show()
-
-# T420: the browser's own Esc took the mouse back (no key event reaches us): same as our Esc.
-func _on_mouse_lock_lost() -> void:
-	if not pause_menu.visible:
-		_toggle_pause()
 
 func _on_pause_resume() -> void:
 	pause_menu.hide()

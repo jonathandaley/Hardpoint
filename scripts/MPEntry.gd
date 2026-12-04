@@ -12,13 +12,10 @@ var _lan_check: CheckBox = null
 
 func _ready() -> void:
 	Game.set_mouse_captured(false)
-	var web := OS.has_feature("web")  # T422: a browser can only JOIN (no server socket, no LAN broadcast)
-	if not web:
-		_build_lan()
+	_build_lan()
 	Game.mp_peer_connected.connect(_on_mp_connected)
 	Game.mp_join_failed.connect(_on_mp_join_failed)
-	($TabContainer as TabContainer).current_tab = 1 if web else Game.mp_entry_tab  # T176
-	($TabContainer as TabContainer).set_tab_hidden(0, web)
+	($TabContainer as TabContainer).current_tab = Game.mp_entry_tab  # T176
 	if Game.autojoin != "":  # T422: the join= test switch
 		var at := Game.autojoin.rfind(":")
 		_ip_edit.text = Game.autojoin.left(at)
