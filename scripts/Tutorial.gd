@@ -38,7 +38,7 @@ const CHAPTERS := [
 		{"text": "Press {ability_1} for your mech's ability. This one jumps and repairs.", "check": "ability"},
 		{"text": "Every mech has its own ability. Read what it does with the (i) in the hangar.", "check": ""}]},
 	{"id": "beacons", "title": "BEACONS", "arena": [0, 0], "steps": [
-		{"text": "The diamonds on your minimap are beacons. Stand on one until it turns your color.", "check": "captured"},
+		{"text": "The circles on your minimap are beacons. Stand on one until it turns your color.", "check": "captured"},  # T615: Minimap draws circles
 		{"text": "Every beacon your team holds drains the enemy's score. Hold more than they do and you win.", "check": ""}]},
 	{"id": "fight", "title": "FIRST FIGHT", "arena": [0, 1], "pick": true, "steps": [
 		{"text": "Pick a mech and a drop point.", "check": "spawned"},

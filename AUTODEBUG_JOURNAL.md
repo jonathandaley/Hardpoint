@@ -111,3 +111,4 @@
 2026-12-03|T609|DONE|(this commit)|Badlands car hulks solid (box per part), navmesh goes round them; badlands_dressing: shot stops, nav goes round 12/12, 97 walk-outs 0 stuck (red with walk-through hulks)
 - 2026-12-03 T608: full balance rerun after round 2 (1358/1360) -- Taurus 31/30%, Denali 40/34% still under 40%; Denali holds beacons half as long as the winners (28% beacons vs 88% finished deathmatch), so health/anchor is the wrong lever for beacons; SWARM 40/52%; no real overshoot; report section added.
 - 2026-12-03 T613: tutorial reload text -- the SHOOT chapter flies rifles, which refill (R did nothing there); now says R is for guns that run dry.
+- 2026-12-03 T615: tutorial beacons text says circles (the minimap draws circles).
