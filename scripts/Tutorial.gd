@@ -71,6 +71,9 @@ static func start_drill(d: Dictionary) -> void:
 
 static func _run(i: int, d: Dictionary) -> void:
 	var tree := Game.get_tree()
+	# T617 (HUMAN_FOUND 2026-12-03: chapter 8 "sticks right away, can't click on anything"): Esc in a single-player
+	# arena pauses the tree, and this director runs paused, so NEXT took the pause into the hangar (frozen)
+	tree.paused = false
 	for old in tree.get_nodes_in_group("tutorial"):
 		old.set("_handoff", true)
 		old.queue_free()
@@ -306,6 +309,7 @@ func _go_play() -> void:
 	_leave(HANGAR)
 
 func _leave(path: String) -> void:
+	get_tree().paused = false  # T617
 	queue_free()
 	get_tree().change_scene_to_file(path)
 

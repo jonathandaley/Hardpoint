@@ -47,6 +47,23 @@ func _run() -> void:
 		if d == null or int(d.get("chapter")) != c:
 			_fail("chapter %d (%s) didn't start" % [c + 1, ch["id"]])
 			return
+		if ch["id"] == "hangar":  # T617: the hangar answers a player's click (a squad slot opens its mech page)
+			if get_tree().paused:
+				_fail("the hangar chapter started with the game paused (frozen screen)")
+				return
+			var h := get_tree().current_scene
+			var slot: Button = (h.get("_slot_btns") as Array)[0]
+			var at := slot.get_global_rect().get_center()
+			for down in [true, false]:
+				var ev := InputEventMouseButton.new()
+				ev.button_index = MOUSE_BUTTON_LEFT
+				ev.pressed = down
+				ev.position = at
+				get_viewport().push_input(ev, true)
+			await get_tree().process_frame
+			if int(h.get("_detail_slot")) != 0:
+				_fail("the hangar chapter's hangar didn't answer a click on squad slot 1")
+				return
 		for s in (ch["steps"] as Array).size():
 			var check: String = ch["steps"][s]["check"]
 			var ok := false
@@ -84,6 +101,8 @@ func _run() -> void:
 		if _button(d, "CONTINUE") != null:
 			_fail("chapter %s shows a CONTINUE button" % ch["id"])
 			return
+		if ch.has("arena") and c + 1 < T.CHAPTERS.size() and not T.CHAPTERS[c + 1].has("arena"):
+			get_tree().current_scene.call("_toggle_pause")  # T617: Esc (single player pauses), then NEXT to the hangar
 		if c + 1 < T.CHAPTERS.size():
 			_enter()  # T612: NEXT
 	_button(_dir(), "GO PLAY").pressed.emit()
