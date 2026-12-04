@@ -90,14 +90,38 @@ func _ready() -> void:
 			await get_tree().physics_frame
 		for i in int(2.0 * Engine.physics_ticks_per_second):  # the earlier shots' trails fade out
 			await get_tree().physics_frame
+		# T630 (user 2026-12-03: "The smoke trails on rifle shots are choppy"): an untraced rifle round's smoke is
+		# segments laid end to end (was a 16 cm puff every 3.3 m: beads)
+		var ids0: Array = fx.call("beams").map(func(b): return b["id"])
+		var smoked: Array = await _fire(m, "RifleLight", {}, false)
+		var muzzle: Vector3 = (m.get_weapons()[0] as Node3D).global_position
+		var segs: Array = []
+		for i in 12:
+			await get_tree().physics_frame
+			for b in fx.call("beams"):
+				if not ids0.has(b["id"]) and b["color"] == Projectile.SMOKE_COLOR and (b["from"] as Vector3).distance_to(muzzle) < 20.0 \
+						and not segs.any(func(x): return x["id"] == b["id"]):  # (an earlier sniper round may still be smoking far off)
+					segs.append(b)
+		var loose := 0
+		for b in segs:
+			loose += 0 if _joined(b, segs) else 1
+		if segs.size() < 3 or loose > 0:
+			bad.append("a rifle round's smoke: %d segments, %d not joined to the next (want 3+ laid end to end)" % [segs.size(), loose])
+		for p in smoked:
+			if is_instance_valid(p):
+				p.queue_free()
+		for i in int(1.0 * Engine.physics_ticks_per_second):
+			await get_tree().physics_frame
 		var b0: int = fx.call("beams").size()
+		var ids1: Array = fx.call("beams").map(func(b): return b["id"])
 		var shot: Array = await _fire(m, "RifleLight", own, true)
 		var most := 0
 		var faded := false
-		for i in 20:  # 1/3 s of flight (physics ticks: headless process frames outrun real time)
+		for i in 40:  # T630: only this shot's trail segments (it smokes too); 2/3 s to see one fade (quadratic ease-in)
 			await get_tree().physics_frame
-			var bs: Array = fx.call("beams")
-			most = maxi(most, bs.size() - b0)
+			var bs: Array = fx.call("beams").filter(func(b): return not ids1.has(b["id"]) and b["color"] == fx.TRAIL_COLOR)
+			if i < 20:  # 1/3 s of flight (physics ticks: headless process frames outrun real time)
+				most = maxi(most, bs.size())
 			faded = faded or bs.any(func(b): return float(b["alpha"]) < 0.9)
 		if most < 2 or not faded:
 			bad.append("a tracer rifle shot left %d trail segments (want 2+), faded %s" % [most, faded])
@@ -118,3 +142,13 @@ func _ready() -> void:
 		return
 	print("[probe] tracer_rounds done (rifle / sniper / MG / missiles / mortar traced; off, unowned, shotgun not)")
 	get_tree().quit(0)
+
+## T630: does smoke segment b share an end with another one?
+func _joined(b: Dictionary, segs: Array) -> bool:
+	for o in segs:
+		if o["id"] == b["id"]:
+			continue
+		for q in [o["from"], o["to"]]:
+			if (q as Vector3).distance_to(b["from"]) < 0.05 or (q as Vector3).distance_to(b["to"]) < 0.05:
+				return true
+	return false

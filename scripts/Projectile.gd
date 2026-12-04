@@ -30,6 +30,12 @@ static func basis_along(v: Vector3) -> Basis:
 
 const _SMOKE_INTERVAL := 0.06
 const _SMOKE_LIFETIME := 0.18
+# T630 (HUMAN_FOUND 2026-12-03: "The smoke trails on rifle shots are choppy, probably because puffs are left at too
+# regular an interval."): a 16 cm puff every _SMOKE_INTERVAL was a bead every 3.3 m on a 55 m/s rifle round; each
+# interval now lays a segment from where the last one ended (one pooled box, as a puff was one pooled sphere)
+const SMOKE_COLOR := Color(0.44, 0.44, 0.44)
+const SMOKE_W := 0.12  # m, thinning to nothing as it fades
+var _smoke_from := Vector3.INF
 
 static var _smoke_mesh: SphereMesh = null
 static var _smoke_mat: StandardMaterial3D = null
@@ -53,7 +59,9 @@ static func _init_smoke() -> void:
 func _spawn_smoke() -> void:
 	var fx: Node = VFX._fx()
 	if fx != null:  # T525: one pooled instance, not a node + draw call per puff
-		fx.sphere(global_position, global_position, 0.08, 0.0, Color(0.44, 0.44, 0.44), 0.0, 0.0, _SMOKE_LIFETIME)
+		if _smoke_from.distance_squared_to(global_position) > 0.0001:
+			fx.beam(_smoke_from, global_position, SMOKE_W, 0.0, SMOKE_COLOR, 0.0, _SMOKE_LIFETIME)  # T630
+		_smoke_from = global_position
 		return
 	_init_smoke()
 	var mi := MeshInstance3D.new()
@@ -105,6 +113,8 @@ func _physics_process_impl(delta: float) -> void:
 		return
 
 	if smoke_trail:
+		if _smoke_from == Vector3.INF:
+			_smoke_from = global_position  # the trail starts where the round first is
 		_smoke_timer += delta
 		if _smoke_timer >= _SMOKE_INTERVAL:
 			_smoke_timer = 0.0

@@ -137,7 +137,7 @@ func beams() -> Array:
 		var s: Vector3 = (pc[6] as Vector3).lerp(pc[7], u)
 		var half: Vector3 = (pc[5] as Basis).z * s.z * 0.5
 		out.append({"id": pc[14], "from": (pc[3] as Vector3) + half, "to": (pc[3] as Vector3) - half, "width": s.x,
-			"alpha": lerpf(pc[11], pc[12], u * u)})
+			"alpha": lerpf(pc[11], pc[12], u * u), "color": pc[8]})  # T630: color tells smoke from tracer trails
 	return out
 
 func puffs() -> int:
