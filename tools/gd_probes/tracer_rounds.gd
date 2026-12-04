@@ -77,6 +77,17 @@ func _ready() -> void:
 		if fx != null and c[3] and int(fx.call("streaks")) <= s0:
 			bad.append("%s: tracer shots but no streak in the FX pool" % c[0])
 	if fx != null:
+		# T625: a machine gun's streaks never reach back past the gun (they drew 4 m back from the muzzle)
+		var mg: Array = await _fire(m, "MachineGunLight", own, true)
+		var gun: Vector3 = (m.get_weapons()[0] as Node3D).global_position
+		for i in 6:
+			for sp in fx.call("streak_spans"):
+				if mg.has(sp[0]):
+					var fwd: Vector3 = -(sp[0] as Node3D).global_transform.basis.z
+					if (sp[1] - gun).dot(fwd) < -0.1:
+						bad.append("an MG tracer streak reaches %.1f m behind the gun" % -(sp[1] - gun).dot(fwd))
+						break
+			await get_tree().physics_frame
 		for i in int(2.0 * Engine.physics_ticks_per_second):  # the earlier shots' trails fade out
 			await get_tree().physics_frame
 		var b0: int = fx.call("beams").size()

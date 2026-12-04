@@ -92,11 +92,29 @@ const TRAIL_S := 0.8
 const TRAIL_SEG_M := 5.0
 const TRAIL_W := 0.09
 const TRAIL_COLOR := Color(1.0, 0.75, 0.3)
-var _streak: Array = []  # [node, where its trail ends (INF until its first frame)]
+var _streak: Array = []  # [node, where its trail ends, where it was first seen (both INF until its first frame)]
 var _streaks_made := 0
 
+## T625 (HUMAN_FOUND 2026-12-03: "Tracers show behind the weapon as they shoot off ... annoying with the machine gun"):
+## a streak reaches STREAK_M back along its flight, but never past where its shot was first seen (at the muzzle).
+## [center, back direction, half length]
+func _streak_span(st: Array) -> Array:
+	var xf: Transform3D = (st[0] as Node3D).global_transform
+	var back: Vector3 = xf.basis.z.normalized()  # flight is -Z
+	var l: float = 0.0 if st[2] == Vector3.INF else minf(STREAK_M, xf.origin.distance_to(st[2]))
+	return [xf.origin + back * (l * 0.5), back, l * 0.5]
+
+## Probe tracer_rounds: [shot, its back end] for each streak, as drawn.
+func streak_spans() -> Array:
+	var out: Array = []
+	for st in _streak:
+		if is_instance_valid(st[0]):
+			var sp := _streak_span(st)
+			out.append([st[0], (sp[0] as Vector3) + (sp[1] as Vector3) * float(sp[2])])
+	return out
+
 func streak(n: Node3D) -> void:
-	_streak.append([n, Vector3.INF])
+	_streak.append([n, Vector3.INF, Vector3.INF])
 	_streaks_made += 1
 
 ## Streaks made so far (probe tracer_rounds). Was the live count, which a streak expiring in the same
@@ -174,6 +192,7 @@ func _process_impl(delta: float) -> void:
 					var at: Vector3 = (st[0] as Node3D).global_position
 					if st[1] == Vector3.INF:
 						st[1] = at
+						st[2] = at
 					elif at.distance_squared_to(st[1]) >= TRAIL_SEG_M * TRAIL_SEG_M:
 						beam(st[1], at, TRAIL_W, TRAIL_W, TRAIL_COLOR, 0.0, TRAIL_S)  # T568
 						st[1] = at
@@ -218,11 +237,11 @@ func _process_impl(delta: float) -> void:
 			for st in _streak:
 				if n >= CAP[k]:
 					break
-				var xf: Transform3D = (st[0] as Node3D).global_transform
-				var back: Vector3 = xf.basis.z.normalized()  # flight is -Z
+				var sp := _streak_span(st)
+				var back: Vector3 = sp[1]
 				var bs := Basis.looking_at(-back, Vector3.UP if absf(back.y) < 0.99 else Vector3.RIGHT) \
-					.scaled_local(Vector3(STREAK_R, STREAK_R, STREAK_M * 0.5))
-				var p: Vector3 = xf.origin + back * (STREAK_M * 0.5)
+					.scaled_local(Vector3(STREAK_R, STREAK_R, sp[2]))
+				var p: Vector3 = sp[0]
 				var o := n * 16
 				buf[o] = bs.x.x; buf[o + 1] = bs.y.x; buf[o + 2] = bs.z.x; buf[o + 3] = p.x
 				buf[o + 4] = bs.x.y; buf[o + 5] = bs.y.y; buf[o + 6] = bs.z.y; buf[o + 7] = p.y
