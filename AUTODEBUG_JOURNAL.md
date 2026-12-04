@@ -130,3 +130,4 @@
 - 2026-12-03 T628: score bars by the player's side -- a team-1 player had the enemy bar on the left shrinking the wrong way; new probe score_bars (red/green).
 - 2026-12-04 T619: Taurus bots charge to get around -- they face down their path with nothing to fight and charge straight runs of 25 m+ (red 36 m walked / green 92 m).
 - 2026-12-04 T626: name tags / health bars no longer trail the camera by a frame -- the HUD now processes after the mechs; probe name_tags (red/green).
+- 2026-12-04 T633: balance recheck after T619 + T627 -- Taurus up 31 -> 39% / 30 -> 35% with more damage (consistent, not yet significant); refilling guns deal more damage at about the same win rate; ARC and Swift human-like newly over 60% (watch). 1 more T611 crash (3 in 2720).
