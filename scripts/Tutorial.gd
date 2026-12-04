@@ -5,7 +5,7 @@ extends CanvasLayer
 ## should walk you through everything, from entering your callsign, then playing a match, then modifying
 ## your hangar and beyond."): the tutorial director. CHAPTERS are data -- steps {text, check}; this node
 ## sits under the root (it outlives scene changes), shows the step and polls its check (_c_<check>;
-## "" = a CONTINUE button). The real SignIn / Arena / Hangar / bots, no new map, offline (works in the browser).
+## "" = press ENTER, T612). The real SignIn / Arena / Hangar / bots, no new map, offline (works in the browser).
 ## Leaving the chapter's screens (pause > quit, another menu) ends it.
 
 const PEG := "res://resources/mechs/Pegasus.tres"
@@ -241,19 +241,43 @@ func _show_step() -> void:
 	_buttons.visible = false
 	if _done and chapter < 0:
 		_text.text = "DONE. Try it again, or back to the hangar."
-		_button("AGAIN", func() -> void: start_drill(def))
+		_button("AGAIN  [ENTER]", func() -> void: start_drill(def))
 		_button("HANGAR", _go_play)
 		return
 	if _done:
 		_text.text = "CHAPTER DONE."
 		if chapter + 1 < CHAPTERS.size():
-			_button("NEXT: " + CHAPTERS[chapter + 1]["title"], func() -> void: start(chapter + 1))
+			_button("NEXT: " + CHAPTERS[chapter + 1]["title"] + "  [ENTER]", func() -> void: start(chapter + 1))
 		_button("GO PLAY", _go_play)
 		_button("INDEX", func() -> void: _leave(INDEX))
 		return
 	_text.text = bind_text(_ch()["steps"][step]["text"])
 	if _ch()["steps"][step]["check"] == "":
-		_button("CONTINUE", _advance)
+		_text.text += "\n" + ENTER_TEXT
+
+## T612 (HUMAN_FOUND 2026-12-03: "Don't have a Continue button anywhere in the tutorial, as the mouse is captured.
+## You could do a press enter to continue instead."): ENTER moves on -- a step with nothing to do, the no-skill-
+## point note, a finished chapter's first choice (NEXT). Only the Enter keys: ui_accept is Space too (an ability).
+const ENTER_TEXT := "Press ENTER to continue."
+
+func _input(e: InputEvent) -> void:
+	var k := e as InputEventKey
+	if k == null or not k.pressed or k.echo or not (k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER):
+		return
+	if _done:
+		var first: Button = null
+		for b in _buttons.get_children():
+			if not b.is_queued_for_deletion():
+				first = b
+				break
+		if first == null:
+			return
+		first.pressed.emit()
+	elif _seen.get("enter", false) or _ch()["steps"][step]["check"] == "":
+		_advance()
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 func _button(label: String, cb: Callable) -> void:
 	var b := Button.new()
@@ -456,8 +480,8 @@ func _c_skill() -> bool:
 	if not _seen.has("skills"):
 		_seen["skills"] = total
 		if Game.skill_points_available() < 1:
-			_text.text = "No skill point to spend yet: you get one each level. Come back after a match or two."
-			_button("CONTINUE", _advance)
+			_text.text = "No skill point to spend yet: you get one each level. Come back after a match or two.\n" + ENTER_TEXT
+			_seen["enter"] = true  # T612
 	return total > int(_seen["skills"])
 
 ## T582: the drill's target -- every enemy mech (a respawn too) parked 25 m ahead of where the player

@@ -1,7 +1,8 @@
 extends Node
 # T581 probe: every tutorial chapter, from the index, completes on its scripted run -- each step's
 # done-check fires on the action it teaches (keys held, guns fired, a beacon stood on, the bot killed,
-# hangar picks changed, a skill bought) and CONTINUE steps on their button. The chapter is ticked in the
+# hangar picks changed, a skill bought) and steps with nothing to do on ENTER (T612: no CONTINUE button
+# anywhere -- the mouse is captured; ENTER also takes a finished chapter's NEXT). The chapter is ticked in the
 # profile; chapter 3 flies two of the same gun, chapter 4 two different ones; no tutorial match ends itself.
 
 const T := preload("res://scripts/Tutorial.gd")
@@ -80,8 +81,11 @@ func _run() -> void:
 						or not (e.get("skills", {}) as Dictionary).is_empty() or e.has("personality")):
 					_fail("chapter %s bot %s isn't a plain Easy bot: %s" % [ch["id"], e["name"], e])
 					return
+		if _button(d, "CONTINUE") != null:
+			_fail("chapter %s shows a CONTINUE button" % ch["id"])
+			return
 		if c + 1 < T.CHAPTERS.size():
-			_button(d, "NEXT").pressed.emit()
+			_enter()  # T612: NEXT
 	_button(_dir(), "GO PLAY").pressed.emit()
 	for i in 5:
 		await get_tree().process_frame
@@ -90,6 +94,15 @@ func _run() -> void:
 		return
 	print("[probe] tutorial done")
 	get_tree().quit(0)
+
+## T612: the Enter key, as a player presses it (through the viewport, so Tutorial._input sees it).
+func _enter() -> void:
+	for down in [true, false]:
+		var k := InputEventKey.new()
+		k.keycode = KEY_ENTER
+		k.physical_keycode = KEY_ENTER
+		k.pressed = down
+		get_viewport().push_input(k)
 
 func _button(d: Node, prefix: String) -> Button:
 	for b in d.find_children("*", "Button", true, false):
@@ -103,9 +116,10 @@ func _act(d: Node, check: String, f: int) -> void:
 	var me: Node3D = cs.get("player_mech") if cs != null and cs.scene_file_path == T.ARENA else null
 	match check:
 		"":
-			var b := _button(d, "CONTINUE")
-			if b != null:
-				b.pressed.emit()
+			if _button(d, "CONTINUE") != null:
+				_fail("a step shows a CONTINUE button (T612: ENTER)")
+			elif f % 20 == 10:
+				_enter()
 		"in_hangar":
 			if cs != null and cs.scene_file_path == T.SIGNIN:
 				(cs.get_node("NameEdit") as LineEdit).text = "Probe"
