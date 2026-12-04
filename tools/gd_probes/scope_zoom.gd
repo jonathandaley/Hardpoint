@@ -2,7 +2,7 @@ extends Node3D
 # T531 probe (user 2026-11-20: "A sniper skill, with scrolling zoom and max zoom determined by skill level"
 # + "It should work on laser, too, and any other weapon with a range over 150m."): skill scope_zoom gives a
 # max zoom of 1 + 0.5 x level; the wheel steps Mech.scope_zoom (T545: x SCOPE_STEP a notch) and the camera FOV follows, capped
-# there and floored at 1x. Scoped: Sniper LT, Laser LT (120 m, a laser), Patience; not Rifle LT; no skill =
+# there and floored at 1x. Scoped: Sniper LT, Laser LT (120 m, a laser), Patience, rifles (T624, user 2026-12-03: "Scope should apply to rifle."); no skill =
 # no zoom; a mounted Mortar keeps the wheel for its range. T535: lock-on weapons (Rocket LT 180 m, Swarm HV) don't. The hangar text reads the max zoom ("3x").
 
 const SlotDef := preload("res://scripts/WeaponSlotDef.gd")
@@ -55,7 +55,7 @@ func _ready() -> void:
 	if absf(float(m.get("scope_zoom")) - 1.0) > 0.001 or absf(cam.fov - fov0) > 0.01:
 		bad.append("zoomed back out: zoom %.2f fov %.1f (want 1x, %.1f)" % [m.get("scope_zoom"), cam.fov, fov0])
 	for c in [[["LaserCannonLight"], {"scope_zoom": 4}, true], [["PatienceHeavy"], {"scope_zoom": 4}, true],
-			[["RifleLight"], {"scope_zoom": 4}, false], [["SniperLight"], {}, false],
+			[["RifleLight"], {"scope_zoom": 4}, true], [["RifleHeavy"], {"scope_zoom": 4}, true], [["SniperLight"], {}, false],
 			[["RocketLauncherLight"], {"scope_zoom": 4}, false], [["SwarmHeavy"], {"scope_zoom": 4}, false],  # T535: lock-on
 			[["MortarHeavy", "SniperLight"], {"scope_zoom": 4}, false],
 			[["OrbitalStrikeHeavy"], {"scope_zoom": 4}, false]]:  # T547: no lock, still no scope
@@ -68,5 +68,5 @@ func _ready() -> void:
 		push_error("[probe] scope_zoom FAIL: " + "; ".join(bad))
 		get_tree().quit(1)
 		return
-	print("[probe] scope_zoom done (factor steps / 3x cap / 1x; laser + patience scoped, rifle / no skill / mortar / orbital not)")
+	print("[probe] scope_zoom done (factor steps / 3x cap / 1x; laser + patience + rifles scoped, no skill / mortar / orbital not)")
 	get_tree().quit(0)

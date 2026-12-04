@@ -48,9 +48,9 @@ const SKILL_TREE: Dictionary = {
 		"desc": "Bullet weapons reload faster."},
 	"lock_speed":       {"parents": ["damage", "ability_recharge"], "any_parent": true,  "label": "Lock Speed",        "per_level": 0.05,
 		"desc": "Lock-on weapons (rocket, swarm, arc) lock sooner."},
-	# T531: max scope zoom over 1x (level 1: 1.5x ... level 12: 7x): lasers + weapons with range > 150 m
+	# T531: max scope zoom over 1x (level 1: 1.5x ... level 12: 7x): lasers + rifles (T624) + weapons with range > 150 m
 	"scope_zoom":       {"parents": ["spread_reduction"],           "any_parent": false, "label": "Sniper Scope",      "per_level": 0.5,
-		"desc": "The mouse wheel zooms your view in, up to this much: on lasers and on weapons that reach past 150 m (not lock-on weapons or the orbital). Aim slows to match."},
+		"desc": "The mouse wheel zooms your view in, up to this much: on lasers, rifles and weapons that reach past 150 m (not lock-on weapons or the orbital). Aim slows to match."},
 	# T551 (user 2026-11-21: "Add tracer round pilot skill, sibling of scope, you pick a hotkey to toggle tracers
 	# that anyone can see. Applies to every projectile weapon except shotgun."): one level -- owned or not
 	"tracer_rounds":    {"parents": ["spread_reduction"],           "any_parent": false, "label": "Tracer Rounds",     "per_level": 1.0, "max_level": 1,

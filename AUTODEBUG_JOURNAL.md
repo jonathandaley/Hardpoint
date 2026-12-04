@@ -118,3 +118,4 @@
 - 2026-12-03 T612: tutorial -- ENTER replaces every CONTINUE button (the mouse is captured in the arena) and takes NEXT at a chapter end (red/green).
 - 2026-12-03 T617: tutorial hangar freeze -- an Esc pause in the arena carried into the hangar through NEXT; the tutorial unpauses on every scene change (red/green; the hangar answers a real click).
 - 2026-12-03 T621: suite runs are never deleted -- past the newest 150 they move to /media/harddisk/hardpoint_backups/suite_runs (self-test).
+- 2026-12-03 T624: the Sniper Scope skill zooms with rifles too (red/green).

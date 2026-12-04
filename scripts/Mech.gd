@@ -1423,7 +1423,8 @@ func _handle_wheel() -> void:
 	for wpn in _weapons:
 		# user 2026-11-20: "It should work on laser, too, and any other weapon with a range over 150m."
 		# T535 (user: "Long-range nonlinear lock-on weapons don't need zoom, and it might be distracting.")
-		if wpn is LaserCannon or (float(wpn.get("range")) > SCOPE_RANGE_M and not wpn.get("requires_lock") \
+		# T624 (user 2026-12-03: "Scope should apply to rifle."): rifles too (100 m)
+		if wpn is LaserCannon or wpn is Rifle or (float(wpn.get("range")) > SCOPE_RANGE_M and not wpn.get("requires_lock") \
 				and not (wpn is OrbitalStrike)):  # T547: no lock now, still no scope (it aims on the minimap)
 			if _base_fov <= 0.0:
 				_base_fov = camera.fov
