@@ -98,8 +98,9 @@ def run_job(job, raw, work):
         p = subprocess.run([GODOT, "--headless", "--fixed-fps", "60", "--path", ROOT, "res://tools/balance/balance_match.tscn",
                             "--fixed-bots=Pegasus", "--"] + args, capture_output=True, text=True, timeout=1800, env=env)
         text, err = p.stdout, "exit %d\n%s" % (p.returncode, p.stderr[-4000:])
-    except subprocess.TimeoutExpired:
-        text, err = "", "timeout"
+    except subprocess.TimeoutExpired as e:  # T636: keep what it printed, so a hang shows where it stopped
+        dec = lambda b: b.decode(errors="replace") if isinstance(b, bytes) else (b or "")
+        text, err = dec(e.stdout), "timeout\n" + dec(e.stderr)[-4000:]
     rows = [dict(job, match_kind=job["kind"], kind="job")]  # the first line: the job
     for ln in text.splitlines():
         m = re.match(r"\[(bal(?:-\w+)?)\] (\{.*\})$", ln)
