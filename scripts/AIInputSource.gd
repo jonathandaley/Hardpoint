@@ -164,6 +164,7 @@ func _on_pawn_hit(_amount: float, source: Node) -> void:
 # to finish the current target. Either way the attacker scores a bonus for a while.
 # T172 (team presets): nearby teammates hear about the attacker too.
 func _on_pawn_damaged() -> void:
+	_hurt_frame = Engine.get_physics_frames()  # T635
 	var pawn: Node = get_parent().get("pawn")
 	var atk = pawn.get("last_attacker") if pawn != null else null  # untyped: may be freed
 	if not _is_live_enemy(atk):
@@ -652,7 +653,7 @@ func _check_los(bot_mech: Node3D) -> void:
 	else:
 		_los_blocked_time += LOS_INTERVAL
 		# T172 tactics: hold the target 3 s (we chase it) instead of 1 s
-		if _los_blocked_time >= (3.0 if _preset()["tactics"] else 1.0):
+		if _los_blocked_time >= (3.0 if _preset()["tactics"] else 1.0) and _hide_spot.x == INF:  # T635: not while hiding
 			_hidden_drop = _target  # T493: the re-pick looks elsewhere first
 			_hidden_drop_t = HIDDEN_HOLD_S
 			_target = null
@@ -881,6 +882,8 @@ func _physics_process_impl(delta: float) -> void:
 		var think_dt := delta * THINK_EVERY
 		if pickup != null:
 			_move_dir = _steer_to(bot_mech, pickup.global_position)  # T352
+		elif tactics and _hide_wanted(bot_mech):
+			_move_dir = _hide_move(bot_mech)  # T635: into cover till the guns are back
 		elif tactics:
 			_move_dir = _tactical_move(bot_mech, has_target, dist, fire_range, weapon, own_hp_pct, think_dt)
 		else:
@@ -1059,6 +1062,110 @@ func _update_rwf(w: Node) -> void:
 		for tw in _target.get_weapons():
 			if is_instance_valid(tw) and int(tw.get("max_ammo")) > 0 and int(tw.get("magazine_type")) == 0:
 				rwf_cover = true
+
+## T635 (user 2026-12-05: "refilling weapons firing continuously while having a clear shot but *hiding* when low to
+## minimize return damage is a good idea. The easiest example is missile: hide behind a wall, step out and empty the
+## clip, step behind again if taking return fire. This shouldn't change firing strategy, but moving strategy based on
+## ammunition and incoming fire."): Hard / Elite. Guns spent (none with a shot left: each reloading, empty, or a
+## refilling one under HIDE_LOW) while shot in the last HIDE_HURT_S -> walk to the nearest spot a few meters off that
+## the shooter can't see; stay till the guns are back (refilling ones at HIDE_BACK, reloads done) or HIDE_MAX_S, then
+## fight as usual (step out, shoot). Firing is untouched. No cover in reach, or nobody shooting = no hiding.
+const HIDE_LOW := 0.15
+const HIDE_BACK := 0.9      # calibration knob
+const HIDE_HURT_S := 2.0
+const HIDE_MAX_S := 8.0     # calibration knob (a light rifle refills 1 round a second)
+const HIDE_RINGS := [5.0, 9.0]
+const HIDE_RETRY_S := 1.0   # after a search finds no cover
+var _hide_spot := Vector3(INF, 0.0, INF)
+var _hide_t := 0.0
+var _hide_from: Node3D = null
+var _hide_retry := 0
+var _hurt_frame := -100000
+
+func _hide_wanted(bot_mech: Node3D) -> bool:
+	var now := Engine.get_physics_frames()
+	if _hide_spot.x != INF:
+		_hide_t += THINK_EVERY / float(Engine.physics_ticks_per_second)
+		if _guns_back(bot_mech) or _hide_t > HIDE_MAX_S or not _is_live_enemy(_hide_from):
+			_hide_spot = Vector3(INF, 0.0, INF)
+			_los_blocked_time = 0.0
+			return false
+		return true
+	if _level() < 3 or now < _hide_retry or now - _hurt_frame > int(HIDE_HURT_S * Engine.physics_ticks_per_second) \
+			or not _guns_spent(bot_mech):
+		return false
+	var atk = bot_mech.get("last_attacker")
+	var from: Node3D = atk if _is_live_enemy(atk) else (_target if _is_live_enemy(_target) else null)
+	if from == null:
+		return false
+	_hide_spot = _cover_spot(bot_mech, from)
+	if _hide_spot.x == INF:
+		_hide_retry = now + int(HIDE_RETRY_S * Engine.physics_ticks_per_second)
+		return false
+	_hide_from = from
+	_hide_t = 0.0
+	return true
+
+func _hide_move(bot_mech: Node3D) -> Vector2:
+	var to := _hide_spot - bot_mech.global_position
+	to.y = 0.0
+	if to.length() < 1.8:  # _steer_to "arrives" 1.5 m short; round a wall's end that's the difference
+		return _to_move(bot_mech, to) if to.length() > 0.3 else Vector2.ZERO
+	return _steer_to(bot_mech, _hide_spot)
+
+func _ammo_share(w: Node) -> float:
+	return float(w.get("ammo")) / maxf(float(w.get("max_ammo")), 1.0)
+
+func _guns_spent(bot_mech: Node3D) -> bool:
+	for w in bot_mech.get_weapons():
+		if is_instance_valid(w) and not w.get("_reloading") and int(w.get("ammo")) > 0 \
+				and (int(w.get("magazine_type")) != 1 or _ammo_share(w) > HIDE_LOW):
+			return false
+	return true
+
+func _guns_back(bot_mech: Node3D) -> bool:
+	for w in bot_mech.get_weapons():
+		if is_instance_valid(w) and (w.get("_reloading") or (int(w.get("magazine_type")) == 1 and _ammo_share(w) < HIDE_BACK)):
+			return false
+	return true
+
+## T635: the navmesh spot on HIDE_RINGS around the bot (inner ring first) whose mech-center and top are both out of
+## `from`'s eye line, the shortest walk away (a spot just behind a long wall can be a long way round); INF when none.
+func _cover_spot(bot_mech: Node3D, from: Node3D) -> Vector3:
+	var map: RID = bot_mech.get_world_3d().navigation_map
+	var space := bot_mech.get_world_3d().direct_space_state
+	var pos := bot_mech.global_position
+	var eye := from.global_position + Vector3(0, 2.0, 0)
+	var ex: Array[RID] = []
+	ex.append_array(bot_mech.get_exclude_rids())
+	ex.append_array(from.get_exclude_rids())
+	var best := Vector3(INF, 0.0, INF)
+	var best_d := INF
+	for r in HIDE_RINGS:
+		for i in 8:
+			var a := TAU * i / 8.0
+			var p := NavigationServer3D.map_get_closest_point(map, pos + Vector3(cos(a), 0.0, sin(a)) * float(r))
+			var flat := Vector2(p.x - pos.x, p.z - pos.z).length()
+			if flat > float(r) + 2.0 or flat >= best_d or absf(p.y - pos.y) > 3.0:
+				continue
+			var hidden := true
+			for h in [1.5, 2.8]:
+				var q := PhysicsRayQueryParameters3D.create(eye, p + Vector3(0, h, 0))
+				q.exclude = ex
+				if space.intersect_ray(q).is_empty():
+					hidden = false
+					break
+			if hidden:
+				var path := NavigationServer3D.map_get_path(map, pos, p, true)
+				var d := 0.0
+				for k in range(1, path.size()):
+					d += path[k - 1].distance_to(path[k])
+				if path.size() > 1 and d < best_d and d <= float(r) * 2.0 + 4.0:
+					best = p
+					best_d = d
+		if best.x != INF:
+			break
+	return best
 
 ## Pre-T172 movement (Easy..Medium): beacon routing, back off when crowded, flee when low.
 func _legacy_move(bot_mech: Node3D, has_target: bool, dist: float, own_hp_pct: float, delta: float) -> Vector2:
