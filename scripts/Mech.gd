@@ -1645,8 +1645,12 @@ func _handle_fire() -> void:
 	_was_firing_primary = primary
 	if not primary and not secondary:
 		return
+	var mask: Array = _input_source.fire_mask()  # T634: a bot fires each gun on its own gate
 	for i in _weapons.size():
 		if not is_instance_valid(_weapons[i]):
+			continue
+		if primary and i < mask.size() and not mask[i]:
+			_weapons[i].on_fire_release()  # cheap when already released (Arc / MG guard their own state)
 			continue
 		if primary or (secondary and _active_set[i]):
 			fire_weapon(i)

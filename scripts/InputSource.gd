@@ -14,6 +14,10 @@ func is_firing_primary() -> bool:
 func is_firing_secondary() -> bool:
 	return false
 
+## T634: which guns the primary trigger fires, by weapon index; empty = all of them (players). Bots gate each gun.
+func fire_mask() -> Array:
+	return []
+
 # Returns 0-based slot index to toggle, or -1 if no toggle this frame.
 func get_slot_toggle() -> int:
 	return -1

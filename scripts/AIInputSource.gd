@@ -982,8 +982,9 @@ func _physics_process_impl(delta: float) -> void:
 		var lob: bool = weapon != null and weapon.get("lobs") == true  # T458: a mortar fires over cover
 		var ready: bool = _in_burst and dist < fire_range and (_has_clear_shot or lob) and _react_timer <= 0.0
 		if tactics:
-			_firing = ready and _shot_worth_taking(bot_mech, weapon, aim_p) and not rwf_hold  # T359
+			_firing = ready and _gun_mask(bot_mech, aim_p)  # T634: each gun on its own gate (T359 hold included)
 		else:
+			_fire_mask.clear()
 			# Fire when aimed closely enough, in range, in burst window, and LOS is clear.
 			_firing = ready and abs(angle_h) < AIM_THRESHOLD and (lob or weapon == null or weapon.requires_lock \
 				or _muzzle_line_clear(bot_mech, weapon, aim_p))  # T524
@@ -1158,22 +1159,46 @@ func _tactical_move(bot_mech: Node3D, has_target: bool, dist: float, fire_range:
 # lobbed (mortar) and lock-on shots are exempt. Cached MUZZLE_CHECK_TICKS; a blocked gun with a clear
 # eye line steps the bot toward the target (_tactical_move) to clear the crest.
 const MUZZLE_CHECK_TICKS := 4
-var _muzzle_clear := true
-var _muzzle_n := 0
+var _muzzle_clear := true  # the first gun's line (_tactical_move steps up to clear it)
+var _muzzle_cache := {}    # T634: each gun's own cached line -- weapon -> [ticks left, clear]
 
 func _muzzle_line_clear(bot_mech: Node3D, w: Node, aim_p: Vector3) -> bool:
-	_muzzle_n -= 1
-	if _muzzle_n > 0:
-		return _muzzle_clear
-	_muzzle_n = MUZZLE_CHECK_TICKS
-	var mz = w.get("muzzle_local")
-	var from: Vector3 = (w as Node3D).to_global(mz) if mz is Vector3 else (w as Node3D).global_position
-	var q := PhysicsRayQueryParameters3D.create(from, aim_p)
-	q.exclude = bot_mech.get_exclude_rids()
-	var hit := bot_mech.get_world_3d().direct_space_state.intersect_ray(q)
-	var col = hit.get("collider")
-	_muzzle_clear = hit.is_empty() or (is_instance_valid(_target) and (col == _target or (col is Node and _target.is_ancestor_of(col))))
-	return _muzzle_clear
+	var c: Array = _muzzle_cache.get(w, [0, true])
+	c[0] -= 1
+	if c[0] <= 0:
+		var mz = w.get("muzzle_local")
+		var from: Vector3 = (w as Node3D).to_global(mz) if mz is Vector3 else (w as Node3D).global_position
+		var q := PhysicsRayQueryParameters3D.create(from, aim_p)
+		q.exclude = bot_mech.get_exclude_rids()
+		var hit := bot_mech.get_world_3d().direct_space_state.intersect_ray(q)
+		var col = hit.get("collider")
+		c = [MUZZLE_CHECK_TICKS, hit.is_empty() or (is_instance_valid(_target) and (col == _target or (col is Node and _target.is_ancestor_of(col))))]
+		if _muzzle_cache.size() > 8:
+			_muzzle_cache.clear()  # guns swapped out (re-armed): drop the stale ones
+		_muzzle_cache[w] = c
+	if w == _primary(bot_mech):
+		_muzzle_clear = c[1]
+	return c[1]
+
+## T634 (user 2026-12-05, on T627: "The problem was firing a machine gun in bursts from 10m while having a clear
+## shot the entire time"): one trigger fired every gun on the FIRST gun's gate, so its missing lock, charge-up,
+## blocked muzzle or T359 refill hold stopped the guns beside it too (a Patience + machine gun bot fired 1 round in
+## 11 s at 10 m; a rifle's refill hold burst the machine gun next to it). Each gun now has its own gate; the mech
+## fires the ones marked here (InputSource.fire_mask).
+var _fire_mask: Array = []
+
+func fire_mask() -> Array:
+	return _fire_mask
+
+func _gun_mask(bot_mech: Node3D, aim_p: Vector3) -> bool:
+	_fire_mask.clear()
+	var any := false
+	for w in bot_mech.get_weapons():
+		var ok: bool = is_instance_valid(w) and _shot_worth_taking(bot_mech, w, aim_p) \
+				and not (rwf_hold and int(w.get("magazine_type")) == 1)
+		_fire_mask.append(ok)
+		any = any or ok
+	return any
 
 func _shot_worth_taking(bot_mech: Node3D, w: Node, aim_p: Vector3) -> bool:
 	if w == null:

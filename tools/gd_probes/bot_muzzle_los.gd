@@ -65,7 +65,7 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	var bad: Array = []
 	ai.set("_target", t)
-	ai.set("_muzzle_n", 0)
+	ai.set("_muzzle_cache", {})  # T634: per-gun cache
 	if not ai.call("_los_to", bot_m, t):
 		bad.append("setup: the eye line doesn't clear the wall (top %.2f, eye %.2f, gun %.2f)" % [top, eye_y, gun_y])
 	if ai.call("_shot_worth_taking", bot_m, w, aim_p):
@@ -73,7 +73,7 @@ func _ready() -> void:
 	wall.queue_free()
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	ai.set("_muzzle_n", 0)
+	ai.set("_muzzle_cache", {})  # T634: per-gun cache
 	var aimed: Vector3 = (bot_m as Node3D).global_position  # aim straight: point the torso at the target
 	(bot_m.get("torso") as Node3D).look_at(Vector3(t.global_position.x, (bot_m.get("torso") as Node3D).global_position.y, t.global_position.z))
 	ai.call("_muzzle_line_clear", bot_m, w, aim_p)
