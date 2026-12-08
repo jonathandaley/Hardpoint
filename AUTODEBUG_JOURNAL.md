@@ -139,3 +139,4 @@
 - 2026-12-08 T638: 19 settled open rows closed, §G / §C / §I / V19 / V61 current, V57 + V62 retired; spec_sweep: SPEC.md 401 -> 168 KB.
 - 2026-12-08 T639: run_suite runs all 20 oracle self-tests (test_crash_scan + test_hit_confirm had rotted: stale fixtures, oracles right); WEAPON_DPS_RANGE re-measured; KEEP_RUNS 40 moved ~110 runs to the backup disk (root 84 -> 72%).
 - 2026-12-08 T640: dead code out (Arena.mechs_left / squad_spent, HUD.add_chat, ProjectileGun.tscn, hat_floor_4096.png); kill_feed probe green by hand and in the suite.
+- 2026-12-08 chaos batch (queue empty): seeds 47-54, 7/8 clean; chaos_50 = generator, not game: client_1's F9 mark (tick 1623) fell between its pause_quit (1540) and rejoin (1807), nothing to send it to. chaos.py now moves a mark out of its peer's away window (no extra RNG draws: only 12 of seeds 1-199 change, marks only); seed 50 replayed green. T520 closed, T527 parked with T622. Queue: user-blocked + T611 watch; loop stopped.

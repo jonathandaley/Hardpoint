@@ -69,18 +69,24 @@ def build(seed, net=None):
     left = False
     for i in range(1, clients + 1):
         key = "client_%d" % i
+        away = None
         scen["peers"][key] = {"bot": True, "squad": "random", "skills": "random"}
         if matches == 1 and rng.random() < 0.35:  # leave and come back (one match only: see Harness chaos)
             t = rng.randint(400, dur - 1200)
+            back = t + rng.randint(180, 900)
             acts += [{"tick": t, "peer": key, "action": "pause_quit"},
-                     {"tick": t + rng.randint(180, 900), "peer": key, "action": "rejoin"}]
+                     {"tick": back, "peer": key, "action": "rejoin"}]
+            away = (t - 30, back + 300)  # gone, plus room to get back into the match
             left = True
         if rng.random() < 0.3:
             acts.append({"tick": rng.randint(300, dur - 300), "peer": key, "action": "self_destruct"})
         if rng.random() < 0.3:
             acts.append({"tick": rng.randint(300, dur - 300), "peer": "server", "action": "kill_mech", "slot": key})
         if rng.random() < 0.25:
-            acts.append({"tick": rng.randint(200, dur - 200), "peer": key, "action": "mark"})
+            mark = rng.randint(200, dur - 200)
+            if away and away[0] <= mark <= away[1]:  # chaos_50: an F9 while away has no server to reach
+                mark = away[0] - 30  # >= 340: pause_quit is never before tick 400
+            acts.append({"tick": mark, "peer": key, "action": "mark"})
     if matches == 2:
         end = rng.randint(dur // 2, dur - 300)
         acts.append({"tick": end, "peer": "server", "action": "end_match", "winner": rng.randint(0, 1), "match": 1})
