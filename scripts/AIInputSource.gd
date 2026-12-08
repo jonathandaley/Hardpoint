@@ -435,11 +435,11 @@ func _check_dodge(bot_mech: Node3D) -> void:
 	var mv: float = float(bot_mech.get("walk_speed"))
 	var ma: float = float(bot_mech.get("turn_acceleration"))
 	for s in get_tree().get_nodes_in_group("shots"):
-		if not is_instance_valid(s) or s is HomingProjectile or int(s.get("team")) == _own_team:
+		var pr := s as Projectile  # T642: typed reads (was s.get() x3 per shot per bot per tick); homing ones aren't Projectiles
+		if pr == null or pr.team == _own_team:
 			continue
-		var sv = s.get("_vel")
-		var v: Vector3 = sv if sv is Vector3 and sv != Vector3.ZERO else -(s as Node3D).global_transform.basis.z * float(s.get("speed"))
-		var rel := p - (s as Node3D).global_position
+		var v: Vector3 = pr._vel if pr._vel != Vector3.ZERO else -pr.global_transform.basis.z * pr.speed
+		var rel := p - pr.global_position
 		var vv := v.length_squared()
 		if vv < 1.0:
 			continue
@@ -947,8 +947,8 @@ func _physics_process_impl(delta: float) -> void:
 		if out != Vector2.ZERO:
 			_move_dir = out
 	if _dodge_chance() > 0.0:  # T520(e) / T577: sidestep an incoming shot; jink under a beam
-		if _dodge_t <= 0.0:
-			_check_dodge(bot_mech)
+		if _dodge_t <= 0.0 and _think_n == 0:  # T642: on this bot's think ticks (every 2nd, phases staggered) --
+			_check_dodge(bot_mech)              # the scan is bots x shots in flight: 0.39 ms a tick at all-MG 5v5
 		if _dodge_t > 0.0:
 			_dodge_t -= delta
 			_move_dir = _dodge_vec
