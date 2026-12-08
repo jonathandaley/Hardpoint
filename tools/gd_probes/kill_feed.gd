@@ -59,7 +59,7 @@ func _ready() -> void:
 		_fail("an unattributed death isn't '<name> destroyed': '%s'" % feed.get_parsed_text())
 		return
 	for i in 4:
-		hud.add_chat("[b]x[/b]", "line %d [color=red]r[/color]" % i)
+		hud._feed_add("%s line %d %s" % [hud._bb("[b]x[/b]"), i, hud._bb("[color=red]r[/color]")])  # T640: was the chat stub
 	txt = feed.get_parsed_text()
 	if txt.count("\n") != 3:
 		_fail("the feed holds %d lines, want 4" % (txt.count("\n") + 1))

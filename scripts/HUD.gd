@@ -1115,10 +1115,6 @@ func pickup_toast(text: String, color: Color) -> void:
 	tw.tween_interval(TOAST_S * 0.6)
 	tw.tween_property(_toast, "modulate:a", 0.0, TOAST_S * 0.4)
 
-## Chat stub: nothing sends chat yet; a message shows in the feed like a kill.
-func add_chat(sender: String, text: String) -> void:
-	_feed_add("[color=#dddddd]%s:[/color] %s" % [_bb(sender), _bb(text)])
-
 func _feed_add(line: String) -> void:
 	_feed_lines.append([line, 0.0])
 	while _feed_lines.size() > FEED_LINES:

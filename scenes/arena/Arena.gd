@@ -453,13 +453,6 @@ func team_kills(team: int) -> int:
 			n += int(kills_by_ri[ri])
 	return n
 
-func mechs_left(team: int) -> int:
-	var n := 0
-	for p in _players:
-		if p.get("team") == team:
-			n += maxi(0, int(p.get("lives")))
-	return n
-
 func team_counts(team: int) -> Vector2i:
 	var roster: Array = Game.mp_active_match["roster"]
 	var out := Vector2i.ZERO
@@ -1091,16 +1084,6 @@ func _check_input_silence() -> void:
 				continue
 			print("[Arena] peer %d silent for %d ms: bot takes over" % [pid, now - last])
 			_on_peer_disconnected_in_match(pid)
-
-## T502: server -- has peer `pid` nothing left to fight with (every squad slot used, no live mech)?
-func squad_spent(pid: int) -> bool:
-	if not _peer_slot_used.has(pid) or (_peer_slot_used[pid] as Array).has(false):
-		return false
-	for t in 2:
-		for m in _team_mechs[t]:
-			if is_instance_valid(m) and int(m.owner_peer_id) == pid and not m.is_dead:
-				return false
-	return true
 
 ## T501: the server refused a pick at a beacon lost meanwhile -- pick again.
 @rpc("authority", "reliable")
