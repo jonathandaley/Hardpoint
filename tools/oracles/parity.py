@@ -7,8 +7,9 @@
   - T557: every mech the server spawns appears in each client's snapshots while that client is in the
     match (a rejoiner that missed a spawn never had it: RPC errors, and snapshots, which name mechs by
     team index, landed on the wrong ones).
-Only server events a client could see: it logged that mech within `window_ticks` before the event (a
-late joiner or a player back in the menus could not), and the event is more than `tail_ticks` before
+Only server events a client could see: it logged that mech within `window_ticks` before the event and
+was still logging within `window_ticks` after it (a late joiner, or a player who just left for the menus,
+could not), and the event is more than `tail_ticks` before
 that client's log ends (a reliable RPC still in flight). Counts per (mech, kind, slot): seen >= sent.
 """
 import bisect
@@ -71,6 +72,9 @@ def run(ctx):
                 continue
             if not any(cl.at(x, m) is not None for x in range(t - int(th["window_ticks"]), t + 1)):
                 continue
+            k = bisect.bisect_right(cl.ticks, t)
+            if k >= len(cl.ticks) or cl.ticks[k] > t + int(th["window_ticks"]):
+                continue  # chaos_62: it left (pause_quit) just before the event -- still logging after it, or not judged
             want[(m, kind, slot)] += 1
             first.setdefault((m, kind, slot), t)
         total += sum(want.values())

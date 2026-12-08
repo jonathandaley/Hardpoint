@@ -16,6 +16,8 @@ DEFAULTS = {"ammo_settle_ticks": 120, "ammo_persist_ticks": 10}
 
 
 def _ammo_gap(ss, cs):
+    if float(ss.get("health", 1.0)) <= 0.0:
+        return 0.0  # chaos_58 / 60: a dead mech's refilling guns tick on, its syncs stop -- nobody sees that ammo
     sa, ca = ss.get("ammo") or {}, cs.get("ammo") or {}
     slots = set(sa) | set(ca)
     return max((abs(float(sa.get(k, 0)) - float(ca.get(k, 0))) for k in slots), default=0.0)
