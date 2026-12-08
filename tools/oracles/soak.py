@@ -19,7 +19,7 @@ from . import base
 
 NAME = "soak"
 
-DEFAULTS = {"soak_max_orphan_growth": 50, "soak_max_growth": 0.25, "soak_max_phys_ms": 16.0,
+DEFAULTS = {"soak_max_orphan_growth": 50, "soak_max_growth": 0.25, "soak_objects_per_death": 200, "soak_max_phys_ms": 16.0,
             "soak_max_bytes_s": 65536, "soak_stuck_ticks": 180}
 
 _PERF = re.compile(r"\[Harness\] perf tick=(\d+) phys_ms=([\d.]+) objects=(\d+) nodes=(\d+) orphans=(\d+) mem=(\d+)")
@@ -59,6 +59,10 @@ def run(ctx):
         return base.verdict(NAME, base.FAIL, field="softlock", note="match never ended within the run (softlock?)")
     end_tick = int(m_end.group(1))
     notes = []
+    # T641 soak: a dead mech stays in the tree for the match (team indices stay put) and its next life spawns
+    # beside it -- ~140 objects a death, measured; growth with no deaths behind it is still a leak
+    server = (ctx.get("primary") or {}).get("server")
+    deaths = sum(1 for e in server.events if e.get("type") == "died") if server is not None else 0
     for path in sorted(glob.glob(os.path.join(run_dir, "*.log"))):
         role = os.path.basename(path)[:-4]
         p = _perf(path)
@@ -69,7 +73,8 @@ def run(ctx):
             return base.verdict(NAME, base.FAIL, peer=role, field="orphans",
                                 note="%s orphan nodes grew %d -> %d (leak)" % (role, first[4], last[4]))
         for i, label in ((2, "objects"), (5, "static mem")):
-            if first[i] > 0 and (last[i] - first[i]) / first[i] > th["soak_max_growth"]:
+            allowed = first[i] * th["soak_max_growth"] + (deaths * th["soak_objects_per_death"] if i == 2 else 0)
+            if first[i] > 0 and last[i] - first[i] > allowed:
                 return base.verdict(NAME, base.FAIL, peer=role, field=label,
                                     note="%s %s grew %.0f -> %.0f (+%.0f%%)" % (role, label, first[i], last[i],
                                                                               100 * (last[i] - first[i]) / first[i]))
