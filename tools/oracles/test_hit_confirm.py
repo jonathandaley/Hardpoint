@@ -11,7 +11,7 @@ def _ctx(confirm_ticks, hit_tick=1281, client_end=2000):
                           [{"tick": hit_tick, "type": "hit", "mech_id": "Mech_0_0",
                             "payload": {"src": "Mech_1_0"}}])
     client = base.PeerLog("client_1",
-                          [{"tick": t, "mech_id": "Mech_1_0", "owner": 7, "peer": 7} for t in (0, client_end)],
+                          [{"tick": t, "mech_id": "Mech_1_0", "owner": 7, "peer": 7} for t in range(client_end + 1)],  # T563: every tick
                           [{"tick": t, "type": "hit_confirm", "mech_id": "Mech_1_0"}
                            for t in confirm_ticks])
     return {"primary": {"server": server, "client_1": client}, "thresholds": {}}

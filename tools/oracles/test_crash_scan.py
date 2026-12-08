@@ -9,7 +9,8 @@ from . import base, crash_scan, log_flood
 
 TEARDOWN_NOISE = ("ERROR: 3 resources still in use at exit (run with --verbose for details).\n"
                   "   at: clear (core/io/resource.cpp:123)\n"
-                  "ERROR: Unable to send packet on channel 0, max channels: 3\n")
+                  # T422 (WebSocket): a broadcast to a client mid-close; was ENet's "Unable to send packet on channel 0"
+                  'ERROR: Condition "ready_state != STATE_OPEN" is true. Returning: FAILED\n')
 
 
 def _run(log_text):
@@ -29,7 +30,7 @@ def main():
     b_g = ('ERROR: Node not found: "Arena" (relative to "/root").\n'
            "ERROR: Failed to get cached node from peer 1 with cache ID 5.\n") * 30
     assert _run(b_g) == (base.FAIL, base.FAIL), "B-g flood must fail both"
-    allowed_flood = "ERROR: Unable to send packet on channel 0, max channels: 3\n" * 25
+    allowed_flood = 'ERROR: Condition "ready_state != STATE_OPEN" is true. Returning: FAILED\n' * 25
     assert _run(allowed_flood) == (base.PASS, base.FAIL), "allowed line, but flooding"
     assert _run("WARNING: rate limit exceeded for peer 7\n" * 25)[1] == base.FAIL, "warning flood"
     real = os.path.join(os.path.dirname(__file__), "..", "..", "build", "suite_runs", "T158_fix_bad")

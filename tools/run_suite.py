@@ -25,7 +25,7 @@ def sh(args, **kw):
     return subprocess.run([sys.executable] + args, **kw).returncode
 
 
-KEEP_RUNS = 150  # 2026-11-20: 813 archived runs filled the 234 GB root disk (81 GB) mid-sweep
+KEEP_RUNS = 40  # T639: ~280 MB a run; 150 held 44 GB of the 84%-full root disk (2026-11-20: 813 runs filled it mid-sweep)
 # T621 (user 2026-12-03: "Don't delete old suite runs, that data should be kept. There is lots of space for you to
 # use in /media/harddisk/hardpoint_backups/"): runs past the newest KEEP_RUNS move to the backup disk, never deleted
 ARCHIVE = "/media/harddisk/hardpoint_backups/suite_runs"
@@ -88,8 +88,15 @@ def main():
         sec = [os.path.join(HERE, "security", "run_security.py"), "--out",
                os.path.join(os.path.abspath(args.out_root), "security")]
         rc = sh(sec + (["--godot", args.godot] if args.godot else []))
-        rc += sh([os.path.join(HERE, "oracles", "test_net_security.py")])
         results.append(("security", "PASS" if rc == 0 else "FAIL"))
+        # T639: every oracle's own red/green self-check (< 1 s together; two had rotted unseen while only
+        # test_net_security ran here)
+        tests = sorted(glob.glob(os.path.join(HERE, "oracles", "test_*.py")))
+        bad = [t for t in tests if sh(["-m", "tools.oracles." + os.path.basename(t)[:-3]],
+                                      cwd=os.path.dirname(HERE)) != 0]
+        print("[run_suite] oracle self-tests: %d/%d ok%s" % (len(tests) - len(bad), len(tests),
+              "" if not bad else ", FAILED: " + ", ".join(map(os.path.basename, bad))), flush=True)
+        results.append(("oracle_selftests", "PASS" if tests and not bad else "FAIL"))
         # T580: US spelling in our own text (tools/us_spelling.py --fix rewrites)
         results.append(("us_spelling", "PASS" if sh([os.path.join(HERE, "us_spelling.py")]) == 0 else "FAIL"))
 

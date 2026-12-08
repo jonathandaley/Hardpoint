@@ -6,38 +6,39 @@ Measured in the engine (`python3 tools/weapon_dps_range.py`): an Elite bot holds
 
 | weapon | 10 m | 30 m | 60 m | 110 m | 180 m |
 |---|--:|--:|--:|--:|--:|
-| RIFLE LT | **5.5** / 3.8 | **5.8** / 3.1 | **3.2** / 0.7 |  |  |
-| SNIPER LT | **11.3** / 11.3 | **12.0** / 12.0 | **11.3** / 8.7 | **9.2** / 6.0 | **12.0** / 2.7 |
-| MG LT | **9.6** / 7.7 | **5.0** / 4.3 | **1.4** / 0.7 |  |  |
-| SHOTGUN LT | **8.1** / 12.2 | **0.7** / 0.7 |  |  |  |
-| MISSILE LT | **10.0** / 7.3 |  |  |  |  |
-| ROCKET LT | **3.0** / 3.0 | **0.1** / 3.0 | **3.0** / 0.0 | **3.0** / 2.0 |  |
-| LASER LT | **2.7** / 2.7 | **2.9** / 2.9 | **2.7** / 2.7 | **2.9** / 2.9 |  |
-| ARC LT | **10.0** / 10.0 | **7.3** / 7.7 | **4.0** / 4.0 |  |  |
-| INFERNO LT | **12.8** / 12.8 |  |  |  |  |
+| RIFLE LT | **7.4** / 7.3 | **7.8** / 4.6 | **5.3** / 2.0 |  |  |
+| SNIPER LT | **11.3** / 11.3 | **12.0** / 12.0 | **11.3** / 8.0 | **11.3** / 4.0 | **12.0** / 1.6 |
+| MG LT | **9.6** / 9.2 | **6.7** / 6.4 | **2.4** / 0.9 |  |  |
+| SHOTGUN LT | **16.0** / 19.0 | **8.1** / 2.7 |  |  |  |
+| MISSILE LT | **10.0** / 8.1 |  |  |  |  |
+| ROCKET LT | **3.0** / 3.0 | **3.0** / 3.0 | **3.0** / 3.0 | **3.0** / 3.0 |  |
+| LASER LT | **2.9** / 2.9 | **3.0** / 3.0 | **2.9** / 2.9 | **3.0** / 3.0 |  |
+| ARC LT | **8.5** / 8.5 | **6.6** / 6.6 | **3.4** / 3.2 |  |  |
+| INFERNO LT | **14.7** / 14.7 |  |  |  |  |
 
 ## Heavy
 
 | weapon | 10 m | 30 m | 60 m | 110 m | 180 m |
 |---|--:|--:|--:|--:|--:|
-| RIFLE HV | **4.8** / 3.0 | **5.7** / 1.5 | **3.8** / 1.0 |  |  |
-| SNIPER HV | **12.0** / 13.0 | **13.0** / 12.0 | **13.0** / 5.0 | **13.0** / 5.0 | **14.0** / 3.0 |
-| MG HV | **18.9** / 18.6 | **12.7** / 8.2 | **2.9** / 0.9 |  |  |
-| SHOTGUN HV | **21.6** / 31.3 | **2.1** / 2.6 |  |  |  |
-| MISSILE HV | **13.5** / 10.3 |  |  |  |  |
-| LASER HV | **5.1** / 5.1 | **5.5** / 5.5 | **5.1** / 5.1 | **5.6** / 5.1 |  |
-| ARC HV | **14.6** / 14.6 | **11.3** / 11.3 | **5.8** / 5.8 |  |  |
-| MORTAR HV | **18.0** / 5.1 | **17.4** / 11.1 | **15.4** / 15.1 | **15.1** / 14.1 |  |
-| INFERNO HV | **29.2** / 29.2 |  |  |  |  |
-| ORBITAL HV | **15.5** / 12.8 | **15.5** / 12.4 | **13.2** / 14.0 | **17.5** / 10.5 | **17.5** / 14.5 |
-| SWARM HV | **3.7** / 3.9 | **3.8** / 3.6 | **3.8** / 0.8 | **0.9** / 3.6 | **3.0** / 3.1 |
-| PATIENCE HV | **8.7** / 8.7 | **8.7** / 8.7 | **4.5** / 4.5 | **8.7** / 0.0 | **8.7** / 0.0 |
+| RIFLE HV | **6.7** / 6.7 | **7.5** / 3.7 | **5.2** / 0.6 |  |  |
+| SNIPER HV | **12.0** / 12.0 | **13.0** / 13.5 | **13.0** / 9.0 | **13.0** / 7.0 | **14.0** / 4.0 |
+| MG HV | **18.9** / 18.4 | **16.1** / 12.3 | **5.7** / 2.4 |  |  |
+| SHOTGUN HV | **33.2** / 42.1 | **5.2** / 2.2 |  |  |  |
+| MISSILE HV | **13.5** / 11.2 |  |  |  |  |
+| LASER HV | **5.5** / 5.5 | **5.7** / 5.7 | **5.4** / 5.4 | **5.8** / 5.8 |  |
+| ARC HV | **12.4** / 12.4 | **9.6** / 9.7 | **4.9** / 4.9 |  |  |
+| MORTAR HV | **16.8** / 8.1 | **17.6** / 13.0 | **17.2** / 13.2 | **13.9** / 12.9 |  |
+| INFERNO HV | **32.5** / 32.5 |  |  |  |  |
+| ORBITAL HV | **14.8** / 12.2 | **12.5** / 10.3 | **16.7** / 11.9 | **8.1** / 10.3 | **11.1** / 10.1 |
+| SWARM HV | **3.8** / 4.0 | **3.7** / 4.0 | **4.4** / 4.3 | **4.2** / 4.6 | **3.2** / 3.1 |
+| PATIENCE HV | **8.7** / 8.7 | **8.7** / 8.7 | **8.7** / 8.7 | **8.7** / 4.5 | **8.7** / 8.7 |
 
 
-## Reading it (2026-11-20, first run)
+## Reading it (2026-12-08 re-measure, after T594-T607; first run 2026-11-20)
 
-- One 60 s bot duel swings a lot even as a median of three (MG LT 30 m: 4.3 / 8.6 in one pass, 5.0 / 4.3 in the next): read differences under ~30% as noise.
-- Short reach falls off a cliff: shotguns, missiles and Inferno only count at 10 m; rifles and MGs fade by 60 m (spread).
-- Steady at every distance: Laser (low: 2.7 LT / 5.1 HV), Mortar (15-18), Orbital (13-17, strafing barely helps), Patience (~8.7 still).
-- A strafing target halves snipers past 60 m (13 -> 5 HV at 110 m, 14 -> 3 at 180 m) and zeroes Patience past 60 m; the Mortar loses most of its damage up close against one (18 -> 5 at 10 m: it lands where the target was).
-- Odd: ROCKET LT ~3 DPS and erratic (0.1 at 30 m still, 0 at 60 m strafing) -- worth a look; SWARM HV only ~3-4 DPS at any range.
+- One 60 s bot duel swings a lot even as a median of three: read differences under ~30% as noise.
+- Moved as the balance rounds meant: rifles up (T595: HV 4.8 -> 6.7, LT 5.5 -> 7.4 at 10 m), arc down (T594: HV 14.6 -> 12.4), orbital down with its 350 -> 250 strike (T540: 8-17, was 13-17).
+- Visible-body hits (T596 / T605) show at the edges: shotgun HV 22 -> 33 at 10 m, MG HV 13 -> 16 at 30 m, and Patience against a strafing target past 60 m is no longer 0 (4.5-8.7).
+- Short reach still falls off a cliff: shotguns, missiles and Inferno only count at 10 m; rifles and MGs fade by 60 m.
+- Steady at every distance: Laser (~3 LT / ~5.5 HV), Mortar (14-18), Patience (~8.7), Sniper (11-14 still; strafing halves it past 60 m).
+- ROCKET LT is now a steady 3.0 everywhere (the first run's erratic 0.1 / 0.0 cells are gone); SWARM HV is still only ~3-4 DPS at any range.
