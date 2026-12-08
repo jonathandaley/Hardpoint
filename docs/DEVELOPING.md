@@ -18,7 +18,7 @@ Running the game never imports anything: a pulled PNG that wasn't imported loads
 ## Tests
 
 ```bash
-python3 tools/run_suite.py                          # everything: scenarios, gd_probes, security (~30 min)
+python3 tools/run_suite.py                          # everything: scenarios, gd_probes, security (~28 min)
 python3 tools/run_suite.py --net wifi,bad --no-probes   # netcode under loss / jitter (~15 min)
 python3 tools/selftest.py                           # determinism baseline (sim / RNG changes)
 ```
@@ -46,7 +46,7 @@ godot --headless --path . -- --server                   # WebSocket on TCP 8910
 | `--lobby-idle=S` | once enough are ready, the rest get S seconds (default 180) |
 
 Players use FIND MATCH > JOIN with the server's address. The match starts 5 s after everyone is
-ready and returns to the lobby when it ends. Open TCP on both ports (the game port and the one above it).
+ready and returns to the lobby when it ends. Open the game port (TCP) on the host's firewall.
 
 ## Releasing
 
@@ -85,8 +85,8 @@ from 20 Hz snapshots. Match state lives in the arena scene and resets on scene c
 
 | File | What |
 |---|---|
-| [`docs/DESIGN.md`](DESIGN.md) | why things are built the way they are -- read before an architectural change |
-| `SPEC.md` | goal, constraints, invariants (§V), task queue (§T), bug log (§B) |
+| `SPEC.md` | goal, constraints, invariants (§V), task queue (§T), bug log (§B) -- the canonical design record |
 | `SPEC_DONE.md` | finished task rows (`tools/spec_sweep.py` moves them) |
 | [`docs/SECURITY.md`](SECURITY.md) | the network trust rules |
 | `AUTODEBUG_BRIEF.md` / `AUTODEBUG_JOURNAL.md` | how the automated work loop runs, and its log |
+| `docs/history/` | finished plans and checklists (the original design doc, MP plans, the 2026-06 audit), kept as history |

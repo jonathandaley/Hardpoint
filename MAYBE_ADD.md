@@ -2,8 +2,6 @@
 
 Not tasks yet: nothing here is built until the user moves it to HUMAN_FOUND_ISSUES.md or says so.
 
-- **Tracer rounds as a pilot skill** (user 2026-11-06, answering Q3: "Tracer rounds might end up as a toggleable pilot skill. Not sure yet; add the idea to a maybe-add list."). Earlier plan (T261, parked): rifles / snipers every round, MG every 3rd, a warm glowing streak grown from the muzzle; draft was in a session scratchpad, not in git.
-
 - **Support mechs: Sapper, Medic, Davone, and their bot rule** (user 2026-11-08, after the risk rundown: "defer these three indefinitely, into MAYBE. Not sure I want to get into that. (And that means the new bot rule can wait, also.)"). Notes from the rundown: Medic is simple (heal burst + a terrain-hugging range ring like the beacon rings); Sapper is moderate (mines are replicated objects like pickups; careful: late joiners, trigger timing on lag, bot mine placement); Davone is careful (heal-over-time network volume, a heal gun outside the damage-only weapon path, Inverter Shield inside the core damage function); all three need support AI. The user's descriptions, as written:
 
   Bot new rule:

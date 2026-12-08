@@ -6,7 +6,7 @@ a prompt. Doesn't need to wait for a batch, because the suite generally runs on 
 whenever a user prompt leaves open §T work (queued rows, or work in flight), start/keep the loop going
 in that same turn -- don't wait to be told, and don't hold a new item back to collect a batch. Batching
 easy rows ALREADY in the queue (below) is still fine; waiting for more to arrive is not.
-Plan of record: `docs/MP_AUTODEBUG_PLAN.md` §9. Queue: SPEC.md §T.
+Queue: SPEC.md §T.
 
 ## One iteration = one task
 
@@ -32,7 +32,7 @@ Plan of record: `docs/MP_AUTODEBUG_PLAN.md` §9. Queue: SPEC.md §T.
      expect_fail (strict xfail in sync_compare) so the suite stays green; the fix
      task removes the xfail.
    - Bug found → backprop skill (§B row, §V if it would catch recurrence).
-4. **Verify.** `python3 tools/run_suite.py` all green (~18 min: ~33 scenarios + ~120 gd_probes,
+4. **Verify.** `python3 tools/run_suite.py` all green (~28 min: ~46 scenarios + ~209 gd_probes,
    probes 6-wide since T292, then the `security` step: T290's attack run, alone: `--only security`). Sim or RNG code touched → also `python3 tools/selftest.py`. Netcode touched
    (RPCs, snapshots, sync, transitions) → also `python3 tools/run_suite.py --net wifi,bad --no-probes`
    (~15 min, must stay green). Long-run / perf / leak work → `python3 tools/run_suite.py --soak --only
