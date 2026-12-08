@@ -56,6 +56,15 @@ func _ready() -> void:
 	if cards[0].find_children("*", "SubViewport", true, false).is_empty():
 		_fail("card 0 has no 3D view")
 		return
+	# T641: a card's display mech stays out of physics -- each card has its own World3D, and Jolt builds a whole
+	# physics system (~34 MB) for any world a body joins: five cards were +138 MB on the first death (soak)
+	for c in cards:
+		for co in c.find_children("*", "CollisionObject3D", true, false):
+			var rid: RID = (co as CollisionObject3D).get_rid()
+			var sp: RID = PhysicsServer3D.area_get_space(rid) if co is Area3D else PhysicsServer3D.body_get_space(rid)
+			if sp.is_valid():
+				_fail("a card's %s joined a physics world (~34 MB of Jolt per card world)" % co.name)
+				return
 	var picked := [-1]
 	hud.squad_slot_selected.connect(func(i: int) -> void: picked[0] = i)
 	(cards[1].find_children("*", "Button", true, false)[0] as Button).pressed.emit()

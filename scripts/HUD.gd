@@ -718,6 +718,9 @@ func _mini_bay(card: Node, md: Resource, weapon_paths: Array) -> Array:
 	m.scale = Vector3.ONE * md.body_scale
 	MechVisuals.apply(m, md.display_name)
 	m.rotation_degrees.y = 215.0  # the hangar lineup's 3/4 view (Hangar.LINEUP_YAW)
+	# T641: disabled before it enters the card's own world, the prop never joins physics (CollisionObject3D
+	# DISABLE_MODE_REMOVE) -- Jolt builds a ~34 MB physics system for any world a body joins: +138 MB for 5 cards
+	m.process_mode = Node.PROCESS_MODE_DISABLED
 	vp.add_child(m)
 	m.set_physics_process(false)
 	m.remove_from_group("mechs")  # a display prop, not a combatant
