@@ -2450,8 +2450,10 @@ func _lunge_visual_tick(delta: float) -> void:
 ## After each move: a mech (or its shield) or a wall in the way ends the run; the server deals the
 ## ram. The owner's prediction stops the same way at walls; a mech is the server's call.
 func _lunge_contacts() -> void:
+	if not lunging or _lunge_hit:  # T666: every mech, every tick -- skip _lphase() unless charging (~0.1 ms / 10 mechs)
+		return
 	var ph := _lphase()
-	if not lunging or _lunge_hit or lunge_t < ph[0] or lunge_t >= ph[0] + ph[1]:
+	if lunge_t < ph[0] or lunge_t >= ph[0] + ph[1]:
 		return
 	for i in get_slide_collision_count():
 		var col := get_slide_collision(i)
