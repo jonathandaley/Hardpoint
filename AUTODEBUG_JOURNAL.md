@@ -179,3 +179,6 @@ Stats entry + deaths / mechs; profile.career; CAREER box on the PILOT tab. Probe
 
 ## 2026-12-09 -- T662 quick match -- DONE (local, batched)
 quick_pick + start_sp_match("", pick); FIND MATCH button. Probe quick_match red on old code, green.
+
+## 2026-12-09 -- T658 + T661 + T662 batch verify
+Suite 266/266, net sweep green. Pushed together.
