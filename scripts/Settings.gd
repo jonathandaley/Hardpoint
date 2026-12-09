@@ -3,7 +3,7 @@ extends Control
 @onready var sens_slider: HSlider = $Scroll/Content/SensRow/SensSlider
 @onready var sens_label:  Label   = $Scroll/Content/SensRow/SensValue
 
-const DIFF_LABELS := ["EASY", "NORMAL", "MEDIUM", "HARD", "ELITE"]
+const DIFF_LABELS := ["EASY", "NORMAL", "SKILLED", "HARD", "ELITE"]  # T648: was MEDIUM -- read as below NORMAL, and Medium is a mech class
 
 var _diff_buttons: Array = []
 

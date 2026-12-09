@@ -151,7 +151,7 @@ func _build_hangar_pick() -> void:
 # Elite bots, as well as specific difficulty for each slot."): a TEAM menu (AUTO / A / B) for every
 # player; the host gets BOT SLOTS -- a difficulty per bot slot of each side and, on Elite, a named
 # Elite (BotNames.ELITE_KIT) -- kept in Game.mp_lobby["bot_setup"] for _build_roster.
-const _DIFFS := ["DEFAULT", "EASY", "NORMAL", "MEDIUM", "HARD", "ELITE"]  # index - 1 = difficulty (-1 = setting)
+const _DIFFS := ["DEFAULT", "EASY", "NORMAL", "SKILLED", "HARD", "ELITE"]  # index - 1 = difficulty (-1 = setting)
 var _team_opt: OptionButton = null
 var _bots_panel: PanelContainer = null
 
