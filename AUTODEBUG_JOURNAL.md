@@ -151,3 +151,4 @@
 - 2026-12-08 chaos 71-78: 8/8 clean (after T643 + the oracle fixes).
 - 2026-12-08 chaos 79-90: 12/12 clean (20 straight since T643 + oracle fixes; diminishing returns).
 - 2026-12-08 CORRECTION to the perf line above: "physics frame 5.8-12.0 ms" is Performance TIME_PHYSICS_PROCESS = the worst frame of each second, not an average, so "engine side 4-7 ms" (max - average) was wrong; average script tick 4.0-5.5 ms incl. move_and_slide. HeightMapShape3D terrain measured standalone: 10 capsules' move_and_slide 1.08 -> 0.94 ms -- not a lever (T425).
+- 2026-12-08 T644: v0.9.0 released (https://github.com/jonathandaley/Hardpoint/releases/tag/v0.9.0; tag on e1e3019, suite 260/260; Linux 73 MB + Windows 107 MB + LICENSE + THIRD_PARTY.md). Smoke: the build starts headless and hosts. Note to self: a hand-run release build needs XDG_DATA_HOME too (one server smoke ran on the real profile dir: only a log rotation + an empty session folder, removed).
