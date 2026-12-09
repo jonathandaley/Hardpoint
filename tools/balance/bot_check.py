@@ -8,14 +8,20 @@ is meant to be played, so the balance numbers can be trusted before any stat cha
 
 Per weapon family / mech, from each life's own-AI census (balance_match.gd, T651: target_s, ready_s = a target in
 its gun's range with a clear shot, fire_s, claim_s = heading for a beacon) plus the older fields:
-  FIRE     fires < FIRE_MIN of the time it could (ready)
-  REACH    a short-range gun (INFERNO, SHOTGUN) in range of its target < REACH_MIN of the time it has one
-  SILENT   lives alive > 60 s that never fired > SILENT_MAX
-  ABILITY  a mech with an ability: never used it in > ABIL_ZERO_MAX of its fighting lives, or > ABIL_SPAM a minute
+AI problems (the bot doesn't do what its mech / gun is for when it can):
+  FIRE     fires < FIRE_MIN of the time it could (a target in its gun's range, clear shot)
+  SILENT   lives that had >= 5 s in range with a clear shot and never fired > SILENT_MAX
+  ABILITY  never used in > ABIL_ZERO_MAX of the lives that had the chance (STOMP: >= 5 s with an enemy within
+           CLOSE_M; the rest: >= 20 s with a target), or > ABIL_SPAM a minute
   STUCK    median stall (share of 0.5 s samples it didn't move; anchored time not counted since T651) > STALL_MAX
   AIM      Elite aim hits less often than human-like aim (directly aimed guns only)
+Balance signals (the user, 2026-12-08: "Inferno has such a short range that it could be reasonable" / "stomp is
+hard to use, so bots using it ineffectively is a balance issue not an AI issue") -- reported, not AI bugs:
+  REACH    a short-range gun (INFERNO, SHOTGUN) in range of its target < REACH_MIN of the time it has one
+  OUTRANGE lives over 60 s that never got their target in range (never a chance to fire)
+  CHANCE   an ability that rarely gets its chance (STOMP: lives with an enemy within CLOSE_M)
   ROLES    beacons teams of 3+ where every bot spent most of its life heading for beacons (the user: not every bot
-           should; a Denali hunting can be the better play, esp. in rush) -- informational
+           should; a Denali hunting can be the better play, esp. in rush)
 Old runs without the T651 fields skip FIRE / REACH / ROLES.
 """
 import collections
@@ -37,6 +43,9 @@ ABIL_SPAM = 6.0
 STALL_MAX = 0.15
 ROLE_CLAIM = 0.6  # a bot "goes for beacons" when it has a claim this share of its life
 ABILITY_MECHS = {"Cesh", "Swift", "Pegasus", "Heron", "Taurus", "Denali", "Kanchenjunga"}
+CLOSE_ABILITY = {"Kanchenjunga"}  # STOMP: its chance is an enemy within CLOSE_M
+CLOSE_M = 9.0                     # = balance_match.gd CLOSE_M (0.75 x Mech.STOMP_R)
+AI_KINDS = ("FIRE", "SILENT", "SILENT?", "ABILITY", "STUCK", "AIM")
 
 
 def load(run):
@@ -74,10 +83,20 @@ def check(lives, teams):
             if w in SHORT and target >= 30.0 and ready / target < REACH_MIN:
                 flags.append(("REACH", w, "in range of its target %.0f%% of the %.0f s it has one" % (100 * ready / target, target)))
         long_lives = [d for d in ls if d["alive_s"] > 60]
-        if len(long_lives) >= 10:
+        if new:
+            chance = [d for d in ls if d.get("ready_s", 0.0) >= 5.0]
+            if len(chance) >= 10:
+                z = sum(1 for d in chance if d["shots"] == 0) / len(chance)
+                if z > SILENT_MAX:
+                    flags.append(("SILENT", w, "%.0f%% of %d lives with >= 5 s in range never fired" % (100 * z, len(chance))))
+            if len(long_lives) >= 10:
+                z = sum(1 for d in long_lives if d.get("ready_s", 0.0) == 0.0) / len(long_lives)
+                if z > SILENT_MAX:
+                    flags.append(("OUTRANGE", w, "%.0f%% of %d lives over 60 s never had their target in range" % (100 * z, len(long_lives))))
+        elif len(long_lives) >= 10:  # old runs: can't tell "couldn't" from "didn't"
             z = sum(1 for d in long_lives if d["shots"] == 0) / len(long_lives)
             if z > SILENT_MAX:
-                flags.append(("SILENT", w, "%.0f%% of %d lives over 60 s never fired" % (100 * z, len(long_lives))))
+                flags.append(("SILENT?", w, "%.0f%% of %d lives over 60 s never fired (old run: in range or not unknown)" % (100 * z, len(long_lives))))
         hits = {a: [sum(d["hits"] for d in ls if d["_aim"] == a), sum(d["shots"] for d in ls if d["_aim"] == a)] for a in ("elite", "human")}
         if w in AIMED and all(n >= 200 for _, n in hits.values()):
             he, hh = hits["elite"][0] / hits["elite"][1], hits["human"][0] / hits["human"][1]
@@ -88,13 +107,19 @@ def check(lives, teams):
         if stall > STALL_MAX:
             flags.append(("STUCK", m, "median stall %.0f%%" % (100 * stall)))
         if m in ABILITY_MECHS:
-            fighting = [d for d in ls if d.get("target_s", d["alive_s"]) >= 20.0]
+            if m in CLOSE_ABILITY and new:
+                fighting = [d for d in ls if d.get("close_s", 0.0) >= 5.0]
+                if len(ls) >= 10:
+                    share = len(fighting) / len(ls)
+                    flags.append(("CHANCE", m, "%.0f%% of %d lives ever had an enemy within %.0f m for 5 s" % (100 * share, len(ls), CLOSE_M)))
+            else:
+                fighting = [d for d in ls if d.get("target_s", d["alive_s"]) >= 20.0]
             if len(fighting) >= 10:
                 zero = sum(1 for d in fighting if d["abil"] == 0) / len(fighting)
                 mins = sum(d.get("target_s", d["alive_s"]) for d in fighting) / 60.0
                 rate = sum(d["abil"] for d in fighting) / max(mins, 1e-6)
                 if zero > ABIL_ZERO_MAX:
-                    flags.append(("ABILITY", m, "never used in %.0f%% of %d fighting lives" % (100 * zero, len(fighting))))
+                    flags.append(("ABILITY", m, "never used in %.0f%% of %d lives that had the chance" % (100 * zero, len(fighting))))
                 if rate > ABIL_SPAM:
                     flags.append(("ABILITY", m, "%.1f uses a fighting minute (spam?)" % rate))
     if new:
@@ -116,9 +141,11 @@ def main(argv):
     lives, teams = load(argv[1])
     print("bot_check: %d lives in %s" % (len(lives), argv[1]))
     flags = check(lives, teams)
-    for kind, who, note in flags:
-        print("  %-8s %-14s %s" % (kind, who, note))
-    print("bot_check: %d flag(s)" % len(flags))
+    ai = [f for f in flags if f[0] in AI_KINDS]
+    for title, fs in (("AI problems", ai), ("Balance signals", [f for f in flags if f[0] not in AI_KINDS])):
+        print("%s (%d):" % (title, len(fs)))
+        for kind, who, note in fs:
+            print("  %-8s %-14s %s" % (kind, who, note))
     return 0
 
 
@@ -129,11 +156,19 @@ def self_test():
                 "_size": 1, "team": 0}
     healthy = [life("Rifle", "Hornet", 50, 80.0) for _ in range(20)]
     assert not [f for f in check(healthy, {}) if f[0] in ("FIRE", "SILENT")], check(healthy, {})
-    broken = healthy + [life("Flamer", "Taurus", 0, 0.0) for _ in range(20)]  # a family that never fires
+    broken = healthy + [life("Flamer", "Taurus", 0, 0.0) for _ in range(20)]  # in range, never fires: AI
     kinds = {(f[0], f[1]) for f in check(broken, {})}
     assert ("FIRE", "Flamer") in kinds and ("SILENT", "Flamer") in kinds, kinds
+    far = healthy + [life("Flamer", "Taurus", 0, 0.0, ready_s=0.0) for _ in range(20)]  # never in range: balance
+    kinds = {(f[0], f[1]) for f in check(far, {})}
+    assert ("OUTRANGE", "Flamer") in kinds and ("SILENT", "Flamer") not in kinds and ("FIRE", "Flamer") not in kinds, kinds
     lazy = [life("Rifle", "Denali", 50, 80.0, abil=0) for _ in range(20)]  # an ability never pressed
     assert ("ABILITY", "Denali") in {(f[0], f[1]) for f in check(lazy, {})}
+    stompy = [dict(life("Shotgun", "Kanchenjunga", 50, 80.0, abil=0), close_s=30.0) for _ in range(20)]  # close, no stomp
+    assert ("ABILITY", "Kanchenjunga") in {(f[0], f[1]) for f in check(stompy, {})}
+    kept_off = [dict(life("Sniper", "Kanchenjunga", 50, 80.0, abil=0), close_s=0.0) for _ in range(20)]  # never close
+    kinds = {(f[0], f[1]) for f in check(kept_off, {})}
+    assert ("ABILITY", "Kanchenjunga") not in kinds and ("CHANCE", "Kanchenjunga") in kinds, kinds
     print("bot_check self-test OK")
     return 0
 

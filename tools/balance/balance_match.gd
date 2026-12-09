@@ -182,7 +182,7 @@ func _ready() -> void:
 				"lock_s": (_lock[m][1] * 0.5) if _lock.has(m) else 0.0,
 				"shots": s["shots"], "hits": s["hits"], "abil": s["abil"], "beacon_s": s["beacon_s"], "healed": float(m.get("healed_others_total")),
 				"near_ally_s": s["near_ally_s"], "press_allies": s["press_allies"], "press_hurt": s["press_hurt"], "caps": s["caps"],
-				"target_s": s["target_s"], "ready_s": s["ready_s"], "fire_s": s["fire_s"], "claim_s": s["claim_s"],  # T651
+				"target_s": s["target_s"], "ready_s": s["ready_s"], "fire_s": s["fire_s"], "claim_s": s["claim_s"], "close_s": s["close_s"],  # T651
 				"band": (s["band"] as Array).map(func(x): return snappedf(x, 0.1))}))
 	for key in _pairs:
 		var ab: PackedStringArray = String(key).split("|")
@@ -236,6 +236,8 @@ func _aim_sample(arena: Node, m: Node3D, team: int) -> void:
 	if best < INF:
 		(_aim_err[_band(best_d)] as Array).append(best)
 
+const CLOSE_M := 9.0  # T651: 0.75 x Mech.STOMP_R (12 m)
+
 func _census(arena: Node, t: int) -> void:
 	var beacons := get_tree().get_nodes_in_group("beacons")
 	for team in 2:
@@ -248,7 +250,7 @@ func _census(arena: Node, t: int) -> void:
 				m.died.connect(_on_died.bind(m))
 				_st[m] = {"shots": 0, "hits": 0, "abil": 0, "beacon_s": 0.0, "caps": 0, "assists": 0, "band": [0.0, 0.0, 0.0, 0.0], "hurt": {},
 					"near_ally_s": 0.0, "press_allies": 0, "press_hurt": 0,  # T601
-					"target_s": 0.0, "ready_s": 0.0, "fire_s": 0.0, "claim_s": 0.0}  # T651
+					"target_s": 0.0, "ready_s": 0.0, "fire_s": 0.0, "claim_s": 0.0, "close_s": 0.0}  # T651
 				for w in m.get_weapons():
 					w.hit_confirmed.connect(_on_hit.bind(m))
 				var src: Node = m.get("_input_source")
@@ -304,6 +306,12 @@ func _census(arena: Node, t: int) -> void:
 					var cb = ai.get("_claimed_beacon")
 					if cb != null and is_instance_valid(cb):
 						_st[m]["claim_s"] += 0.5
+				# T651: an enemy within CLOSE_M -- stomp's reach (0.75 x Mech.STOMP_R) and about a flamer's: tells
+				# "never got close" (a balance question, the user) from "close and didn't use it" (an AI one)
+				for e in arena.get("_team_mechs")[1 - team]:
+					if is_instance_valid(e) and not e.is_dead and (e as Node3D).global_position.distance_to(m.global_position) <= CLOSE_M:
+						_st[m]["close_s"] += 0.5
+						break
 				# T339: a lock is possible when the bot's target is in sight and inside lock range
 				if m.has_lock_weapon():
 					var src: Node = m.get("_input_source")
