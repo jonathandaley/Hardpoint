@@ -861,7 +861,8 @@ func late_state(token: String) -> Dictionary:
 			var spawn: Array = m.get_meta("spawn", ["", []])
 			mechs.append({"t": t, "name": String(m.name), "def": spawn[0], "w": spawn[1],
 				"owner": m.owner_peer_id, "ri": m.roster_idx, "dead": bool(m.is_dead),
-				"hp": m.health, "pos": m.global_position, "ry": m.rotation.y})  # T564: the body's heading
+				"hp": m.health, "pos": m.global_position, "ry": m.rotation.y,  # T564: the body's heading
+				"wall": m.wall_state()})  # T669 (review of T663): its WALL if one stands -- the joiner builds it
 	var beacons: Array = []
 	for b in get_tree().get_nodes_in_group("beacons"):
 		beacons.append([String(b.name), b.owner_team, b.state, b._capture_progress])
@@ -937,6 +938,8 @@ func _late_mech(e: Dictionary, me: int, old: int) -> void:
 		m.visible = false
 		m.process_mode = Node.PROCESS_MODE_DISABLED
 		(m.get_node("CollisionShape3D") as CollisionShape3D).disabled = true
+	else:
+		m.apply_wall_state(e.get("wall", []))  # T669: a wall already standing (its _rpc_wall came before we did)
 
 # T557 (chaos_10): between a late joiner's hello (its late state) and its connect, broadcasts don't
 # reach it -- it loads the Arena meanwhile (seconds on a big map): a spawn there left it a mech short
@@ -978,6 +981,9 @@ func _rpc_late_resync(st: Dictionary) -> void:
 			if e.get("pos") is Vector3 and (e["pos"] as Vector3).is_finite():
 				m.position = e["pos"]  # where it died, not where the hello state had it (its blast, the wreck)
 			m.call("_sync_death")
+		elif is_instance_valid(m) and not m.is_dead:
+			# T669: a wall raised, or dropped, inside the gap (those broadcasts never reached us) -- as the server has it now
+			m.call("apply_wall_state", e.get("wall", []))
 	for t in added:
 		_refresh_team_bars(t)  # the HUD's bars / tags follow the team lists (as a spawn does)
 	if st.get("slot_used") is Dictionary:
