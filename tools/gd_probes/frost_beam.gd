@@ -8,7 +8,7 @@ extends Node
 #  after: still slowed 0.35 s after the last tick, full speed again from slow_s on (measured);
 #  R 45 m ahead (past the 40 m reach), S with the aim 10 deg beside it, W behind a wall: untouched, not slowed;
 #  stomp's slow and frost don't stack (the stronger wins); frost doesn't weaken N's own hits (stomp's does);
-#  the frosted player's HUD says FROSTED.
+#  a Hard bot with a FROST LT frosts an enemy 20 m off; the frosted player's HUD says FROSTED.
 
 const SlotDef := preload("res://scripts/WeaponSlotDef.gd")
 const InputSource := preload("res://scripts/InputSource.gd")
@@ -77,6 +77,8 @@ func _ready() -> void:
 	var t1: Array = arena.get("_team_mechs")[1]
 	var t0: Array = arena.get("_team_mechs")[0]
 	var f: Node3D = t1[0]
+	var b: Node3D = t1[1]
+	var b_ai: Node = b.get("_input_source")  # B's own AI: back on for the bot test at the end
 	for m in t1 + t0:
 		_set_input(m, InputSource.new())
 	for i in range(1, t1.size()):
@@ -223,6 +225,24 @@ func _ready() -> void:
 		bad.append("stomped + frosted N walks %.2f (want the stronger slow: %.2f)" % [n.get("walk_speed"), ws_n * minf(Mech.STOMP_SLOW_K, Mech.FROST_SLOW_K)])
 	n.set("slow_s", 0.0)
 
+	# --- bot: a Hard bot B with a FROST LT and an enemy 20 m off -- it holds the beam on it ---
+	b.call("configure_weapons", [slot])
+	_place(b, Vector3(100, DECK_Y + 0.5, 150))
+	_place(n, Vector3(100, DECK_Y + 0.5, 130))
+	n.set("frost_s", 0.0)
+	b_ai.set("difficulty", 3)
+	b.call("set_input_source", b_ai)
+	var b_at := -1.0
+	var n_hp: float = n.get("health")
+	for k in int(4.0 * wf):
+		await get_tree().physics_frame
+		if float(n.get("frost_s")) > 0.0 and float(n.get("health")) < n_hp:
+			b_at = k / wf
+			break
+	_set_input(b, InputSource.new())
+	if b_at < 0.0:
+		bad.append("the bot never frosted an enemy 20 m off in 4 s")
+
 	# --- the frosted player's HUD ---
 	me.set("frost_s", 1.5)
 	await get_tree().process_frame
@@ -233,5 +253,5 @@ func _ready() -> void:
 	if not bad.is_empty():
 		_fail("; ".join(bad))
 		return
-	print("[probe] frost_beam done (N took %.1f in 2 s, walked %.2f held / %.2f after of %.2f m/s, %d flecks)" % [took, held_v, after_v, ws_n, flecks])
+	print("[probe] frost_beam done (N took %.1f in 2 s, walked %.2f held / %.2f after of %.2f m/s, %d flecks, bot at %.2f s)" % [took, held_v, after_v, ws_n, flecks, b_at])
 	_quit(0)
