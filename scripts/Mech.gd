@@ -97,7 +97,9 @@ var _shake_timer: float = 0.0
 var _shake_len := _SHAKE_DURATION  # T478: this shake's length (a stomp shakes longer)
 
 var walk_speed: float:
-	get: return base_walk_speed * _modifiers.get("walk_speed", 1.0) * terrain_speed * (STOMP_SLOW_K if slow_s > 0.0 else 1.0)
+	# T664: stomp's slow and the frost beam's don't stack -- the stronger one wins
+	get: return base_walk_speed * _modifiers.get("walk_speed", 1.0) * terrain_speed \
+		* minf(STOMP_SLOW_K if slow_s > 0.0 else 1.0, FROST_SLOW_K if frost_s > 0.0 else 1.0)
 var terrain_speed := 1.0  # T225: set by the map each tick (swamp water slows wading mechs)
 
 # ---- T462: respawned mechs and unreliable RPCs ----
@@ -738,6 +740,9 @@ func receive_snapshot(entry: Dictionary, local_t: float = -1.0) -> void:
 	if _charge and lunging and entry.has("lv") and not _predicting():  # T499: turn losses -> glow / crouch here
 		_charge_v0 = float(entry["lv"])
 		_charge_l0 = float(entry.get("ll", _charge_l0))  # T513: the level (glow)
+	# T664: the frost timer rides every snapshot (absent = none); the owner's prediction reads it (walk_speed)
+	var fz = entry.get("fz", 0.0)
+	frost_s = clampf(float(fz), 0.0, FROST_MAX_S) if typeof(fz) == TYPE_FLOAT and is_finite(fz) else 0.0
 	if entry.has("hp") and not is_dead:
 		# T474: the health rides every snapshot (newest wins, nothing waits on a resend); a death still
 		# comes reliable (_sync_death)
@@ -894,6 +899,7 @@ func _tick_boosts(delta: float) -> void:
 		damage_boost_s = maxf(damage_boost_s - delta, 0.0)
 	if slow_s > 0.0:
 		slow_s = maxf(slow_s - delta, 0.0)
+	_tick_frost(delta)
 	_tick_burn(delta)
 	if speed_boost_s > 0.0:
 		speed_boost_s = maxf(speed_boost_s - delta, 0.0)
@@ -1884,6 +1890,37 @@ func _tick_burn(delta: float) -> void:
 		add_child(_burn_fx)
 	if _burn_fx != null and not _burn_fx.emitting:
 		_burn_fx.emitting = true
+
+# ---- T664: frost (FROST BEAM) ----
+# User 2026-12-09 picked "Frost beam (light + heavy)" from: "Low damage, slows the target while it's held on
+# (reuses stomp's slow). Nothing counters very fast lights today except hitscan guns." Each frost tick that
+# reaches a mech (server, FrostBeam) holds it at FROST_SLOW_K walk speed for `secs` more: frost_s, beside
+# stomp's slow_s in the walk_speed getter (the stronger one wins), not stomp's weakening (slow_s only). Every
+# peer runs the same timer, so the slowed owner's prediction walks at the server's speed: on a client it comes
+# from every snapshot ("fz", Arena; absent = none), like the reload clock (T512) -- not stomp's one reliable
+# _rpc_boost: the beam refreshes it 10 times a second a target, and reliable traffic that dense queued
+# behind resends (T474). A few frost flecks rise off it on every peer (FxPool spheres: no draw call of its own).
+const FROST_SLOW_K := 0.6
+const FROST_MAX_S := 2.0         # a snapshot's frost timer is clamped to this
+const FROST_FLECK_TICKS := 3     # one fleck every this many physics ticks while frosted
+var frost_s := 0.0
+static var _frost_rng := RandomNumberGenerator.new()  # cosmetic; keeps the global RNG untouched
+
+## Server: a frost beam tick reached this mech -- slowed for `secs` more.
+func frost(secs: float) -> void:
+	if health <= 0.0 or is_dead:
+		return
+	frost_s = clampf(maxf(frost_s, secs), 0.0, FROST_MAX_S)
+
+func _tick_frost(delta: float) -> void:
+	if frost_s <= 0.0:
+		return
+	frost_s = maxf(frost_s - delta, 0.0)
+	if is_dead or is_stealthy or Engine.get_physics_frames() % FROST_FLECK_TICKS != 0 or not is_visible_in_tree():
+		return
+	var r := 0.7 * scale.x
+	VFX.frost_fleck(center_mass() + Vector3(_frost_rng.randf_range(-r, r), _frost_rng.randf_range(-r, r),
+		_frost_rng.randf_range(-r, r)), 0.07 * scale.x)
 
 # ---- T456: Etna STOMP (effect_key "stomp", instant) ----
 # User 2026-11-17: "add as many mechs as you think are good" -- no heavy won a close brawl. The

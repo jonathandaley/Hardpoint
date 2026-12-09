@@ -68,6 +68,9 @@ for name, path, long_, slot in cat:
     elif cls == 'Flamer':
         bd = f(d, 'burn_dps', 6.0)
         note = 'cone %.0f deg; + burn %.0f dps for %.0f s after' % (f(d, 'cone_deg', 11.0) * 2, bd, f(d, 'burn_s', 2.0))
+    elif cls == 'FrostBeam':  # T664
+        slow = f(script_defaults('scripts/Mech.gd'), 'const:FROST_SLOW_K', 0.6)
+        note = 'cone %.0f deg; slows to x%.1f speed while held + %.1f s after' % (f(d, 'cone_deg', 5.0) * 2, slow, f(d, 'slow_s', 0.5))
     elif cls == 'Mortar':
         per_shot = dmg + f(d, 'splash_damage', 50.0)
         note = 'direct %.0f + splash %.0f (r %.0f m); lobbed' % (dmg, f(d, 'splash_damage', 50.0), f(d, 'splash_radius', 5.0))
@@ -103,4 +106,5 @@ print('|---|---|--:|--:|--:|--:|--:|---|---|---|')
 for r in sorted(rows, key=lambda r: (r[1], -r[7])):
     rate_s = ('%.2g' % r[3]) if abs(r[3] - r[4]) < 1e-6 else '%.0f-%.0f' % (r[3], r[4])
     burst_s = '%.0f' % r[5] if abs(r[5] - r[6]) < 0.5 else '%.0f-%.0f' % (r[5], r[6])
-    print('| %s | %s | %.0f | %s | %s | %.0f | %.0f | %s | %s | %s |' % (r[0], r[1], r[2], rate_s, burst_s, r[7], r[8], r[9], r[10], r[11]))
+    shot_s = '%.0f' % r[2] if r[2] >= 1.0 else '%.2g' % r[2]  # T664: a frost tick is 0.4, not "0"
+    print('| %s | %s | %s | %s | %s | %.0f | %.0f | %s | %s | %s |' % (r[0], r[1], shot_s, rate_s, burst_s, r[7], r[8], r[9], r[10], r[11]))

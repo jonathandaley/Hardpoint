@@ -329,10 +329,41 @@
     M.glow(C_ORBITAL, -0.15, 0.64, 0.10, 0.10, 0.4);        // beacon tell
   }
 
+  // ========================= FROST BEAM (T664) =============================
+  // game-side addition: a squat emitter under a banded coolant canister, cooling collars down a short
+  // barrel, a wide lens housing with a pale cyan tell (the beam's color).
+  // The whole model sits a hair off center (FROST_NUDGE, kit units): at 0 some of its faces lay within 1 mm of
+  // Swift's / Kanchenjunga's / Vesuvius's body faces (probe weapon_zfight: z-fighting); this nudge clears
+  // every mech x hardpoint by >= 1.4 mm (solved from the probe's --dump, as tools/art/zfight_solve.py does).
+  const C_FROST = 0xb8f2ff;
+  const FROST_NUDGE = [-0.0145, -0.001, 0.003];
+  function FrostBeam(Mk) {
+    const [nx, ny, nz] = FROST_NUDGE;
+    const M = {
+      armor: Mk.armor, detail: Mk.detail, mid: Mk.mid, dark: Mk.dark,
+      box: (sx, sy, sz, px, py, pz, ...r) => Mk.box(sx, sy, sz, px + nx, py + ny, pz + nz, ...r),
+      glow: (c, x, y, z, ...r) => Mk.glow(c, x + nx, y + ny, z + nz, ...r),
+    };
+    const A = M.armor, D = M.detail, MI = M.mid, K = M.dark;
+    M.box(0.32, 0.30, 0.56, 0, 0.00, -0.06, A);            // emitter body
+    M.box(0.20, 0.18, 0.46, 0, 0.24, -0.08, MI);           // coolant canister
+    [0.10, -0.26].forEach(z => M.box(0.24, 0.22, 0.04, 0, 0.24, z, K));  // canister bands
+    M.box(0.04, 0.04, 0.24, 0, 0.16, 0.28, K);             // feed line to the barrel
+    M.box(0.16, 0.16, 0.50, 0, 0.00, 0.44, MI);            // barrel
+    for (let i = 0; i < 3; i++) M.box(0.30, 0.30, 0.05, 0, 0.00, 0.30 + i * 0.12, D);  // cooling collars
+    M.box(0.30, 0.30, 0.10, 0, 0.00, 0.72, K);             // lens housing
+    M.box(0.20, 0.20, 0.04, 0, 0.00, 0.79, MI);            // lens
+    M.glow(C_FROST, 0, 0.00, 0.81, 0.30, 0.14);            // pale cyan lens tell
+    M.box(0.20, 0.16, 0.26, 0, -0.22, -0.04, D);           // under-pack
+    grip(M, 0, -0.26);
+    M.box(0.16, 0.24, 0.36, 0, -0.02, -0.44, A);           // stock
+    M.box(0.18, 0.28, 0.07, 0, -0.02, -0.62, K);
+  }
+
   window.WEAPONS = {
     Rifle, Sniper, MachineGun, Shotgun,
     MissileL, MissileH, RocketLauncher,
-    LaserCannon, ArcWeapon, Patience, AerialStrike, OrbitalStrike, Flamer, Mortar,
+    LaserCannon, ArcWeapon, Patience, AerialStrike, OrbitalStrike, Flamer, Mortar, FrostBeam,
     _meta: { MISSILES_L, MISSILES_H, C_LASER, C_ARC, C_PATIENCE, C_ORBITAL },
   };
 })();

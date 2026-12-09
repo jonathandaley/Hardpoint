@@ -53,6 +53,7 @@ const WEAPON_CATALOG: Array = [
 	{"name": "LASER LT",      "path": "res://scenes/weapons/LaserCannonLight.tscn",     "long": "LASER CANNON LT", "slot_size": 0},
 	{"name": "ARC LT",        "path": "res://scenes/weapons/ArcWeaponLight.tscn",       "long": "ARC WEAPON LT", "slot_size": 0},
 	{"name": "INFERNO LT",    "path": "res://scenes/weapons/FlamerLight.tscn",          "long": "INFERNO LIGHT", "slot_size": 0},  # T457
+	{"name": "FROST LT",      "path": "res://scenes/weapons/FrostBeamLight.tscn",       "long": "FROST BEAM LT", "slot_size": 0},  # T664
 	{"name": "RIFLE HV",      "path": "res://scenes/weapons/RifleHeavy.tscn",           "long": "RIFLE HEAVY", "slot_size": 1},
 	{"name": "SNIPER HV",     "path": "res://scenes/weapons/SniperHeavy.tscn",          "long": "SNIPER HEAVY", "slot_size": 1},
 	{"name": "MG HV",         "path": "res://scenes/weapons/MachineGunHeavy.tscn",     "long": "MACHINE GUN HEAVY", "slot_size": 1},
@@ -62,6 +63,7 @@ const WEAPON_CATALOG: Array = [
 	{"name": "ARC HV",        "path": "res://scenes/weapons/ArcWeaponHeavy.tscn",      "long": "ARC WEAPON HV", "slot_size": 1},
 	{"name": "MORTAR HV",     "path": "res://scenes/weapons/MortarHeavy.tscn",         "long": "MORTAR HEAVY", "slot_size": 1},  # T458
 	{"name": "INFERNO HV",    "path": "res://scenes/weapons/FlamerHeavy.tscn",         "long": "INFERNO HEAVY", "slot_size": 1},  # T457
+	{"name": "FROST HV",      "path": "res://scenes/weapons/FrostBeamHeavy.tscn",      "long": "FROST BEAM HV", "slot_size": 1},  # T664
 	{"name": "ORBITAL HV",    "path": "res://scenes/weapons/OrbitalStrikeHeavy.tscn",  "long": "ORBITAL STRIKE HV", "slot_size": 1},  # T522: replaced AERIAL HV
 	{"name": "SWARM HV",      "path": "res://scenes/weapons/SwarmHeavy.tscn",          "long": "SWARM HV",          "slot_size": 1},  # T521
 	{"name": "PATIENCE HV",   "path": "res://scenes/weapons/PatienceHeavy.tscn",        "long": "PATIENCE HV", "slot_size": 1},
@@ -703,22 +705,25 @@ static func _default_bot_squad(_bot_id: int) -> Array:
 ## stealth Cesh ambushes up close, Seeker's single heavy mount carries the big guns, mediums take
 ## all-rounders by their gimmick (Pegasus jumps in with rifles / shotguns, Kestrel's shield holds a
 ## laser on target, Hippogriff's three mounts fire missiles), heavies hose MG and drop strikes.
+## T664 FROST (a family missing here weighs 1, so each mech it doesn't suit says 0): the shield mechs that hold
+## a beam on target (Kestrel, Everest) and the brawlers that want a target held still (Taurus, Kanchenjunga,
+## Swift, Cesh; Pegasus a little) -- never the snipers, the missile / mortar boats, the medic or Denali.
 const BOT_WEAPON_WEIGHTS := {
-	"Slip":       {"SNIPER": 4, "RIFLE": 3, "SHOTGUN": 2, "MG": 2},
-	"Cesh":       {"SHOTGUN": 4, "MG": 3, "ARC": 2, "ROCKET": 2, "SNIPER": 0},
-	"Seeker":     {"SNIPER": 4, "ORBITAL": 3, "PATIENCE": 3, "RIFLE": 2, "SHOTGUN": 0},
-	"Hornet":     {"MG": 3, "MISSILE": 3, "RIFLE": 2, "SHOTGUN": 2, "LASER": 2},
-	"Hippogriff": {"MISSILE": 4, "MG": 3, "RIFLE": 2, "LASER": 2},
-	"Kestrel":    {"LASER": 4, "RIFLE": 3, "ARC": 2, "MG": 2},
-	"Pegasus":    {"RIFLE": 4, "SHOTGUN": 3, "LASER": 2, "MG": 2},
-	"Everest":    {"MG": 4, "LASER": 3, "ORBITAL": 2, "SWARM": 2, "PATIENCE": 2, "RIFLE": 2, "MORTAR": 2},
-	"Vesuvius":   {"MG": 3, "MISSILE": 3, "ORBITAL": 3, "SWARM": 3, "PATIENCE": 2, "RIFLE": 2, "LASER": 2, "MORTAR": 3},
-	"Taurus":     {"SHOTGUN": 4, "MG": 3, "INFERNO": 2, "RIFLE": 2, "SNIPER": 0},  # T363: rams in, fights up close (T457 flamer)
-	"Denali":     {"RIFLE": 4, "LASER": 3, "MG": 2, "PATIENCE": 2, "MORTAR": 2},  # T430: plants (ANCHOR) and trades shots at range
-	"Kanchenjunga": {"SHOTGUN": 4, "MG": 4, "INFERNO": 3, "ARC": 2, "RIFLE": 1},  # T456: walks in and stomps (T457 flamer)
-	"Heron":      {"RIFLE": 4, "LASER": 3, "MG": 2, "MISSILE": 2},  # T455: medic, stays with the squad at mid range
-	"Swift":      {"MG": 4, "SHOTGUN": 3, "RIFLE": 2, "ARC": 2, "INFERNO": 2},  # T454: dashes in close
-	"Eiger":      {"RIFLE": 4, "LASER": 3, "MORTAR": 3, "MG": 2, "MISSILE": 2, "SHOTGUN": 0, "INFERNO": 0},  # T663: holds a beacon at mid range from beside its WALL; a mortar lobs over it
+	"Slip":       {"SNIPER": 4, "RIFLE": 3, "SHOTGUN": 2, "MG": 2, "FROST": 0},
+	"Cesh":       {"SHOTGUN": 4, "MG": 3, "ARC": 2, "ROCKET": 2, "FROST": 2, "SNIPER": 0},
+	"Seeker":     {"SNIPER": 4, "ORBITAL": 3, "PATIENCE": 3, "RIFLE": 2, "SHOTGUN": 0, "FROST": 0},
+	"Hornet":     {"MG": 3, "MISSILE": 3, "RIFLE": 2, "SHOTGUN": 2, "LASER": 2, "FROST": 0},
+	"Hippogriff": {"MISSILE": 4, "MG": 3, "RIFLE": 2, "LASER": 2, "FROST": 0},
+	"Kestrel":    {"LASER": 4, "RIFLE": 3, "FROST": 3, "ARC": 2, "MG": 2},  # T664: the shield holds the frost beam on too
+	"Pegasus":    {"RIFLE": 4, "SHOTGUN": 3, "LASER": 2, "MG": 2, "FROST": 1},
+	"Everest":    {"MG": 4, "LASER": 3, "FROST": 3, "ORBITAL": 2, "SWARM": 2, "PATIENCE": 2, "RIFLE": 2, "MORTAR": 2},  # T664: frost from behind the shield
+	"Vesuvius":   {"MG": 3, "MISSILE": 3, "ORBITAL": 3, "SWARM": 3, "PATIENCE": 2, "RIFLE": 2, "LASER": 2, "MORTAR": 3, "FROST": 0},
+	"Taurus":     {"SHOTGUN": 4, "MG": 3, "INFERNO": 2, "FROST": 2, "RIFLE": 2, "SNIPER": 0},  # T363: rams in, fights up close (T457 flamer; T664 frost holds them for the charge)
+	"Denali":     {"RIFLE": 4, "LASER": 3, "MG": 2, "PATIENCE": 2, "MORTAR": 2, "FROST": 0},  # T430: plants (ANCHOR) and trades shots at range
+	"Kanchenjunga": {"SHOTGUN": 4, "MG": 4, "INFERNO": 3, "ARC": 2, "FROST": 2, "RIFLE": 1},  # T456: walks in and stomps (T457 flamer; T664 frost)
+	"Heron":      {"RIFLE": 4, "LASER": 3, "MG": 2, "MISSILE": 2, "FROST": 0},  # T455: medic, stays with the squad at mid range
+	"Swift":      {"MG": 4, "SHOTGUN": 3, "RIFLE": 2, "ARC": 2, "INFERNO": 2, "FROST": 2},  # T454: dashes in close
+	"Eiger":      {"RIFLE": 4, "LASER": 3, "MORTAR": 3, "MG": 2, "MISSILE": 2, "FROST": 1, "SHOTGUN": 0, "INFERNO": 0},  # T663: holds a beacon at mid range from beside its WALL; a mortar lobs over it
 }
 
 ## T171: random bot loadout -- ONE weapon family (RIFLE, MG, ...) in every slot of

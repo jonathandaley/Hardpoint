@@ -37,6 +37,7 @@ SHORT = {"Flamer", "Shotgun"}  # INFERNO / SHOTGUN (scene names as logged in "wp
 # AIM compares aim levels only where the aim decides the hit: lock-on, lobbed and area weapons hit about the same
 # either way (v3_r4: ARC / MORTAR / ORBITAL read "Elite worse" by 2-4 points)
 AIMED = {"Rifle", "Sniper", "MachineGun", "Shotgun", "LaserCannon", "Patience"}
+# T664: FrostBeam stays out of AIMED (its cone finds the target, like INFERNO's) and SHORT (40 / 50 m reach)
 # FIRE samples the AI's trigger every 0.5 s; a charged gun releases in one tick (check1: PATIENCE "fires 0%" with 2,141
 # shots), so it is judged by SILENT (lives with chances and no shot) only
 CHARGED = {"Patience"}

@@ -7,8 +7,8 @@ and fight 5 v 5 over beacons -- against bots or other people.
 
 - **15 mechs** from a 175 HP scout to a 1000 HP shielded wall, most with an ability on SPACE:
   stealth, a dash, a healing jump, field repair, a ramming charge, a planted ANCHOR, a stomp, a WALL.
-- **13 weapon families**: rifle, sniper, machine gun, shotgun, inferno, rockets, lock-on missiles,
-  swarm, laser, arc, mortar, orbital strike and Patience.
+- **14 weapon families**: rifle, sniper, machine gun, shotgun, inferno, rockets, lock-on missiles,
+  swarm, laser, frost beam (slows what it holds), arc, mortar, orbital strike and Patience.
 - **11 maps** (one small, for 1 v 1s), **3 modes**, bots from Easy to Elite (named pilots with their own hangars and styles).
 - Runs on old hardware: built and tested on a 2009 workstation, aiming for 5 v 5 on a potato.
 

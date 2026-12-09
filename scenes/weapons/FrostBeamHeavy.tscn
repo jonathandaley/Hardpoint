@@ -1,0 +1,29 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/FrostBeam.gd" id="1"]
+
+[sub_resource type="BoxMesh" id="2"]
+size = Vector3(0.2, 0.2, 0.8)
+
+[sub_resource type="StandardMaterial3D" id="3"]
+albedo_color = Color(0.10, 0.10, 0.12, 1)
+
+[node name="FrostBeamHeavy" type="Node3D"]
+script = ExtResource("1")
+slot_size = 1
+damage = 0.8
+fire_rate = 10.0
+range = 50.0
+max_ammo = 60
+magazine_type = 1
+refill_rate = 4.5
+muzzle_flash_enabled = false
+impact_sound_enabled = false
+muzzle_color = Color(0.72, 0.95, 1.0, 1)
+cone_deg = 6.0
+slow_s = 0.5
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.2)
+mesh = SubResource("2")
+surface_material_override/0 = SubResource("3")

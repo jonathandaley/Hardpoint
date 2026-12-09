@@ -83,6 +83,14 @@ func _rpc_hit_sparks(pos: Vector3, color: Color) -> void:
 		return
 	hit_sparks(pos, color)
 
+## T664: a frost fleck rising off a slowed mech (Mech._tick_frost runs on every peer: never broadcast).
+const FROST_FLECK_COLOR := Color(0.85, 0.97, 1.0)
+
+func frost_fleck(pos: Vector3, radius: float) -> void:
+	var fx := _fx()
+	if fx != null:
+		fx.sphere(pos, pos + Vector3(0.0, 0.5, 0.0), radius, 0.0, FROST_FLECK_COLOR, 2.0, 2.0, 0.45)
+
 func death_explosion(pos: Vector3, broadcast: bool = false) -> void:
 	if broadcast and multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		_rpc_death_explosion.rpc(pos)
