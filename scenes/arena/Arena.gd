@@ -734,6 +734,17 @@ static func freeze_mechs(tree: SceneTree, mechs: Array) -> void:
 	for m in mechs:
 		if is_instance_valid(m):
 			m.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
+			silence_guns(m)
+
+## T667 (arc_match_end@bad flake: a client heard a remote arc's loop 60+ ticks after match end): a frozen
+## gun never runs its own stop (the arc's BEAM_HOLD_S hide is a physics tick), so a beam refreshed just
+## before the freeze kept its loop playing -- release every gun now and silence its loops.
+static func silence_guns(m: Node) -> void:
+	for n in m.find_children("*", "", true, false):
+		if n.has_method("on_fire_release"):
+			n.call("on_fire_release")
+		elif n is AudioStreamPlayer3D:
+			(n as AudioStreamPlayer3D).stop()
 
 func _on_match_ended(winning_team: int) -> void:
 	_match_over = true
@@ -1067,6 +1078,10 @@ func _on_mp_match_ended(winner_team: int, stats: Array) -> void:
 		# T491 (dedicated_server: a client logged Jolt "ref_count <= 0" at match end, B145's error): the
 		# capture zones stop monitoring before our mech leaves the physics space -- as freeze_mechs does
 		freeze_mechs(get_tree(), [player_mech])
+	for team in range(2):  # T667: every mech here, not just ours -- a remote beam's loop too
+		for m in _team_mechs[team]:
+			if is_instance_valid(m):
+				silence_guns(m)
 	hud.hide_squad_picker_mp()
 	hud.show_result_mp(winner_team, stats)
 	print("[Arena] MP match over. Team %d wins." % winner_team)
