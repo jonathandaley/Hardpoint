@@ -1189,7 +1189,32 @@ func _legacy_move(bot_mech: Node3D, has_target: bool, dist: float, own_hp_pct: f
 			return Vector2(0.0, -1.0)
 		return Vector2(_strafe_sign, -0.3).normalized()
 	var near := _nearest_enemy(bot_mech)  # T285: no beacons (death match) -> hunt
-	return _steer_to(bot_mech, near.global_position) if near != null else Vector2.ZERO
+	if near != null:
+		_search_pos = near.global_position
+	return _steer_to(bot_mech, near.global_position if near != null else _search_goal(bot_mech))  # T653
+
+## T653 (T651's bot check: in death match, bots stood still whenever every enemy was cloaked -- 20% of
+## their time against Cesh): with no enemy in sight, search -- where one was last seen (never where a
+## cloaked one really is), then patrol: our beacons in beacon modes, else the enemy spawns and the middle.
+const SEARCH_REACHED_M := 6.0
+var _search_pos := Vector3.INF
+
+func _search_goal(bot_mech: Node3D) -> Vector3:
+	var pos := bot_mech.global_position
+	if _search_pos != Vector3.INF and Vector2(_search_pos.x - pos.x, _search_pos.z - pos.z).length() > SEARCH_REACHED_M:
+		return _search_pos
+	var spots: Array = []
+	for b in _beacons:
+		if is_instance_valid(b):
+			spots.append((b as Node3D).global_position)
+	var arena := get_tree().get_first_node_in_group(&"nav_source")
+	if spots.is_empty() and arena != null and arena.has_method("spawn_points"):
+		spots = (arena.call("spawn_points", 1 - _own_team) as Array).duplicate()
+		var own: Array = arena.call("spawn_points", _own_team)
+		if not spots.is_empty() and not own.is_empty():
+			spots.append((spots[0] + own[0]) * 0.5)
+	_search_pos = spots[_rng.randi() % spots.size()] if not spots.is_empty() else pos
+	return _search_pos
 
 ## T172 (Hard, Elite). In a fight: hold the weapon's preferred range and strafe (slow
 ## projectiles miss a sidestepping mech), keep capturing a contested objective underfoot,
@@ -1200,6 +1225,8 @@ func _tactical_move(bot_mech: Node3D, has_target: bool, dist: float, fire_range:
 	var beacon := _pick_target_beacon(bot_mech)
 	_claim_beacon(beacon)
 	var pos := bot_mech.global_position
+	if has_target:
+		_search_pos = _target.global_position  # T653: last seen
 	var ally: Node3D = _fallback_ally(bot_mech) if _preset()["team"] else null
 	var anchor := _heal_anchor(bot_mech, own_hp_pct)  # T520(d)
 	var far_from_anchor: bool = anchor.x != INF and pos.distance_to(anchor) > Mech.FIELD_R * 0.7
@@ -1248,9 +1275,9 @@ func _tactical_move(bot_mech: Node3D, has_target: bool, dist: float, fire_range:
 	var goal: Vector3 = beacon.global_position if beacon != null else Vector3(INF, 0.0, INF)
 	if beacon == null:
 		var near := _nearest_enemy(bot_mech)
-		if near == null:
-			return Vector2.ZERO
-		goal = near.global_position
+		if near != null:
+			_search_pos = near.global_position
+		goal = near.global_position if near != null else _search_goal(bot_mech)  # T653
 	if ally != null and pos.distance_to(ally.global_position) > 15.0:
 		return _steer_to(bot_mech, ally.global_position)  # T189: regroup only when outnumbered
 	if far_from_anchor:
