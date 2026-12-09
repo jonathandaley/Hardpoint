@@ -79,6 +79,7 @@ var profile: Dictionary = {
 	"coins": 0,
 	"skills": {},  # skill_key -> level (1-12); absent = locked
 	"gauntlet": [],  # T658: the named Elites this pilot has beaten
+	"career": {},  # T661: matches / kills / deaths / dealt / captures / healed / best_kills / lives {mech: n}
 }
 
 # Loadout is set in Hangar and consumed by Arena.
@@ -144,6 +145,7 @@ func _load_profile() -> void:
 	profile["coins"]       = cfg.get_value("profile", "coins",       0)
 	profile["skills"] = cfg.get_value("profile", "skills", {})
 	profile["gauntlet"] = cfg.get_value("profile", "gauntlet", [])
+	profile["career"] = cfg.get_value("profile", "career", {})
 	profile["tutorial_done"] = cfg.get_value("profile", "tutorial_done", [])  # T581: chapter ids
 	_check_level_up()  # T536: the level curve changed -- a save's level follows its XP
 
@@ -159,6 +161,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "coins",       profile.get("coins",       0))
 	cfg.set_value("profile", "skills",      profile.get("skills", {}))
 	cfg.set_value("profile", "gauntlet",    profile.get("gauntlet", []))
+	cfg.set_value("profile", "career",      profile.get("career", {}))
 	cfg.set_value("profile", "tutorial_done", profile.get("tutorial_done", []))
 	cfg.save(_SAVE_PATH)
 	has_profile = true

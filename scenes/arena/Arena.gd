@@ -763,11 +763,15 @@ func _build_mp_stats() -> Array:
 		var dealt := 0.0
 		var taken := 0.0
 		var healed := 0.0
+		var deaths := 0
+		var flown: Array = []  # T661: one mech name a life
 		for m in _team_mechs[t]:
 			if is_instance_valid(m) and m.roster_idx == ri:
 				dealt += m.damage_dealt_total
 				taken += m.damage_taken_total
 				healed += m.healed_others_total  # T536
+				deaths += int(m.is_dead)
+				flown.append(String(m.get_meta("spawn", [""])[0]).get_file().get_basename())
 		var pre_elo: int = 0
 		if peer_id != 0 and Game.mp_lobby["peers"].has(peer_id):
 			pre_elo = Game.mp_lobby["peers"][peer_id].get("elo", 0)
@@ -784,6 +788,8 @@ func _build_mp_stats() -> Array:
 			"pre_elo":      pre_elo,
 			"disconnected": _disconnected_peers.has(peer_id),
 			"coins":        int(coins_picked.get(peer_id, 0)),  # T264: picked up this match
+			"deaths":       deaths,  # T661: career stats
+			"mechs":        flown,
 		})
 	return stats
 

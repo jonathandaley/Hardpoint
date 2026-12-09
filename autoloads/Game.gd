@@ -1079,6 +1079,24 @@ func _apply_match(my_team: int, winner_team: int, stats: Array, my_pid := 0) -> 
 		if int(e.get("peer_id", -1)) == my_pid and my_pid > 0:
 			base_coins += int(e.get("coins", 0)) + int(e.get("kill_coins", 0))
 	profile["coins"] = profile.get("coins", 0) + apply_coin_pickup_bonus(base_coins)
+	if not mine.is_empty():
+		add_career(mine)
+
+## T661 (user 2026-12-09, spare-usage plan item 4: career stats in the hangar): fold this pilot's own entry
+## of the server's match stats (V41: never a client's claim) into profile["career"].
+func add_career(e: Dictionary) -> void:
+	var c: Dictionary = profile.get("career", {})
+	c["matches"] = int(c.get("matches", 0)) + 1
+	for k in ["kills", "deaths", "captures"]:
+		c[k] = int(c.get(k, 0)) + int(e.get(k, 0))
+	for k in ["dealt", "healed"]:
+		c[k] = float(c.get(k, 0.0)) + float(e.get(k, 0.0))
+	c["best_kills"] = maxi(int(c.get("best_kills", 0)), int(e.get("kills", 0)))
+	var lives: Dictionary = c.get("lives", {})
+	for m in e.get("mechs", []):
+		lives[String(m)] = int(lives.get(String(m), 0)) + 1
+	c["lives"] = lives
+	profile["career"] = c
 
 @rpc("any_peer", "call_remote", "reliable")
 func _rpc_ready_for_next() -> void:

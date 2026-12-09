@@ -173,3 +173,6 @@ Host checkbox -> mp_lobby.equal_footing -> _build_roster drops players' skills (
 
 ## 2026-12-09 -- T658 Elite gauntlet -- DONE (local, batched with T661 + T662 for one suite)
 GAUNTLET table (defenders in death match per the user), setup_sp_match(gauntlet), profile.gauntlet on a win, FIND MATCH list. BotNames isn't a global class: preloaded. Probe gauntlet red on old code, green.
+
+## 2026-12-09 -- T661 career stats -- DONE (local, batched)
+Stats entry + deaths / mechs; profile.career; CAREER box on the PILOT tab. Probe career_stats red on old code, green.

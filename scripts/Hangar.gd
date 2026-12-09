@@ -1462,6 +1462,17 @@ func _build_pilot_extras() -> void:
 	hdr.offset_bottom = 114.0
 	hdr.add_theme_font_size_override("font_size", 14)
 	pilot_panel.add_child(hdr)
+	# T661: CAREER -- the pilot's totals, in a box over the skill list
+	var cb := Button.new()
+	cb.name = "CareerBtn"
+	cb.text = "CAREER"
+	cb.offset_left = 540.0
+	cb.offset_top = 94.0
+	cb.offset_right = 630.0
+	cb.offset_bottom = 116.0
+	cb.add_theme_font_size_override("font_size", 12)
+	cb.pressed.connect(_toggle_career)
+	pilot_panel.add_child(cb)
 
 	var scroll := ScrollContainer.new()
 	scroll.offset_left   = 0.0
@@ -1476,6 +1487,49 @@ func _build_pilot_extras() -> void:
 	scroll.add_child(vbox)
 	_prog_nodes_container = vbox
 	_build_progression_nodes()
+
+func _toggle_career() -> void:
+	SoundManager.play_sfx_2d("ui_click")
+	var box := pilot_panel.get_node_or_null("CareerBox") as Label
+	if box != null:
+		box.queue_free()
+		return
+	box = Label.new()
+	box.name = "CareerBox"
+	box.offset_left = 16.0
+	box.offset_top = 118.0
+	box.offset_right = 630.0
+	box.offset_bottom = 244.0
+	box.add_theme_font_size_override("font_size", 13)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.05, 0.06, 0.08, 0.95)
+	bg.content_margin_left = 10.0
+	bg.content_margin_top = 8.0
+	box.add_theme_stylebox_override("normal", bg)
+	box.text = career_text(Game.profile)
+	pilot_panel.add_child(box)
+
+## T661: the CAREER box's lines (static: probe career_stats reads it without a hangar).
+static func career_text(prof: Dictionary) -> String:
+	var c: Dictionary = prof.get("career", {})
+	var kills: int = int(c.get("kills", 0))
+	var deaths: int = int(c.get("deaths", 0))
+	var fav := ""
+	var most := 0
+	var lives: Dictionary = c.get("lives", {})
+	for m in lives:
+		if int(lives[m]) > most:
+			most = int(lives[m])
+			fav = String(m)
+	var lines := [
+		"CAREER",
+		"MATCHES %d    WINS %d    LOSSES %d" % [int(c.get("matches", 0)), int(prof.get("wins", 0)), int(prof.get("losses", 0))],
+		"KILLS %d    DEATHS %d    K/D %.2f" % [kills, deaths, float(kills) / float(maxi(1, deaths))],
+		"DAMAGE %d    BEACONS %d    HEALED %d" % [roundi(float(c.get("dealt", 0.0))), int(c.get("captures", 0)), roundi(float(c.get("healed", 0.0)))],
+		"BEST MATCH %d KILLS" % int(c.get("best_kills", 0)),
+		"FAVORITE MECH %s" % ("%s (%d LIVES)" % [fav.to_upper(), most] if fav != "" else "-"),
+	]
+	return "\n".join(lines)
 
 func _refresh_pilot_stats() -> void:
 	if _pilot_stats_label == null:
