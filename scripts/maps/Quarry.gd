@@ -2,11 +2,12 @@ extends MapScene
 # T665 (user 2026-12-09, spare-usage plan item 5 -- maps, the pick left to me: "a ~150 m open-pit
 # quarry: terraces, gantries, haul trucks. The first small map: every map today is 220-340 m, built
 # for 5v5, so 1v1s and the gauntlet spend a lot of time walking."): Quarry. 156 m square: an open pit
-# of three benches (3 m each; the banks ~36 deg, walkable everywhere like Caldera's terraces) steps
+# of three benches (3 m each; the banks under 40 deg, walkable everywhere like Caldera's terraces) steps
 # down from the rim to a flat pit floor 9 m below. Two conveyor gantries on single legs climb along
 # x = 0 from a hopper at each end of the pit floor to a head tower on the north / south rim; haul
-# trucks on the benches, blasted-rock piles, safety berms along the bench crests, gravel stockpiles
-# (terrain mounds) and containers on the rim for cover. Dusty ochre benches, gray rock banks.
+# trucks on the benches, excavators on the pit floor, talus at the foot of every bank, safety berms
+# along the bench crests, blasted-rock piles, gravel stockpiles (terrain mounds) and containers on the
+# rim for cover. Dusty ochre benches, gray rock banks.
 # Mirror-symmetric across x = 0: team 0 west, team 1 east; 5 beacons (V18: the center one on the pit
 # floor, four on the second bench at the pit's corners), 3 spawns each on the rim. Colliders: boxes
 # and the terrain (V59). Everything from fixed data and seed 665: alike on every peer.
@@ -22,13 +23,14 @@ const BEACONS := [Vector2(0, 0), Vector2(-30.6, -38.6), Vector2(30.6, -38.6), Ve
 const SPAWNS := [[Vector2(-66, -20), Vector2(-68, 0), Vector2(-66, 20)],
 	[Vector2(66, -20), Vector2(68, 0), Vector2(66, 20)]]
 const MOUNDS := [[Vector2(63, 63), 9.0, 4.0], [Vector2(63, -63), 9.0, 4.0],  # gravel stockpiles: [center (x >= 0,
-	[Vector2(32, 68), 7.5, 3.2], [Vector2(32, -68), 7.5, 3.2]]                # mirrored), radius, height] ~33 deg
+	[Vector2(32, 68), 7.5, 3.2], [Vector2(32, -68), 7.5, 3.2],                # mirrored), radius, height] ~33 deg
+	[Vector2(56, 42), 7.0, 3.0], [Vector2(56, -42), 7.0, 3.0]]
 const HOPPER_Z := 18.0              # |z| of the hopper at each conveyor's foot (pit floor)
 const TOWER_Z := 64.0               # |z| of its head tower (rim)
-const DUST := Color("#b39663")      # rim and bench tops
-const ROAD := Color("#c4aa7c")      # the haul road down the middle of each bench: packed, lighter
-const STONE := Color("#867d72")     # bank faces: gray rock
-const FLOOR := Color("#857256")     # the pit floor
+const DUST := Color("#b08f5a")      # rim and bench tops
+const ROAD := Color("#c8ad7d")      # the haul road down the middle of each bench: packed, lighter
+const STONE := Color("#6d675f")     # bank faces: gray rock
+const FLOOR := Color("#7b6850")     # the pit floor
 const SHADES := [0.70, 0.79, 0.88, 0.97]  # the floor grain: lighter than FLOOR_SHADES (dust, not dark stone)
 
 var _taken: Array = []  # Vector3(x, z, r): footprints placed so far (x >= 0 and the x = 0 axis)
@@ -82,7 +84,7 @@ func _flat(p: Vector2, r: float) -> bool:
 ## through, or it touches: no wedge-sized slots), its own mirror twin, the beacons, the edge and
 ## (unless near_spawn) the spawn lines.
 func _free(p: Vector2, r: float, gap := 3.5, near_spawn := false) -> bool:
-	if p.x < r + gap * 0.5 or absf(p.y) > HALF - 4.0 - r or p.x > HALF - 4.0 - r:
+	if p.x < r + gap or absf(p.y) > HALF - 4.0 - r or p.x > HALF - 4.0 - r:
 		return false
 	for b in BEACONS:
 		if p.distance_to(b) < r + 9.0:
@@ -182,14 +184,27 @@ func build() -> void:
 	_container(Vector2(57.0, 0.0), 0.0, 2, rust, teal)
 	for c in [[Vector2(55.0, -31.0), 0.35, 1], [Vector2(55.0, 31.0), -0.35, 1], [Vector2(14.0, 66.0), 1.45, 2], [Vector2(16.0, -62.0), 1.65, 1]]:
 		_container(c[0], c[1], c[2], rust, teal)
+	# an excavator on each side of the pit floor, digging at the bank; a muck pile across from it
+	_excavator(Vector2(7.5, -9.0), PI * 0.5, yellow, dark)
+	_pile(Vector2(8.0, 10.0), 2.8, rock, rng)
+	# talus: rock fallen to the foot of every bank face, every 9-15 m round the pit
+	for b in BANKS:
+		var d := float(b) - BANK * 0.5 + 0.8
+		var s := rng.randf_range(3.0, 8.0)
+		while s < _contour_len(d):
+			var p: Vector2 = _contour(d, s)[0]
+			var r := rng.randf_range(2.2, 3.0)
+			if _free(p, r, 3.0):
+				_pile(p, r, rock if rng.randf() < 0.5 else rock_gray, rng)
+			s += rng.randf_range(9.0, 15.0)
 	# safety berms along each bench's crest: rows of rock with walk-through gaps
 	for b in BANKS:
 		_berm(float(b) + BANK * 0.5 + 0.9, rock_gray, rng)
-	# blasted-rock piles wherever there is flat room
-	for k in 90:
+	# blasted-rock piles wherever there is room on flat ground (the rim, mostly)
+	for k in 120:
 		var p := Vector2(rng.randf_range(3.0, HALF - 6.0), rng.randf_range(-HALF + 6.0, HALF - 6.0))
 		var r := rng.randf_range(2.0, 3.0)
-		if not _flat(p, r) or not _free(p, r, 4.0):
+		if not _flat(p, r * 0.5) or not _free(p, r, 3.5):
 			continue
 		_pile(p, r, rock if rng.randf() < 0.6 else rock_gray, rng)
 	_dust()
@@ -256,9 +271,9 @@ func _truck(at: Vector2, yaw: float, yellow: Material, dark: Material) -> void:
 				[Vector3(3.0, 1.6, 0.3), Vector3(0, 2.6, 5.35), dark]]:        # grille
 			var o: Vector3 = part[1]
 			_box(part[0], base + basis * Vector3(o.x * sx, o.y, o.z), part[2], Vector3(0, yw, 0), false)
-		# wheels sunk 0.35 m in the dust (probe floating_parts reads a turned cylinder's bottom face
+		# wheels sunk ~0.4 m in the dust (probe floating_parts reads a turned cylinder's bottom face
 		# as its side: a corner has to reach under the floor)
-		for w in [Vector3(2.3, 1.25, 3.3), Vector3(-2.3, 1.25, 3.3), Vector3(2.3, 1.25, -3.0), Vector3(-2.3, 1.25, -3.0)]:
+		for w in [Vector3(2.3, 1.15, 3.3), Vector3(-2.3, 1.15, 3.3), Vector3(2.3, 1.15, -3.0), Vector3(-2.3, 1.15, -3.0)]:
 			var wheel := MeshInstance3D.new()
 			var cm := CylinderMesh.new()
 			cm.top_radius = 1.6
@@ -317,10 +332,57 @@ func _pile(p: Vector2, r: float, mat: Material, rng: RandomNumberGenerator) -> v
 		var k := 1.0 - o.length() / r * 0.5  # the middle rocks the tallest
 		var s := Vector3(rng.randf_range(1.6, 2.6), rng.randf_range(1.9, 3.2) * k, rng.randf_range(1.6, 2.6))
 		var rot := Vector3(rng.randf_range(-0.14, 0.14), rng.randf() * PI, rng.randf_range(-0.14, 0.14))
+		var q := p + o
+		s = _clear_top(s, rot, q, s.x * 0.7)
 		for sx in [-1.0, 1.0]:
-			var q := Vector2((p.x + o.x) * sx, p.y + o.y)
+			var qq := Vector2(q.x * sx, q.y)
 			var r2 := Vector3(rot.x, rot.y * sx, rot.z * sx)
-			_box(s, Vector3(q.x, ground_min(q.x, q.y, s.x * 0.7) - 0.45 - MapScene.box_low(s, r2), q.y), mat, r2)
+			_box(s, Vector3(qq.x, ground_min(qq.x, qq.y, s.x * 0.7) - 0.45 - MapScene.box_low(s, r2), qq.y), mat, r2)
+
+## V55: a rock set 0.45 m into the lowest ground under it, made tall enough that the lowest corner of
+## its top stays 0.75 m over the highest ground there -- on a bank its uphill side would otherwise
+## leave a 0.37-0.6 m ledge the navmesh climbs (agent_max_climb) and a mech can't (Mech._MAX_STEP).
+func _clear_top(s: Vector3, rot: Vector3, at: Vector2, r: float) -> Vector3:
+	var lo := ground_min(at.x, at.y, r)
+	var hi := ground_y(at.x, at.y)
+	for k in 8:
+		var d := Vector2.from_angle(k * PI * 0.25) * r
+		hi = maxf(hi, ground_y(at.x + d.x, at.y + d.y))
+	var b := Basis.from_euler(rot)
+	for i in 3:
+		var top := INF
+		for k in 4:
+			top = minf(top, (b * Vector3(s.x * (0.5 if k & 1 else -0.5), s.y * 0.5, s.z * (0.5 if k & 2 else -0.5))).y)
+		var short := (hi + 0.75) - (lo - 0.45 - MapScene.box_low(s, rot) + top)
+		if short <= 0.0:
+			break
+		s.y += short + 0.05
+	return s
+
+## An excavator (x >= 0, mirrored; local +z = the bucket end): tracks, turntable body, counterweight,
+## cab, and the boom, stick and bucket reaching forward -- all boxes you bump into (V59).
+func _excavator(at: Vector2, yaw: float, yellow: Material, dark: Material) -> void:
+	_taken.append(Vector3(at.x + sin(yaw) * 2.4, at.y + cos(yaw) * 2.4, 6.0))
+	var boom_p := deg_to_rad(-40.0)
+	var stick_p := deg_to_rad(64.0)
+	var boom_end := Vector3(0.7, 2.8, 1.5) + Vector3(0, -sin(boom_p), cos(boom_p)) * 5.0
+	var stick_end := boom_end + Vector3(0, -sin(stick_p), cos(stick_p)) * 5.0
+	for sx in [-1.0, 1.0]:
+		var c := Vector2(at.x * sx, at.y)
+		var yw: float = yaw * sx
+		var g := ground_min(c.x, c.y, 3.5)
+		var basis := Basis(Vector3.UP, yw)
+		var base := Vector3(c.x, g, c.y)
+		for part in [[Vector3(4.6, 1.4, 5.6), Vector3(0, 0.6, 0), dark, 0.0, true],       # tracks
+				[Vector3(3.8, 1.5, 4.2), Vector3(0, 2.05, -0.4), yellow, 0.0, true],       # body
+				[Vector3(3.8, 1.0, 1.0), Vector3(0, 2.3, -2.9), dark, 0.0, true],          # counterweight
+				[Vector3(1.5, 1.7, 1.8), Vector3(-1.1, 3.65, 0.9), yellow, 0.0, true],     # cab
+				[Vector3(1.3, 0.8, 0.1), Vector3(-1.1, 3.9, 1.85), dark, 0.0, false],      # window
+				[Vector3(0.9, 0.9, 5.0), (Vector3(0.7, 2.8, 1.5) + boom_end) * 0.5, yellow, boom_p, true],
+				[Vector3(0.7, 0.7, 5.0), (boom_end + stick_end) * 0.5, yellow, stick_p, true],
+				[Vector3(1.6, 1.5, 1.4), Vector3(0.7, 0.65, stick_end.z + 0.2), dark, 0.0, true]]:  # bucket
+			var o: Vector3 = part[1]
+			_box(part[0], base + basis * Vector3(o.x * sx, o.y, o.z), part[2], Vector3(part[3], yw, 0), part[4])
 
 func _sky() -> void:
 	var env := own_environment()
@@ -337,7 +399,7 @@ func _sky() -> void:
 	own_sky(env).sky_material = sm
 	env.fog_enabled = true
 	env.fog_light_color = Color("#cfbc98")
-	env.fog_density = 0.0022
+	env.fog_density = 0.0014
 	env.fog_sky_affect = 0.4
 	env.ambient_light_color = Color("#d6c3a0")
 	env.ambient_light_energy = 0.7

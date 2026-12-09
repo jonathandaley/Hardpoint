@@ -1143,8 +1143,8 @@ func _on_find_sp_pressed() -> void:
 	if box == null:
 		box = VBoxContainer.new()
 		box.name = "MapChoices"
-		box.position = Vector2(160, 80)
-		box.custom_minimum_size.x = 320
+		box.position = Vector2(110, 80)  # T665: 3 columns, 420 wide, centered on the 640 px screen
+		box.custom_minimum_size.x = 420
 		box.add_theme_constant_override("separation", 6)
 		$FindMatchPanel.add_child(box)
 		var head := Label.new()
@@ -1152,8 +1152,8 @@ func _on_find_sp_pressed() -> void:
 		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		head.add_theme_font_size_override("font_size", 20)
 		box.add_child(head)
-		var grid := GridContainer.new()  # two columns: 8+ maps fit the 360 px screen
-		grid.columns = 2
+		var grid := GridContainer.new()  # T665: three columns -- 11 maps in two ran off the 360 px screen
+		grid.columns = 3
 		box.add_child(grid)
 		for i in MAPS.size():
 			var btn := Button.new()
