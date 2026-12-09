@@ -64,19 +64,20 @@ func _ready() -> void:
 		_fail("a slow bot with no quick teammate alive left the beacons to nobody")
 		return
 	quick.set("is_dead", false)
-	# Bulwark pilots: squads with 4+ slow mechs of 5 -- ~6% when every mech is equally likely
+	# Bulwark pilots: squads with 4+ slow mechs of 5 -- ~4.5% when every mech is equally likely
 	var fixed: String = Game.fixed_bots
 	Game.fixed_bots = ""
 	var lobby: GDScript = load("res://scripts/Lobby.gd")
 	var heavy := 0
-	for i in 1000:
+	for i in 3000:  # T660: 1000 draws flaked ~4% once the Eiger joined the roster (mean 118 vs the 100 line)
 		var n := 0
 		for e in lobby.call("_default_bot_squad", 0):
 			n += int(float(load(String(e["mech"])).walk_speed) < 1.25)
 		heavy += int(n >= 4)
 	Game.fixed_bots = fixed
-	if heavy < 100:
-		_fail("no heavy-leaning pilots: %d of 1000 squads had 4+ slow mechs (~60 by chance alone)" % heavy)
+	# 5 slow mechs of 15: ~4.5% of squads 4+ slow by chance (~135 of 3000, sd 11); a quarter of pilots at 3x: ~11.8% (~354, sd 18)
+	if heavy < 240:
+		_fail("no heavy-leaning pilots: %d of 3000 squads had 4+ slow mechs (~135 by chance alone)" % heavy)
 		return
-	print("[probe] hunt_role done (%d of 1000 squads heavy)" % heavy)
+	print("[probe] hunt_role done (%d of 3000 squads heavy)" % heavy)
 	get_tree().quit(0)
