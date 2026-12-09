@@ -332,8 +332,18 @@
   // ========================= FROST BEAM (T664) =============================
   // game-side addition: a squat emitter under a banded coolant canister, cooling collars down a short
   // barrel, a wide lens housing with a pale cyan tell (the beam's color).
+  // The whole model sits a hair off center (FROST_NUDGE, kit units): at 0 some of its faces lay within 1 mm of
+  // Swift's / Kanchenjunga's / Vesuvius's body faces (probe weapon_zfight: z-fighting); this nudge clears
+  // every mech x hardpoint by >= 1.4 mm (solved from the probe's --dump, as tools/art/zfight_solve.py does).
   const C_FROST = 0xb8f2ff;
-  function FrostBeam(M) {
+  const FROST_NUDGE = [-0.0145, -0.001, 0.003];
+  function FrostBeam(Mk) {
+    const [nx, ny, nz] = FROST_NUDGE;
+    const M = {
+      armor: Mk.armor, detail: Mk.detail, mid: Mk.mid, dark: Mk.dark,
+      box: (sx, sy, sz, px, py, pz, ...r) => Mk.box(sx, sy, sz, px + nx, py + ny, pz + nz, ...r),
+      glow: (c, x, y, z, ...r) => Mk.glow(c, x + nx, y + ny, z + nz, ...r),
+    };
     const A = M.armor, D = M.detail, MI = M.mid, K = M.dark;
     M.box(0.32, 0.30, 0.56, 0, 0.00, -0.06, A);            // emitter body
     M.box(0.20, 0.18, 0.46, 0, 0.24, -0.08, MI);           // coolant canister

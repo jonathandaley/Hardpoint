@@ -1,6 +1,6 @@
 extends Node
 # T296 probe: on every roster mech, the drawn laser beam and arc bolt end where the shot lands
-# (within 0.3 m) -- the beam lives under the weapon, so the weapon's scale (weapon_scale 1.3 on
+# (within 0.3 m; T664: and the frost beam) -- the beam lives under the weapon, so the weapon's scale (weapon_scale 1.3 on
 # five mechs since T265, body_scale) must not stretch or shrink it.
 
 const SlotDef := preload("res://scripts/WeaponSlotDef.gd")
@@ -40,7 +40,8 @@ func _ready() -> void:
 		me.invincible = true
 		var fwd: Vector3 = -(me.get("torso") as Node3D).global_transform.basis.z
 		fwd = Vector3(fwd.x, 0, fwd.z).normalized()
-		for wpath in ["res://scenes/weapons/LaserCannonLight.tscn", "res://scenes/weapons/ArcWeaponLight.tscn"]:
+		for wpath in ["res://scenes/weapons/LaserCannonLight.tscn", "res://scenes/weapons/ArcWeaponLight.tscn",
+				"res://scenes/weapons/FrostBeamLight.tscn"]:  # T664
 			var slot := SlotDef.new()
 			slot.slot_size = 0
 			slot.position = me.get_weapons()[0].position if not me.get_weapons().is_empty() else Vector3(0, 2.0, 0)
@@ -53,7 +54,17 @@ func _ready() -> void:
 				await get_tree().physics_frame
 			var end_drawn: Vector3
 			var end_hit: Vector3
-			if wpath.contains("Laser"):
+			if wpath.contains("FrostBeam"):  # T664: the beam ends where the gun's line to the target meets its hull
+				var cam: Camera3D = me.get("camera")
+				cam.look_at(foe.call("center_mass"))
+				w.call("_do_fire")
+				var beam: MeshInstance3D = w.get("_beam")
+				end_drawn = beam.global_transform * Vector3(0, 0, -0.5)
+				var q := PhysicsRayQueryParameters3D.create(w.global_position, foe.call("center_mass"))
+				q.exclude = me.get_exclude_rids()
+				var h := me.get_world_3d().direct_space_state.intersect_ray(q)
+				end_hit = h.position if not h.is_empty() else foe.call("center_mass")
+			elif wpath.contains("Laser"):
 				var cam: Camera3D = me.get("camera")
 				cam.look_at(foe.call("center_mass"))
 				w.call("_do_fire")
