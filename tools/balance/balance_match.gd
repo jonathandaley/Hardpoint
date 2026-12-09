@@ -182,6 +182,7 @@ func _ready() -> void:
 				"lock_s": (_lock[m][1] * 0.5) if _lock.has(m) else 0.0,
 				"shots": s["shots"], "hits": s["hits"], "abil": s["abil"], "beacon_s": s["beacon_s"], "healed": float(m.get("healed_others_total")),
 				"near_ally_s": s["near_ally_s"], "press_allies": s["press_allies"], "press_hurt": s["press_hurt"], "caps": s["caps"],
+				"target_s": s["target_s"], "ready_s": s["ready_s"], "fire_s": s["fire_s"], "claim_s": s["claim_s"],  # T651
 				"band": (s["band"] as Array).map(func(x): return snappedf(x, 0.1))}))
 	for key in _pairs:
 		var ab: PackedStringArray = String(key).split("|")
@@ -246,7 +247,8 @@ func _census(arena: Node, t: int) -> void:
 				m.damage_event.connect(_on_damage.bind(m))
 				m.died.connect(_on_died.bind(m))
 				_st[m] = {"shots": 0, "hits": 0, "abil": 0, "beacon_s": 0.0, "caps": 0, "assists": 0, "band": [0.0, 0.0, 0.0, 0.0], "hurt": {},
-					"near_ally_s": 0.0, "press_allies": 0, "press_hurt": 0}  # T601
+					"near_ally_s": 0.0, "press_allies": 0, "press_hurt": 0,  # T601
+					"target_s": 0.0, "ready_s": 0.0, "fire_s": 0.0, "claim_s": 0.0}  # T651
 				for w in m.get_weapons():
 					w.hit_confirmed.connect(_on_hit.bind(m))
 				var src: Node = m.get("_input_source")
@@ -254,8 +256,11 @@ func _census(arena: Node, t: int) -> void:
 					src.set("aim_model", "human")
 			if not m.is_dead and _born.has(m):  # stall share: alive, < 0.15 m since the last census
 				var st: Array = _still.get(m, [0, 0, m.global_position])
-				st[0] += 1
-				if (m.global_position - (st[2] as Vector3)).length() < 0.15:
+				# T651: a planted ANCHOR stands still on purpose -- not a stall (v3_r4 read Denali 27% "stuck")
+				var planted: bool = float((m.get("_ability_active_timers") as Dictionary).get("anchor", 0.0)) > 0.0
+				if not planted:
+					st[0] += 1
+				if not planted and (m.global_position - (st[2] as Vector3)).length() < 0.15:
 					st[1] += 1
 				st[2] = m.global_position
 				_still[m] = st
@@ -285,6 +290,20 @@ func _census(arena: Node, t: int) -> void:
 				for b in beacons:
 					if ((b.get("_capturers") as Dictionary).get(team, []) as Array).has(m):
 						_st[m]["beacon_s"] += 0.5
+				# T651 (bot play checker): what the bot's own AI saw -- a target; that target in its gun's range with a
+				# clear shot (it could fire); firing; heading for a beacon (a claim) -- sampled every census (0.5 s)
+				var ai: Node = m.get("_input_source")
+				if ai != null and ai.has_method("_fire_range"):
+					var tgt = ai.get("_target")
+					if tgt != null and is_instance_valid(tgt) and not tgt.get("is_dead"):
+						_st[m]["target_s"] += 0.5
+						if ai.get("_has_clear_shot") and m.global_position.distance_to(tgt.global_position) <= float(ai.call("_fire_range", m)):
+							_st[m]["ready_s"] += 0.5
+					if ai.get("_firing"):
+						_st[m]["fire_s"] += 0.5
+					var cb = ai.get("_claimed_beacon")
+					if cb != null and is_instance_valid(cb):
+						_st[m]["claim_s"] += 0.5
 				# T339: a lock is possible when the bot's target is in sight and inside lock range
 				if m.has_lock_weapon():
 					var src: Node = m.get("_input_source")
