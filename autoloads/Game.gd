@@ -561,7 +561,9 @@ func player_token() -> String:
 		cfg.load(_SAVE_PATH)
 		var t: String = cfg.get_value("net", "token", "")
 		if t == "":
-			t = "%08x%08x%08x%08x" % [randi(), randi(), randi(), randi()]
+			# T643: OS random bytes -- the global randi() is seeded from the clock, and two clients started together
+			# (rejoin_reassign_gap) drew the same token: one rejoin took the other's held slot, the other spectated
+			t = Crypto.new().generate_random_bytes(16).hex_encode()
 			cfg.set_value("net", "token", t)
 			cfg.save(_SAVE_PATH)
 		profile["token"] = t

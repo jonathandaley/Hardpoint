@@ -1,0 +1,70 @@
+{
+  "name": "rejoin_reassign_gap",
+  "dedicated": true,
+  "menu": true,
+  "chaos": true,
+  "seed": 643,
+  "port": 8942,
+  "map_path": "res://resources/maps/MathTemple.tres",
+  "duration_ticks": 1900,
+  "server_opts": {
+    "team_size": 2,
+    "min_players": 2,
+    "bot_fill": true,
+    "map_path": "res://resources/maps/MathTemple.tres"
+  },
+  "actions": [
+    {
+      "tick": 300,
+      "peer": "client_1",
+      "action": "pause_quit"
+    },
+    {
+      "tick": 300,
+      "peer": "client_2",
+      "action": "pause_quit"
+    },
+    {
+      "tick": 400,
+      "peer": "client_1",
+      "action": "rejoin"
+    },
+    {
+      "tick": 500,
+      "peer": "client_2",
+      "action": "rejoin"
+    },
+    {
+      "tick": 1250,
+      "peer": "client_1",
+      "action": "self_destruct"
+    }
+  ],
+  "oracles": [
+    "dedicated",
+    "spawn_join",
+    "team_assignment",
+    "transform_desync",
+    "health_desync",
+    "crash_scan",
+    "log_flood",
+    "rpc_integrity",
+    "peer_closed",
+    "bot_takeover",
+    "parity"
+  ],
+  "_comment": "T643 (chaos_63): both clients leave and rejoin 100 ticks apart, each load stretched to 8 s (late_ready_delay_s on both: process names and roster slots may swap, M2.4) -- the first one's connect, and its 'takes back the slot' reassign broadcast, lands inside the second one's hello-to-connect gap and never reaches it. After both are in, client_1 self-destructs and its bot picks the next mech: before T643 the second rejoiner still knew client_1 by its old peer id, so _rpc_spawn_next_mech found no roster entry and spawned nothing (Node not found RPC errors, parity spawn). Its log must show '[Arena] late resync: peer X is now Y' (the path ran).",
+  "peers": {
+    "server": {},
+    "client_1": {
+      "bot": true,
+      "squad": "random",
+      "late_ready_delay_s": 8.0
+    },
+    "client_2": {
+      "bot": true,
+      "squad": "random",
+      "late_ready_delay_s": 8.0
+    }
+  }
+}

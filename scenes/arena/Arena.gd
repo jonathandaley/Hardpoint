@@ -878,7 +878,8 @@ func late_join_connected(id: int, token: String) -> void:
 func _late_resync(id: int) -> void:
 	var st := late_state("")
 	_rpc_late_resync.rpc_id(id, {"mechs": st["mechs"], "beacons": st["beacons"], "scores": st["scores"],
-		"elapsed": st["elapsed"], "slot_used": st["slot_used"]})
+		"elapsed": st["elapsed"], "slot_used": st["slot_used"],
+		"peers": (st["roster"] as Array).map(func(e): return int(e.get("peer_id", 0)))})  # T643
 	# T563 (chaos_36): the joiner built every mech with full mags and ammo syncs only on change -- send it
 	# each mech's as broadcast (after the resync, which adds the mechs it lacked: one ordered stream)
 	for t in 2:
@@ -931,6 +932,17 @@ func _rpc_late_resync(st: Dictionary) -> void:
 	var mechs = st.get("mechs")
 	if multiplayer.is_server() or not mechs is Array:
 		return
+	# T643 (chaos_63): another player's rejoin ("takes back the slot") broadcast its reassign inside this joiner's
+	# hello-to-connect gap, so it still knew that player by the old peer id -- their next spawn found no roster
+	# entry and spawned nothing (Node not found RPC errors). The server's roster ids now come with the resync.
+	var peers = st.get("peers")
+	if peers is Array:
+		var roster: Array = Game.mp_active_match["roster"]
+		for i in mini(roster.size(), peers.size()):
+			var now := int(roster[i].get("peer_id", 0))
+			if peers[i] is int and int(peers[i]) > 0 and now > 0 and int(peers[i]) != now:
+				print("[Arena] late resync: peer %d is now %d" % [now, int(peers[i])])
+				_remap_peer(now, int(peers[i]))
 	var at := [0, 0]
 	var added := {}
 	for e in mechs:
