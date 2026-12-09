@@ -37,6 +37,9 @@ SHORT = {"Flamer", "Shotgun"}  # INFERNO / SHOTGUN (scene names as logged in "wp
 # AIM compares aim levels only where the aim decides the hit: lock-on, lobbed and area weapons hit about the same
 # either way (v3_r4: ARC / MORTAR / ORBITAL read "Elite worse" by 2-4 points)
 AIMED = {"Rifle", "Sniper", "MachineGun", "Shotgun", "LaserCannon", "Patience"}
+# FIRE samples the AI's trigger every 0.5 s; a charged gun releases in one tick (check1: PATIENCE "fires 0%" with 2,141
+# shots), so it is judged by SILENT (lives with chances and no shot) only
+CHARGED = {"Patience"}
 SILENT_MAX = 0.25
 ABIL_ZERO_MAX = 0.5
 ABIL_SPAM = 6.0
@@ -78,7 +81,7 @@ def check(lives, teams):
             ready = sum(d.get("ready_s", 0.0) for d in ls)
             fire = sum(d.get("fire_s", 0.0) for d in ls)
             target = sum(d.get("target_s", 0.0) for d in ls)
-            if ready >= 30.0 and fire / ready < FIRE_MIN:
+            if w not in CHARGED and ready >= 30.0 and fire / ready < FIRE_MIN:
                 flags.append(("FIRE", w, "fires %.0f%% of the %.0f s it could (in range, clear shot)" % (100 * fire / ready, ready)))
             if w in SHORT and target >= 30.0 and ready / target < REACH_MIN:
                 flags.append(("REACH", w, "in range of its target %.0f%% of the %.0f s it has one" % (100 * ready / target, target)))
@@ -122,6 +125,18 @@ def check(lives, teams):
                     flags.append(("ABILITY", m, "never used in %.0f%% of %d lives that had the chance" % (100 * zero, len(fighting))))
                 if rate > ABIL_SPAM:
                     flags.append(("ABILITY", m, "%.1f uses a fighting minute (spam?)" % rate))
+    # per setup and mode too: a mech's median hid check1's Vesuvius:SWARM standing still 32% in deathmatch
+    by_setup = collections.defaultdict(list)
+    for d in lives:
+        if d["alive_s"] > 30:
+            by_setup[(d["mech"] + ":" + d["wpn"], d["_mode"])].append(d)
+    for (setup, mode), ls in sorted(by_setup.items()):
+        if len(ls) >= 8:
+            stall = statistics.median(d["stall"] for d in ls)
+            if stall > STALL_MAX:
+                idle = sum(max(0.0, d["alive_s"] - d.get("target_s", d["alive_s"])) for d in ls) / max(1.0, sum(d["alive_s"] for d in ls))
+                flags.append(("STUCK", setup, "%s: median stall %.0f%% over %d lives (%.0f%% of their time with no target)"
+                              % (mode, 100 * stall, len(ls), 100 * idle)))
     if new:
         all_cap = total = 0
         for (_, _), ls in teams.items():
