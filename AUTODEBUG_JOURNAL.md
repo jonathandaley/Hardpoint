@@ -191,3 +191,6 @@ T667 silence_guns at match end (arc_match_end@bad 0/10, was ~3/15); T668 wall pl
 
 ## 2026-12-09 -- T669 / T659 / T666 (measured)
 T669 rejoiner walls (helper): wall_rejoin scenario PASS with the wall on the rejoiner from its first tick back. T659 bot_park (helper): a random map powerup near the route, not the trunk pin -- probe made deterministic. T666: 5v5 script tick 4.2-4.5 ms, breakdown in SPEC; charge-contact micro-cut; drawing needs a real display -> parked. Suite 279/279, net 100/100.
+
+## 2026-12-09 evening -- state before a Claude Code restart
+Pushed through T672. Queued, in order: T671 Eiger feet, T674 WALL 2 charges (user OK: both walls stand), T675 wall sinks, T673 bot_pickups flake, T676 fog curtains on maps, T677 rush spawn after capture, then T650/T652 balance rounds overnight (user: "can go whenever"). T666 parked (needs a real display). Nothing running; worktree .claude/worktrees/t660 is mutate_ai.py's, kept on purpose.
