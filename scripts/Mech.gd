@@ -824,6 +824,7 @@ func _die_impl() -> void:
 		if is_instance_valid(w):
 			w.on_fire_release()
 	$CollisionShape3D.disabled = true
+	_drop_wall()  # T663: its wall falls with it (every peer: the death RPC runs this on clients)
 	_launch_cockpit_pod()  # T267: every mech, on every peer (the death RPC runs this on clients)
 	visible = false
 	died.emit()
@@ -1737,6 +1738,8 @@ func _activate_ability(ability: Resource) -> void:
 		"stomp":
 			_stomp()
 			_stomp_fx()
+		"wall":
+			_raise_wall(ability.duration)  # T663: the server places it; every peer builds it (_rpc_wall)
 		"charge":
 			_charge_press()  # T473: no recharge, no activation
 			return
@@ -1811,6 +1814,8 @@ func _deactivate_ability(key: String) -> void:
 			anchored = false
 		"field_repair":
 			_set_field_repair(false)
+		"wall":
+			_drop_wall()  # T663: then _rpc_ability_deactivated drops it on the clients
 	for ability in _abilities:
 		if ability.effect_key == key:
 			_ability_cooldowns[key] = ability_cooldown(ability)
@@ -1956,6 +1961,79 @@ func _stomp_ring() -> void:
 	tw.tween_property(ring, "scale", Vector3(STOMP_R, 1.0, STOMP_R), 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.45)
 	tw.chain().tween_callback(ring.queue_free)
+
+# ---- T663: Eiger WALL (effect_key "wall", a duration ability) ----
+# User 2026-12-09 (picked from the spare-usage proposals: "Heavy. WALL: drops a 6 m barrier in front for 8 s that
+# blocks shots both ways. Lets slow heavies hold beacons on open maps (Giza, Glacier) against snipers."): the server
+# stands a WALL_W x WALL_H x WALL_T slab WALL_AHEAD in front along the aim (flat), on the ground there -- its foot
+# WALL_SINK under the lowest point beneath it, so a slope leaves no gap -- and sends every peer the numbers
+# (_rpc_wall, call_local): one wall, the same everywhere, not each peer's own guess from its view of the mech. It
+# blocks shots, beams, missiles and mechs like terrain, from both sides (scripts/Wall.gd). One per mech: a new one
+# replaces the old. It drops when the ability ends (_deactivate_ability, _rpc_ability_deactivated) or the mech dies.
+# ponytail: a late joiner (T206: Arena.late_state) doesn't get a wall that is already standing -- it is gone in 8 s.
+# ponytail: the navmesh is baked once, so bots path into a wall and walk round it with the stuck escape (8 s).
+const WALL_W := 6.0
+const WALL_H := 3.5      # above the ground under its middle
+const WALL_T := 0.5
+const WALL_AHEAD := 4.0  # m from the mech's feet to the wall's middle
+const WALL_SINK := 0.4
+const _Wall := preload("res://scripts/Wall.gd")
+var wall: Node3D = null  # this mech's wall while it stands (every peer)
+
+## Server: where the wall goes -> every peer builds it there.
+func _raise_wall(secs: float) -> void:
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		return
+	var fwd := -get_aim_basis().z
+	fwd.y = 0.0
+	if fwd.length_squared() < 0.0001:
+		fwd = -global_transform.basis.z
+		fwd.y = 0.0
+	fwd = fwd.normalized()
+	var c := global_position + fwd * WALL_AHEAD
+	var across := Vector3(-fwd.z, 0.0, fwd.x)
+	var mid := _wall_ground_y(c)
+	var lo := mid
+	for k in [-0.5, 0.5]:
+		lo = minf(lo, _wall_ground_y(c + across * WALL_W * k))
+	var foot := lo - WALL_SINK
+	var top := mid + WALL_H
+	rpc(&"_rpc_wall", Vector3(c.x, 0.5 * (top + foot), c.z), atan2(-fwd.x, -fwd.z), top - foot, secs)
+
+## The ground under `p` (the world only: mechs and other walls don't count); our feet's height if none.
+func _wall_ground_y(p: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, global_position.y + 4.0, p.z), Vector3(p.x, global_position.y - 12.0, p.z), 1)
+	var ex: Array = []
+	for n in get_tree().get_nodes_in_group("mechs") + get_tree().get_nodes_in_group("walls"):
+		if n is CollisionObject3D:
+			ex.append((n as CollisionObject3D).get_rid())
+	q.exclude = ex
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return float(hit.position.y) if not hit.is_empty() else global_position.y
+
+## Every peer: this mech's wall, `h` tall, centered at `at`, its face turned `yaw` (the server's numbers).
+@rpc("authority", "call_local", "reliable")
+func _rpc_wall(at: Vector3, yaw: float, h: float, secs: float) -> void:
+	if not is_inside_tree():  # V50
+		return
+	_drop_wall()
+	var w := _Wall.new()
+	w.name = "Wall_%s" % name
+	get_parent().add_child(w)
+	w.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
+	w.setup(Vector3(WALL_W, h, WALL_T), secs + 1.0, Game.team_color(team))  # + 1 s: the backstop never beats the RPC
+	wall = w
+
+func _drop_wall() -> void:
+	if is_instance_valid(wall) and not wall.is_queued_for_deletion():
+		if wall.get_parent() != null:
+			wall.get_parent().remove_child(wall)  # out of the physics world now, not at frame end (B72)
+		wall.queue_free()
+	wall = null
+
+func _exit_tree() -> void:
+	if is_instance_valid(wall) and not wall.is_queued_for_deletion():
+		wall.queue_free()  # T663: a freed mech takes its wall (no remove_child: the arena may be mid-teardown)
 
 # ---- T455: Heron FIELD REPAIR (effect_key "field_repair", a duration ability) ----
 # User 2026-11-17: "add as many mechs as you think are good" -- nobody supported the team. For the
@@ -2631,3 +2709,5 @@ func _rpc_ability_deactivated(slot: int) -> void:
 			_set_field_repair(false)
 		"anchor":
 			anchored = false
+		"wall":
+			_drop_wall()  # T663
