@@ -2027,17 +2027,42 @@ func _raise_wall(secs: float) -> void:
 		fwd = -global_transform.basis.z
 		fwd.y = 0.0
 	fwd = fwd.normalized()
-	var c := global_position + fwd * WALL_AHEAD
-	var across := Vector3(-fwd.z, 0.0, fwd.x)
-	var mid := _wall_ground_y(c)
-	var lo := mid
-	for k in [-0.5, 0.5]:
-		lo = minf(lo, _wall_ground_y(c + across * WALL_W * k))
-	var foot := lo - WALL_SINK
-	var top := mid + WALL_H
-	rpc(&"_rpc_wall", Vector3(c.x, 0.5 * (top + foot), c.z), atan2(-fwd.x, -fwd.z), top - foot, secs)
+	# T668 (review 2026-12-09): never on a mech (the capsule ended inside the slab: Jolt shoves it, its
+	# owner's prediction snaps) and never over a drop the ground probe can't reach (it floated) -- the
+	# first clear spot of WALL_TRIES along the aim, else no wall this time (the press is spent: ponytail)
+	for ahead: float in WALL_TRIES:
+		var c := global_position + fwd * ahead
+		var across := Vector3(-fwd.z, 0.0, fwd.x)
+		var mid := _wall_ground_y(c)
+		var ends := [_wall_ground_y(c - across * WALL_W * 0.5), _wall_ground_y(c + across * WALL_W * 0.5)]
+		if is_nan(mid) or is_nan(ends[0]) or is_nan(ends[1]):  # (minf would drop a NAN)
+			continue
+		var lo := minf(mid, minf(ends[0], ends[1]))
+		var foot := lo - WALL_SINK
+		var top := mid + WALL_H
+		var at := Vector3(c.x, 0.5 * (top + foot), c.z)
+		var yaw := atan2(-fwd.x, -fwd.z)
+		if _wall_hits_mech(at, yaw, top - foot):
+			continue
+		rpc(&"_rpc_wall", at, yaw, top - foot, secs)
+		return
 
-## The ground under `p` (the world only: mechs and other walls don't count); our feet's height if none.
+const WALL_TRIES := [WALL_AHEAD, WALL_AHEAD + 2.0, WALL_AHEAD + 4.0]
+
+## T668: would a slab here hold any mech (ours included) inside it?
+func _wall_hits_mech(at: Vector3, yaw: float, h: float) -> bool:
+	var box := BoxShape3D.new()
+	box.size = Vector3(WALL_W, h, WALL_T + 0.2)
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = box
+	q.transform = Transform3D(Basis(Vector3.UP, yaw), at)
+	q.collide_with_areas = false
+	for hit in get_world_3d().direct_space_state.intersect_shape(q, 8):
+		if (hit.collider as Node).is_in_group("mechs"):
+			return true
+	return false
+
+## The ground under `p` (the world only: mechs and other walls don't count); NAN if none within reach (T668).
 func _wall_ground_y(p: Vector3) -> float:
 	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, global_position.y + 4.0, p.z), Vector3(p.x, global_position.y - 12.0, p.z), 1)
 	var ex: Array = []
@@ -2046,7 +2071,7 @@ func _wall_ground_y(p: Vector3) -> float:
 			ex.append((n as CollisionObject3D).get_rid())
 	q.exclude = ex
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	return float(hit.position.y) if not hit.is_empty() else global_position.y
+	return float(hit.position.y) if not hit.is_empty() else NAN
 
 ## Every peer: this mech's wall, `h` tall, centered at `at`, its face turned `yaw` (the server's numbers).
 @rpc("authority", "call_local", "reliable")
