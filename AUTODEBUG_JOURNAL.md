@@ -182,3 +182,6 @@ quick_pick + start_sp_match("", pick); FIND MATCH button. Probe quick_match red 
 
 ## 2026-12-09 -- T658 + T661 + T662 batch verify
 Suite 266/266, net sweep green. Pushed together.
+
+## 2026-12-09 -- T663 + T664 + T665 merged (helpers) -- DONE
+Quarry, Eiger (WALL), frost beam; two conflicts (README counts, bot weights; Eiger FROST 1); NET_VERSION 10, NET_SIG updated. wall_net + frost_net green first run (frost really hit: 14 HP). Suite 275/275, net sweep 97/98: arc_match_end@bad loop_audio -- pre-existing (2/17 on the pre-merge commit) -> T667. selftest GREEN.
