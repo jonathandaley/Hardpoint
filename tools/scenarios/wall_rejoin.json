@@ -1,0 +1,88 @@
+{
+  "name": "wall_rejoin",
+  "seed": 6690,
+  "port": 8669,
+  "map_path": "res://resources/maps/MathTemple.tres",
+  "mech": "res://resources/mechs/Eiger.tres",
+  "duration_ticks": 1400,
+  "oracles": [
+    "wall_desync",
+    "transform_desync",
+    "health_desync",
+    "peer_closed",
+    "spawn_join",
+    "team_assignment",
+    "crash_scan",
+    "log_flood",
+    "rpc_integrity"
+  ],
+  "_comment": "T669 (review of T663; unrun when written): both peers fly the Eiger. At tick 100 the server's mech is put 12 m ahead of client_1's, facing it (place_mech ahead, as wall_net). client_1 quits through the pause menu at 150 (its mech a bot meanwhile, T123); at 250 the server raises its WALL -- the _rpc_wall broadcast never reaches the leaver -- and at 300 client_1 rejoins through the menus (T206) while the wall stands (to ~tick 730). Before T669 the rejoiner rebuilt every mech from Arena.late_state but no wall: wall_desync FAILs 'a wall on one side only' from its first ticks back until the wall drops. Now late_state (and the T557 connect resync) carries [position, yaw, height, s left] per mech and the joiner builds it with _rpc_wall's code: wall_desync must PASS (the same wall on the rejoined client, dropped with the server's by the ability-deactivated RPC). If the bot flying client_1's mech raised its own wall in the gap, that one comes over the same way. client_1 raises its own wall at 1000 (the normal path after a rejoin). transform_desync / health_desync: the rejoiner's mechs track the server's; peer_closed: the quitter left cleanly and came back flying its mech.",
+  "actions": [
+    {
+      "tick": 100,
+      "peer": "server",
+      "action": "place_mech",
+      "slot": "server",
+      "near": "client_1",
+      "ahead": 12
+    },
+    {
+      "tick": 150,
+      "peer": "client_1",
+      "action": "pause_quit"
+    },
+    {
+      "tick": 300,
+      "peer": "client_1",
+      "action": "rejoin"
+    }
+  ],
+  "peers": {
+    "server": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "pulses": [
+          {
+            "tick": 250,
+            "action": "ability"
+          }
+        ]
+      }
+    },
+    "client_1": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "pulses": [
+          {
+            "tick": 1000,
+            "action": "ability"
+          }
+        ]
+      }
+    }
+  }
+}

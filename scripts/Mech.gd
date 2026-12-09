@@ -2007,7 +2007,7 @@ func _stomp_ring() -> void:
 # (_rpc_wall, call_local): one wall, the same everywhere, not each peer's own guess from its view of the mech. It
 # blocks shots, beams, missiles and mechs like terrain, from both sides (scripts/Wall.gd). One per mech: a new one
 # replaces the old. It drops when the ability ends (_deactivate_ability, _rpc_ability_deactivated) or the mech dies.
-# ponytail: a late joiner (T206: Arena.late_state) doesn't get a wall that is already standing -- it is gone in 8 s.
+# T669: a late joiner / rejoiner gets a wall that is already standing from the late state (wall_state below).
 # ponytail: the navmesh is baked once, so bots path into a wall and walk round it with the stuck escape (8 s).
 const WALL_W := 6.0
 const WALL_H := 3.5      # above the ground under its middle
@@ -2085,6 +2085,33 @@ func _rpc_wall(at: Vector3, yaw: float, h: float, secs: float) -> void:
 	w.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
 	w.setup(Vector3(WALL_W, h, WALL_T), secs + 1.0, Game.team_color(team))  # + 1 s: the backstop never beats the RPC
 	wall = w
+
+## T669 (review of T663, 2026-12-09): a late joiner / rejoiner (T206 / T557 / T643) missed the _rpc_wall of a wall
+## already standing -- for up to 8 s its prediction walked through a wall the server has (pulled back) and its shots
+## looked to pass through. The server's late state carries each mech's wall as it stands now: [position, yaw, height,
+## s left], [] for none (Arena.late_state); the joiner builds it with _rpc_wall's own code (same node name, group and
+## parent; dropped by the same ability-deactivated / death paths) via apply_wall_state.
+func wall_state() -> Array:
+	if not is_instance_valid(wall) or wall.is_queued_for_deletion() or not wall.is_inside_tree() or wall.get_child_count() == 0:
+		return []
+	var box = wall.get_child(0).get("shape")
+	if not box is BoxShape3D:
+		return []
+	return [wall.global_position, wall.global_rotation.y, (box as BoxShape3D).size.y, maxf(0.0, float(wall.get("life")) - 1.0)]  # life: secs + 1 (_rpc_wall)
+
+## Joiner: this mech's wall as the server had it (a wall_state); [], spent or malformed (V41) -> none.
+func apply_wall_state(s) -> void:
+	var ok: bool = s is Array and s.size() == 4 and s[0] is Vector3 and (s[0] as Vector3).is_finite()
+	for i in [1, 2, 3]:
+		ok = ok and (s[i] is float or s[i] is int) and is_finite(float(s[i]))
+	if ok and float(s[3]) > 0.0 and float(s[2]) > 0.0:
+		var now := wall_state()
+		if not now.is_empty() and (now[0] as Vector3).distance_to(s[0]) < 0.01 and absf(angle_difference(float(now[1]), float(s[1]))) < 0.01 and absf(float(now[2]) - float(s[2])) < 0.01:
+			wall.set("life", float(s[3]) + 1.0)  # the same wall (the hello state's, at the resync): no second rise
+			return
+		_rpc_wall(s[0], float(s[1]), float(s[2]), float(s[3]))
+	else:
+		_drop_wall()
 
 func _drop_wall() -> void:
 	if is_instance_valid(wall) and not wall.is_queued_for_deletion():
