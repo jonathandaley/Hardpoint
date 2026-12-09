@@ -1402,7 +1402,7 @@ func _use_abilities(bot_mech: Node3D, fighting: bool, own_hp_pct: float, has_tar
 			"field_repair":  # T455: when it or an ally in reach is hurt
 				_ability_press = field_repair_wanted(bot_mech, own_hp_pct, fighting)
 			"wall":  # T663: cover in a ranged trade on / near a beacon, or hurt under fire
-				_ability_press = wall_wanted(bot_mech, has_target, dist, own_hp_pct)
+				_ability_press = wall_wanted(bot_mech, has_target, dist, own_hp_pct, fire_range)
 			"dash":  # T454: in a gunfight, burst along whatever it's strafing; charges spaced DASH_GAP_TICKS
 				_ability_press = fighting and has_target and dist <= fire_range \
 						and Engine.get_physics_frames() - _last_dash_frame > DASH_GAP_TICKS
@@ -1429,16 +1429,16 @@ static func field_repair_wanted(bot_mech: Node3D, own_hp_pct: float, fighting: b
 	return false
 
 ## T663 (user 2026-12-09: the WALL "Lets slow heavies hold beacons on open maps (Giza, Glacier) against snipers"):
-## an Eiger raises it trading shots at range (its target past WALL_RANGE_M with a clear line) on or near a beacon,
-## or hurt and hit just now -- only with its aim on the target, as the wall goes up along the aim, and never with
-## the target closer than the wall would stand (it would go up behind them).
+## an Eiger raises it trading shots at range (its target past WALL_RANGE_M, inside its guns' reach, a clear line)
+## on or near a beacon, or hurt and hit just now -- only with its aim on the target, as the wall goes up along the
+## aim, and never with the target closer than the wall would stand (it would go up behind them).
 const WALL_RANGE_M := 25.0
 const WALL_BEACON_M := 12.0  # "on or near a beacon": twice the capture ring (Beacon.CIRCLE_RADIUS)
 const WALL_HURT := 0.5
 const WALL_HURT_S := 1.5     # "under fire": damaged this recently
 const WALL_AIM_RAD := 0.3
 
-func wall_wanted(bot_mech: Node3D, has_target: bool, dist: float, own_hp_pct: float) -> bool:
+func wall_wanted(bot_mech: Node3D, has_target: bool, dist: float, own_hp_pct: float, fire_range: float) -> bool:
 	if not has_target or not _has_clear_shot or dist < Mech.WALL_AHEAD + 2.0:
 		return false
 	var to := _target.global_position - bot_mech.global_position
@@ -1449,7 +1449,7 @@ func wall_wanted(bot_mech: Node3D, has_target: bool, dist: float, own_hp_pct: fl
 		return false
 	if own_hp_pct < WALL_HURT and Engine.get_physics_frames() - _hurt_frame < int(WALL_HURT_S * Engine.physics_ticks_per_second):
 		return true
-	if dist < WALL_RANGE_M:
+	if dist < WALL_RANGE_M or dist > fire_range:
 		return false
 	for b in _beacons:
 		if is_instance_valid(b):
