@@ -88,7 +88,7 @@ MUTATIONS = [
 ]
 
 # bot-behavior probes (the catchers); any probe a mutation turns red counts, these are the ones run
-PROBES = """ai_dodge ai_passing_beacon ai_strike anchor beacon_contest_clears beacon_rush bot_combat bot_drops
+PROBES = """ai_dodge ai_passing_beacon ai_rules ai_strike anchor beacon_contest_clears beacon_rush bot_combat bot_drops
 bot_fire_range bot_heron_team bot_jump_travel bot_loadouts bot_lock_weapons bot_muzzle_los bot_park bot_pickups
 bot_plus bot_respawn_race bot_retarget bot_roster bot_rwf bot_spread bot_squad bot_start_spread charge dash
 difficulty_steps elite_kits field_repair fixed_bots hard_bots hunt_role idle_target jump_heal_once peek_hide

@@ -2,6 +2,9 @@ extends Node
 # T352 probe (HUMAN_FOUND 2026-11-08: "bots go for powerups but can't pick up coins"): a hurt Hard
 # bot with nobody to fight walks to a repair kit 12 m off on the navmesh and takes it; a coin
 # lying under a bot stays where it is.
+# T660 (mutate_ai no_pickups went uncaught): "fetched" = the kit is gone, not "health went up" -- the bot is a
+# Pegasus (--fixed-bots) and its jump-heal alone passed the old check. Its jump-heal is held on cooldown: the
+# hop landed it a level down, a long walk round to the kit.
 
 func _fail(msg: String) -> void:
 	push_error("[probe] bot_pickups FAIL: " + msg)
@@ -36,14 +39,31 @@ func _ready() -> void:
 		foe.set_physics_process(false)
 	ally.get("_input_source").set("difficulty", 3)
 	var nav_map: RID = arena.get_world_3d().navigation_map
-	var kit_at: Vector3 = NavigationServer3D.map_get_closest_point(nav_map, ally.global_position + Vector3(12, 0, 0))
+	# T660: the kit 12 m off with a straight walk there, never on its way to the enemies (behind it or to a side)
+	var to_foes: Vector3 = (arena.get("_team_mechs")[1 - team][0] as Node3D).global_position - ally.global_position
+	to_foes.y = 0.0
+	var at: Vector3 = NavigationServer3D.map_get_closest_point(nav_map, ally.global_position)
+	me.global_position = NavigationServer3D.map_get_closest_point(nav_map, at + to_foes * 0.5) + Vector3.UP  # the player takes coins: out of the way
+	var kit_at := Vector3.INF
+	for deg in [0.0, 90.0, -90.0, 45.0, -45.0]:
+		var p: Vector3 = NavigationServer3D.map_get_closest_point(nav_map, at - to_foes.normalized().rotated(Vector3.UP, deg_to_rad(deg)) * 12.0)
+		var path := NavigationServer3D.map_get_path(nav_map, at, p, true)
+		var l := 0.0
+		for k in range(1, path.size()):
+			l += path[k - 1].distance_to(path[k])
+		if absf(p.y - at.y) < 2.5 and at.distance_to(p) > 10.0 and l < at.distance_to(p) * 1.2:
+			kit_at = p
+			break
+	if kit_at == Vector3.INF:
+		_fail("no open level ground 12 m from the bot for the kit")
+		return
 	arena.call("_rpc_spawn_pickup", 7001, "repair", kit_at, 0)
 	ally.set("health", float(ally.get("max_health")) * 0.4)
-	var h0: float = ally.get("health")
+	(ally.get("_ability_cooldowns") as Dictionary)["jump_heal"] = 100.0  # T660: no hop off its level (a long way round)
 	var took := false
 	for i in 60 * 10:
 		await get_tree().physics_frame
-		if float(ally.get("health")) > h0 + 1.0:
+		if not (arena.get("_pickups") as Dictionary).has(7001):
 			took = true
 			break
 	if not took:
