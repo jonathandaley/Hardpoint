@@ -4,7 +4,8 @@ extends Node3D
 # (no projectile) plays no hit_impact sound for any weapon, the beam / hitscan weapons included;
 # a projectile's hit still does; and every projectile on_hit passes by_projectile.
 
-const HITSCAN := ["LaserCannonLight", "LaserCannonHeavy", "ArcWeaponLight", "ArcWeaponHeavy", "PatienceHeavy"]
+const HITSCAN := ["LaserCannonLight", "LaserCannonHeavy", "ArcWeaponLight", "ArcWeaponHeavy", "PatienceHeavy",
+	"FrostBeamLight", "FrostBeamHeavy"]  # T664
 
 func _impacts() -> int:
 	return get_tree().root.get_children().filter(func(n): return n is AudioStreamPlayer3D and (n as AudioStreamPlayer3D).stream != null and (n as AudioStreamPlayer3D).stream.resource_path.ends_with("hit_impact.wav")).size()

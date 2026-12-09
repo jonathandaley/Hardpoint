@@ -329,10 +329,31 @@
     M.glow(C_ORBITAL, -0.15, 0.64, 0.10, 0.10, 0.4);        // beacon tell
   }
 
+  // ========================= FROST BEAM (T664) =============================
+  // game-side addition: a squat emitter under a banded coolant canister, cooling collars down a short
+  // barrel, a wide lens housing with a pale cyan tell (the beam's color).
+  const C_FROST = 0xb8f2ff;
+  function FrostBeam(M) {
+    const A = M.armor, D = M.detail, MI = M.mid, K = M.dark;
+    M.box(0.32, 0.30, 0.56, 0, 0.00, -0.06, A);            // emitter body
+    M.box(0.20, 0.18, 0.46, 0, 0.24, -0.08, MI);           // coolant canister
+    [0.10, -0.26].forEach(z => M.box(0.24, 0.22, 0.04, 0, 0.24, z, K));  // canister bands
+    M.box(0.04, 0.04, 0.24, 0, 0.16, 0.28, K);             // feed line to the barrel
+    M.box(0.16, 0.16, 0.50, 0, 0.00, 0.44, MI);            // barrel
+    for (let i = 0; i < 3; i++) M.box(0.30, 0.30, 0.05, 0, 0.00, 0.30 + i * 0.12, D);  // cooling collars
+    M.box(0.30, 0.30, 0.10, 0, 0.00, 0.72, K);             // lens housing
+    M.box(0.20, 0.20, 0.04, 0, 0.00, 0.79, MI);            // lens
+    M.glow(C_FROST, 0, 0.00, 0.81, 0.30, 0.14);            // pale cyan lens tell
+    M.box(0.20, 0.16, 0.26, 0, -0.22, -0.04, D);           // under-pack
+    grip(M, 0, -0.26);
+    M.box(0.16, 0.24, 0.36, 0, -0.02, -0.44, A);           // stock
+    M.box(0.18, 0.28, 0.07, 0, -0.02, -0.62, K);
+  }
+
   window.WEAPONS = {
     Rifle, Sniper, MachineGun, Shotgun,
     MissileL, MissileH, RocketLauncher,
-    LaserCannon, ArcWeapon, Patience, AerialStrike, OrbitalStrike, Flamer, Mortar,
+    LaserCannon, ArcWeapon, Patience, AerialStrike, OrbitalStrike, Flamer, Mortar, FrostBeam,
     _meta: { MISSILES_L, MISSILES_H, C_LASER, C_ARC, C_PATIENCE, C_ORBITAL },
   };
 })();

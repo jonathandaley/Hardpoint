@@ -901,6 +901,13 @@ func _update_boost_status() -> void:
 		st.add_theme_constant_override("outline_size", 2)
 		st.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 		boost_status.add_child(st)
+		var fr := Label.new()  # T664: a frost beam's slow, while frost_s runs
+		fr.name = "Frosted"
+		fr.add_theme_font_size_override("font_size", 9)
+		fr.add_theme_color_override("font_color", VFX.FROST_FLECK_COLOR)
+		fr.add_theme_constant_override("outline_size", 2)
+		fr.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		boost_status.add_child(fr)
 		add_child(boost_status)
 	var alive: bool = is_instance_valid(_player_mech) and not _player_mech.get("is_dead")
 	var any := false
@@ -915,6 +922,10 @@ func _update_boost_status() -> void:
 	st.visible = stomped > 0.0
 	st.text = "STOMPED -%d%% DMG %ds" % [roundi((1.0 - Mech.STOMP_WEAKEN_K) * 100.0), ceili(stomped)]  # fits the minimap's width
 	any = any or st.visible
+	var fr := boost_status.get_node("Frosted") as Label
+	fr.visible = alive and "frost_s" in _player_mech and float(_player_mech.get("frost_s")) > 0.0
+	fr.text = "FROSTED -%d%% SPEED" % roundi((1.0 - Mech.FROST_SLOW_K) * 100.0)
+	any = any or fr.visible
 	if not any or minimap == null or not minimap.visible:
 		boost_status.visible = false
 		return

@@ -149,9 +149,9 @@ func _find_targets() -> void:
 	if pawn != null and pawn.has_signal("damage_event"):
 		pawn.damage_event.connect(_on_pawn_hit)  # T577: beams -> jink
 
-## T577: a beam (laser / arc / flamer) on us keeps the jink going; one roll per engagement.
+## T577: a beam (laser / arc / flamer / T664 frost) on us keeps the jink going; one roll per engagement.
 func _on_pawn_hit(_amount: float, source: Node) -> void:
-	if not (source is LaserCannon or source is ArcWeapon or source is Flamer):
+	if not (source is LaserCannon or source is ArcWeapon or source is Flamer or source is FrostBeam):
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _beam_seen > BEAM_FORGET_S:

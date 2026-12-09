@@ -137,6 +137,7 @@ func _weapon_icon_path(weapon: Node) -> String:
 	if "ArcWeapon" in path:       return "res://assets/hardpoint/hud-icon-arc.png"
 	if "Mortar" in path:          return "res://assets/hardpoint/hud-icon-mortar.png"  # T458 (tools/art/weapon_icon)
 	if "Flamer" in path:          return "res://assets/hardpoint/hud-icon-flamer.png"  # T457 (tools/art/weapon_icon)
+	if "FrostBeam" in path:       return "res://assets/hardpoint/hud-icon-frost.png"  # T664 (tools/art/weapon_icon)
 	if "LaserCannon" in path:     return "res://assets/hardpoint/hud-icon-laser.png"
 	if "MachineGun" in path:      return "res://assets/hardpoint/hud-icon-mgun.png"
 	if "MissileLauncher" in path: return "res://assets/hardpoint/hud-icon-missile.png"

@@ -1925,6 +1925,14 @@ func _snapshot_tick() -> void:
 	if not Game.mp_live:
 		return  # T159/V52: a client hasn't loaded Arena yet, or everyone is leaving
 	_check_input_silence()
+	var snapshots := snapshot_entries()
+	# T558: no mech alive (all in the picker) still sends one -- empty -- so a client's silence check
+	# (_check_host_silence) never takes a quiet match for a dead server
+	for p in Game.stream_peers():  # T511: not into a client still loading the Arena
+		_rpc_snapshot.rpc_id(p, snapshots)
+
+## One snapshot: an entry per living mech (T664: split out of _snapshot_tick so a probe can read it).
+func snapshot_entries() -> Array:
 	var snapshots: Array = []
 	var st := Time.get_ticks_msec() * 0.001  # T150: server send time, the interpolation timeline
 	for team in range(2):
@@ -1955,6 +1963,8 @@ func _snapshot_tick() -> void:
 					rl[wi] = float(ws[wi].get("_reload_timer"))
 			if not rl.is_empty():
 				e["rl"] = rl
+			if float(m.get("frost_s")) > 0.0:  # T664: the frost beam's slow, for the owner's prediction (Mech.frost)
+				e["fz"] = float(m.get("frost_s"))
 			if m.get("lunging") and m.get("_charge"):  # T499: the set-off speed carries turn losses -> glow / pose
 				e["lv"] = m.get("_charge_v0")
 				e["ll"] = m.get("_charge_l0")  # T513: the charge level (ram / glow)
@@ -1970,10 +1980,7 @@ func _snapshot_tick() -> void:
 						e["le"] = -1.0 if is_inf(ce) else ce
 						e["lh"] = m.get("_lunge_hit")
 			snapshots.append(e)
-	# T558: no mech alive (all in the picker) still sends one -- empty -- so a client's silence check
-	# (_check_host_silence) never takes a quiet match for a dead server
-	for p in Game.stream_peers():  # T511: not into a client still loading the Arena
-		_rpc_snapshot.rpc_id(p, snapshots)
+	return snapshots
 
 # T150: client clock offset = min(receive - server send) ~ clock offset + minimum
 # one-way delay. Mapping server send times through it strips network jitter from

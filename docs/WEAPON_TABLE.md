@@ -12,12 +12,14 @@
 | RIFLE HEAVY | H | 12 | 2.7 | 34 | 6 | 100 | 12 / +0.5 per s |  |  |
 | LASER CANNON HV | H | 2 | 8 | 17 | 5 | 150 | 30 / +2.5 per s |  |  |
 | ARC WEAPON HV | H | 1 | 8 | 11 | 5 | 90 | 56 / 10.0s reload | lock | x2.5 within 10 m, x1 from 54 m |
+| FROST BEAM HV | H | 0.8 | 10 | 8 | 4 | 50 | 60 / +4.5 per s |  | cone 12 deg; slows to x0.6 speed while held + 0.5 s after |
 | SHOTGUN LIGHT | L | 90 | 1.5 | 135 | 45 | 40 | 8 / +0.5 per s |  | 20 pellets: 90 point blank -> 15 at max range |
 | MISSILE LAUNCHER LT | L | 10 | 9 | 90 | 16 | 30 | 12 / +1.6 per s |  | direct 6 + splash 4 (r 6 m) |
 | INFERNO LIGHT | L | 3 | 10 | 35 | 14 | 14 | 40 / +3 per s |  | cone 22 deg; + burn 5 dps for 2 s after |
 | MACHINE GUN LIGHT | L | 2 | 8-28 | 12-42 | 11 | 80 | 135 / 13.1s reload |  | spins up 8 -> 28 shots/s (+10/s held) |
 | SNIPER LIGHT | L | 40 | 0.5 | 20 | 10 | 200 | 5 / 10.0s reload |  |  |
 | RIFLE LIGHT | L | 6 | 3 | 19 | 6 | 100 | 20 / +1 per s |  |  |
-| ARC WEAPON LT | L | 1 | 10 | 8 | 4 | 90 | 70 / 8.0s reload | lock | x2.5 within 10 m, x1 from 54 m |
-| LASER CANNON LT | L | 1 | 10 | 9 | 3 | 120 | 40 / +3 per s |  |  |
+| ARC WEAPON LT | L | 0.77 | 10 | 8 | 4 | 90 | 70 / 8.0s reload | lock | x2.5 within 10 m, x1 from 54 m |
+| LASER CANNON LT | L | 0.9 | 10 | 9 | 3 | 120 | 40 / +3 per s |  |  |
 | ROCKET LAUNCHER LT | L | 30 | 0.25 | 8 | 2 | 180 | 1 / 10.0s reload | lock |  |
+| FROST BEAM LT | L | 0.4 | 10 | 4 | 2 | 40 | 50 / +4 per s |  | cone 10 deg; slows to x0.6 speed while held + 0.5 s after |

@@ -16,7 +16,7 @@ func _ready() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-45, 30, 0)
 	add_child(sun)
-	var fams := ["Rifle", "Sniper", "MachineGun", "Shotgun", "MissileLauncher", "RocketLauncher", "LaserCannon", "ArcWeapon", "Patience", "AerialStrike", "Flamer", "Mortar"]
+	var fams := ["Rifle", "Sniper", "MachineGun", "Shotgun", "MissileLauncher", "RocketLauncher", "LaserCannon", "ArcWeapon", "Patience", "AerialStrike", "Flamer", "Mortar", "FrostBeam"]
 	for i in fams.size():
 		for size in ["Light", "Heavy"]:
 			var path := "res://scenes/weapons/%s%s.tscn" % [fams[i], size]

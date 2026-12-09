@@ -7,6 +7,7 @@ const WEAPONS := {
 	"res://scenes/weapons/ArcWeaponLight.tscn": "_start_arc_loop",
 	"res://scenes/weapons/LaserCannonLight.tscn": "_start_laser_loop",
 	"res://scenes/weapons/FlamerLight.tscn": "_start_loop",
+	"res://scenes/weapons/FrostBeamLight.tscn": "_start_loop",  # T664
 	"res://scenes/weapons/MachineGunLight.tscn": "_start_mg_loop",
 }
 

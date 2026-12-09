@@ -1,0 +1,63 @@
+{
+  "name": "frost_net",
+  "seed": 6640,
+  "port": 8664,
+  "map_path": "res://resources/maps/MathTemple.tres",
+  "mech": "res://resources/mechs/Seeker.tres",
+  "duration_ticks": 1100,
+  "oracles": [
+    "prediction_recon",
+    "transform_desync",
+    "health_desync",
+    "input_delivery",
+    "spawn_join",
+    "team_assignment",
+    "crash_scan",
+    "log_flood",
+    "rpc_integrity"
+  ],
+  "thresholds": {
+    "pred_snap_frac": 0.01
+  },
+  "_comment": "T664: both peers fly Seeker (2.75 m/s, the quickest chassis with a heavy mount) with a FROST HV. The server's mech is put 14 m in front of the client's, facing it (place_mech ahead), both raise the default -0.3 rad camera pitch to ~-0.06 (ticks 160-170: the crosshair runs out level-ish instead of into the floor 6 m ahead), and both hold the trigger (ticks 200-380) while the client walks straight back along the beam (ticks 200-500): the server's frost holds the client at x0.6 speed while it fires and 0.5 s after; the timer reaches the client's own prediction on every snapshot (fz, Mech.receive_snapshot), so its prediction slows with the server (prediction_recon on loopback, p95 limit 0.15 m: without the timer the client would walk on at full speed, ~0.27 m behind steady), takes the beam's damage (health_desync), sees both beams (_rpc_beam_fx through rpc_fx, crash_scan / rpc_integrity). Port 8664 (= T664) is unused by other scenarios; no net impairment on purpose (the impaired thresholds would hide a missing slow) -- the --net sweep covers wifi / bad.",
+  "peers": {
+    "server": {
+      "input": {
+        "keyframes": [
+          {"tick": 0, "move": [0, 0], "look": [0.0, 0.0]},
+          {"tick": 160, "look": [0.0, -8.0]},
+          {"tick": 170, "look": [0.0, 0.0]},
+          {"tick": 200, "fire_primary": true},
+          {"tick": 380, "fire_primary": false}
+        ],
+        "pulses": []
+      }
+    },
+    "client_1": {
+      "input": {
+        "keyframes": [
+          {"tick": 0, "move": [0, 0], "look": [0.0, 0.0]},
+          {"tick": 160, "look": [0.0, -8.0]},
+          {"tick": 170, "look": [0.0, 0.0]},
+          {"tick": 200, "fire_primary": true, "move": [0, 1]},
+          {"tick": 380, "fire_primary": false},
+          {"tick": 500, "move": [0, 0]}
+        ],
+        "pulses": []
+      }
+    }
+  },
+  "actions": [
+    {
+      "tick": 150,
+      "peer": "server",
+      "action": "place_mech",
+      "slot": "server",
+      "near": "client_1",
+      "ahead": 14
+    }
+  ],
+  "weapons": [
+    "res://scenes/weapons/FrostBeamHeavy.tscn"
+  ]
+}
