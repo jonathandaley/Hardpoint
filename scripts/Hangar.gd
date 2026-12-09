@@ -69,6 +69,7 @@ const MAPS: Array = [
 	"res://resources/maps/Corvette.tres",
 	"res://resources/maps/Glacier.tres",  # T459 / T460
 	"res://resources/maps/Caldera.tres",
+	"res://resources/maps/Quarry.tres",  # T665
 ]
 
 var _pilot_stats_label: Label = null

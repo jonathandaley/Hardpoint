@@ -11,6 +11,7 @@ const _MAP_OPTIONS: Array = [
 	{"name": "Corvette", "path": "res://resources/maps/Corvette.tres"},
 	{"name": "Glacier", "path": "res://resources/maps/Glacier.tres"},  # T459 / T460
 	{"name": "Caldera", "path": "res://resources/maps/Caldera.tres"},
+	{"name": "Quarry", "path": "res://resources/maps/Quarry.tres"},  # T665: the small one
 ]
 
 # T434: game modes, [mode string, menu label] -- the lobby and the single-player picker
