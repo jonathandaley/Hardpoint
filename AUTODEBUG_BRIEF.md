@@ -140,7 +140,7 @@ journal; questions go in NEEDS_HUMAN.md.
 
 ## Environment
 
-Godot `~/bin/godot` (4.6.2); fresh clone needs `godot --headless --editor --quit`
+Godot `~/bin/godot` (4.6.3); fresh clone needs `godot --headless --editor --quit`
 for the class cache. Xvfb installed (`xvfb-run`) for T156. Runs land in
 `build/suite_runs/` (gitignored). Read oracle verdicts and `first_tick` /
 `pattern` before raw logs; grep logs, don't cat them.

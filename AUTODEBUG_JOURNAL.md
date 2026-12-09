@@ -155,3 +155,6 @@
 - 2026-12-08 T651 first report (check1: 340 jobs, 5,084 lives, 0 crashes): AI problem -- deathmatch bots stand still when every enemy is cloaked (T653, queued); everything else plays its mech / gun when it can. Balance signals for the user: INFERNO / SHOTGUN reach, MISSILE out-ranged, Kanchenjunga stomp chance 12% (T652), every bot goes for beacons in 233 / 241 teams (T654). Checker fixes: charged guns (PATIENCE), per-setup stall.
 - 2026-12-09 T645: Godot 4.6.3 + 4.7.2 each 260/260 in a throwaway worktree, clean imports (only 2 missing Tutorial .uid sidecars, now committed), Giza render diff = run-to-run noise; upgrade question in NEEDS_HUMAN (my pick 4.6.3 now).
 - 2026-12-09 T648: difficulty label MEDIUM -> SKILLED. Suite 260/260 (with the .uid files).
+
+## 2026-12-09 -- T655 Godot 4.6.3 upgrade -- DONE
+User answered the morning list ("4 good"). 4.6.3 binary + export templates installed (checksums OK), Windows custom template swapped, docs updated. Full suite 260/260 on 4.6.3 in the real repo; release exports (Linux, Windows) build, Linux starts clean. NEEDS_HUMAN: real-screen map look + second machine.

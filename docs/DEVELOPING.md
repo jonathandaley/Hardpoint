@@ -5,7 +5,7 @@ kit and accounts were retired (T588); they are at the git tag `online-archive`.
 
 ## Run from source
 
-Godot **4.6.2** (official build).
+Godot **4.6.3** (official build).
 
 ```bash
 godot --headless --import    # after cloning AND after every pull: imports new art, builds the class cache
@@ -59,7 +59,7 @@ ready and returns to the lobby when it ends. Open the game port (TCP) on the hos
    godot --headless --path . --export-release "Windows" build/hardpoint_X.Y.Z.exe
    ```
    The Windows preset reads `build/templates/windows_release_x86_64.exe` (git-ignored), taken from
-   the official `Godot_v4.6.2-stable_export_templates.tpz`:
+   the official `Godot_v4.6.3-stable_export_templates.tpz`:
    `unzip -j <tpz> templates/windows_release_x86_64.exe -d build/templates/`.
    Use `--export-release`: debug templates put "(DEBUG)" in the window title.
 4. Publish a GitHub release with both builds, `LICENSE` and `THIRD_PARTY.md`.
