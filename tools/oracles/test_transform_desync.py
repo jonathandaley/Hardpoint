@@ -4,9 +4,9 @@ Run: python3 -m tools.oracles.test_transform_desync
 from . import base, transform_desync
 
 
-def _log(role, xs, peer, events=None):
+def _log(role, xs, peer, events=None, hp=100.0):
     rows = [{"tick": t, "mech_id": "Mech_1_0", "owner": 7, "peer": peer, "pos": [x, 0.0, 0.0],
-             "rot_local": [0, 0, 0, 1], "rot_global": [0, 0, 0, 1], "scale": 1.0} for t, x in enumerate(xs)]
+             "rot_local": [0, 0, 0, 1], "rot_global": [0, 0, 0, 1], "scale": 1.0, "health": hp} for t, x in enumerate(xs)]
     return base.PeerLog(role, rows, events or [])
 
 
@@ -27,6 +27,10 @@ def main():
     # a divergence well before the match end still fails
     early = [0.05 * min(t, 40) for t in range(200)]
     assert _v(early, walk, end=150) == base.FAIL, "a desync before the match end went unseen"
+    # chaos_65: the same gap on a mech dead on the server (hidden everywhere) is not judged
+    dead = {"primary": {"server": _log("server", stop_at_100, 1, hp=0.0), "client_1": _log("client_1", walk, 7)},
+            "thresholds": {}}
+    assert transform_desync.run(dead)["verdict"] == base.PASS, "a dead mech's transform was judged"
     print("test_transform_desync: OK")
 
 

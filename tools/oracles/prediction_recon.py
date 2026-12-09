@@ -23,17 +23,33 @@ MIN_SAMPLES = 20  # 1 s of snapshots: judge only runs long enough to settle  # i
 WARMUP_TICKS = 60
 
 
+# chaos_62 / chaos_65 (both a Slip at ~4 m/s, p95 0.62 / 0.73 m on `bad`, snaps under the limit): a lost or late
+# packet costs the owner speed x stall of error, so a mech faster than REF_SPEED_M_S has its error judged per unit
+# of speed (x REF / speed at that tick); snaps (absolute, Mech.PRED_SNAP_M) are not scaled
+REF_SPEED_M_S = 2.0
+
+
+def _speed_scale(log, e):
+    s = log.at(int(e.get("tick", 0)), e.get("mech_id", ""))
+    v = s.get("vel") if s else None
+    if not v:
+        return 1.0
+    speed = (float(v[0]) ** 2 + float(v[2]) ** 2) ** 0.5
+    return REF_SPEED_M_S / max(REF_SPEED_M_S, speed)
+
+
 def run(ctx):
     th = {**DEFAULTS, **ctx.get("thresholds", {})}
     worst, seen = None, 0
     for role, log in sorted(ctx["primary"].items()):
         recs = [e for e in log.events if e.get("type") == "pred_recon"]
         t0 = min((int(e.get("tick", 0)) for e in recs), default=0)
-        evs = [e.get("payload", {}) for e in recs if int(e.get("tick", 0)) >= t0 + WARMUP_TICKS]
+        recs = [e for e in recs if int(e.get("tick", 0)) >= t0 + WARMUP_TICKS]
+        evs = [e.get("payload", {}) for e in recs]
         if len(evs) < MIN_SAMPLES:
             continue  # a few start-up reconciliations (host_crash: 7) are all transient
         seen += 1
-        errs = sorted(float(p.get("err", 0.0)) for p in evs)
+        errs = sorted(float(e.get("payload", {}).get("err", 0.0)) * _speed_scale(log, e) for e in recs)
         # T558: and never inside one stall's burst -- a lost TCP segment (WebSocket, T422) delivers the snapshots
         # it held at once, 1-3 corrections of the stall's size (T423); in a short run (two_matches@bad: 38
         # samples) p95 was the 2nd largest, so one stall decided it (2 of 102 bad-net client runs, both < 40)

@@ -46,6 +46,11 @@ def run(ctx):
     # isn't a desync. Ticks from the server's match_end on are not judged.
     end = next((int(e["tick"]) for e in (server.events or []) if e.get("type") == "match_end"), None)
 
+    # chaos_65: a mech dead on the server is hidden on every peer; a rejoiner builds the dead ones fresh (torso yaw 0,
+    # the server keeps its last aim), so their transforms aren't compared
+    def alive(ss):
+        return float(ss.get("health", 1.0)) > 0.0
+
     worst = None  # (first_tick, verdict-dict) -- earliest persistent divergence wins
     total_checked = 0
     skew = int(th.get("cross_peer_skew_ticks", base.CROSS_PEER_SKEW_TICKS))
@@ -56,15 +61,15 @@ def run(ctx):
                 eps = _field_eps(field, th)
                 if field == "scale":
                     def mag(ss, cs, f=field):  # absent in pre-T142 logs -> no evidence
-                        return abs(cs[f] - ss[f]) if f in cs and f in ss else 0.0
+                        return abs(cs[f] - ss[f]) if f in cs and f in ss and alive(ss) else 0.0
                 elif field == "pos":
                     def mag(ss, cs, f=field):
-                        return base.vmax_diff(cs[f], ss[f])
+                        return base.vmax_diff(cs[f], ss[f]) if alive(ss) else 0.0
                 else:
                     # True rotation angle; componentwise diff false-fires on
                     # the quaternion double cover when yaw wraps past pi.
                     def mag(ss, cs, f=field):
-                        return base.quat_angle(cs[f], ss[f])
+                        return base.quat_angle(cs[f], ss[f]) if alive(ss) else 0.0
                 series = base.cross_series(server, client, mid, mag, skew)
                 if end is not None:
                     series = [(t, m) for t, m in series if t < end]
