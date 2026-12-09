@@ -1,0 +1,85 @@
+extends StaticBody3D
+# T663: Eiger's WALL -- one per Eiger while its ability runs; Mech._rpc_wall builds it on every peer from the
+# server's numbers (see "Eiger WALL" in Mech.gd). A static box on the world's layer, not under any mech: every ray
+# (hitscan, beams, a projectile's step, a homing missile's look-ahead, bots' sight and muzzle lines, the lock-on ray)
+# and every mech's movement meets it the way they meet terrain, from both sides (a ray hitting a mech's own child
+# would count as hitting that mech: _los_to, HomingProjectile._clear). Not damageable: no take_damage.
+# Two draws: the slab (the Eiger's own armor tile) and the team-colored glowing frame (one merged mesh).
+
+const EDGE := 0.2     # m, the frame's width
+const LIP := 0.03     # m the frame stands proud of the slab (no shared face planes: no z-fighting)
+const RISE_S := 0.25  # cosmetic: the slab rises out of the ground; the collision is whole from the start
+const ARMOR_TILE := "res://assets/hardpoint/textures/eiger-armor.png"
+
+## s left: a backstop only -- the owner's ability timer (or its death) drops the wall first.
+var life := 0.0
+
+static var _slab_mat: StandardMaterial3D = null
+static var _edge_mats := {}  # team color (html) -> material
+
+func setup(size: Vector3, secs: float, color: Color) -> void:
+	life = secs
+	add_to_group("walls")
+	collision_layer = 1
+	collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	cs.shape = box
+	add_child(cs)
+	var vis := Node3D.new()  # pivot on the bottom edge: the meshes grow up from the ground
+	vis.name = "Vis"
+	vis.position.y = -0.5 * size.y
+	add_child(vis)
+	var slab := MeshInstance3D.new()
+	slab.name = "Slab"
+	var bm := BoxMesh.new()
+	bm.size = size
+	slab.mesh = bm
+	slab.material_override = _slab_material()
+	var edge := MeshInstance3D.new()
+	edge.name = "Edge"
+	edge.mesh = _frame(size)
+	edge.material_override = _edge_material(color)
+	for mi in [slab, edge]:
+		(mi as MeshInstance3D).position.y = 0.5 * size.y
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		vis.add_child(mi)
+	vis.scale.y = 0.05
+	vis.create_tween().tween_property(vis, "scale:y", 1.0, RISE_S).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+
+func _physics_process(delta: float) -> void:
+	life -= delta
+	if life <= 0.0:
+		queue_free()
+
+## The frame: a strip along the top and down both ends, standing LIP proud of the slab on every side.
+static func _frame(size: Vector3) -> Mesh:
+	var st := SurfaceTool.new()
+	var d := size.z + 2.0 * LIP
+	var top := BoxMesh.new()
+	top.size = Vector3(size.x + 2.0 * LIP, EDGE, d)
+	st.append_from(top, 0, Transform3D(Basis(), Vector3(0.0, 0.5 * size.y + LIP - 0.5 * EDGE, 0.0)))
+	var post := BoxMesh.new()
+	post.size = Vector3(EDGE, size.y, d)
+	for s in [-1.0, 1.0]:
+		st.append_from(post, 0, Transform3D(Basis(), Vector3(s * (0.5 * size.x + LIP - 0.5 * EDGE), 0.0, 0.0)))
+	return st.commit()
+
+static func _slab_material() -> StandardMaterial3D:
+	if _slab_mat == null:
+		_slab_mat = MechVisuals._mat_tex(ARMOR_TILE)  # chunky pixels, nearest (the Eiger's own plates)
+	return _slab_mat
+
+## Unshaded in the team color: own side blue, the other red, on every screen (Game.team_color).
+static func _edge_material(color: Color) -> StandardMaterial3D:
+	var key := color.to_html()
+	if not _edge_mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = color
+		m.emission_enabled = true
+		m.emission = color
+		m.emission_energy_multiplier = 2.0
+		_edge_mats[key] = m
+	return _edge_mats[key]

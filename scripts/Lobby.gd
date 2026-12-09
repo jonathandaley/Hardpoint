@@ -38,6 +38,7 @@ const ROSTER: Array = [
 	"res://resources/mechs/Taurus.tres",
 	"res://resources/mechs/Denali.tres",
 	"res://resources/mechs/Kanchenjunga.tres",
+	"res://resources/mechs/Eiger.tres",  # T663
 ]
 
 # T391: the one weapon list (the hangar reads this too): `name` = short label (HUD, lobby, bot kits),
@@ -717,6 +718,7 @@ const BOT_WEAPON_WEIGHTS := {
 	"Kanchenjunga": {"SHOTGUN": 4, "MG": 4, "INFERNO": 3, "ARC": 2, "RIFLE": 1},  # T456: walks in and stomps (T457 flamer)
 	"Heron":      {"RIFLE": 4, "LASER": 3, "MG": 2, "MISSILE": 2},  # T455: medic, stays with the squad at mid range
 	"Swift":      {"MG": 4, "SHOTGUN": 3, "RIFLE": 2, "ARC": 2, "INFERNO": 2},  # T454: dashes in close
+	"Eiger":      {"RIFLE": 4, "LASER": 3, "MORTAR": 3, "MG": 2, "MISSILE": 2, "SHOTGUN": 0, "INFERNO": 0},  # T663: holds a beacon at mid range from beside its WALL; a mortar lobs over it
 }
 
 ## T171: random bot loadout -- ONE weapon family (RIFLE, MG, ...) in every slot of

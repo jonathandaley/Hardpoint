@@ -1,0 +1,95 @@
+{
+  "name": "wall_net",
+  "seed": 6630,
+  "port": 8663,
+  "map_path": "res://resources/maps/MathTemple.tres",
+  "mech": "res://resources/mechs/Eiger.tres",
+  "net": {
+    "latency_ms": 160,
+    "jitter_ms": 10,
+    "loss": 0.01
+  },
+  "duration_ticks": 1500,
+  "oracles": [
+    "prediction_recon",
+    "transform_desync",
+    "health_desync",
+    "input_delivery",
+    "spawn_join",
+    "team_assignment",
+    "crash_scan",
+    "log_flood",
+    "rpc_integrity",
+    "ability_desync",
+    "wall_desync"
+  ],
+  "thresholds": {
+    "pred_snap_frac": 0.01
+  },
+  "_comment": "T663 (unrun when written): both peers fly the Eiger. At tick 150 the server's mech is put 12 m straight ahead of the client's, facing it (place_mech ahead). The client walks straight ahead the whole time and raises its WALL at tick 200: the server places it 4 m ahead along the client's aim and every peer builds it from those numbers (Mech._rpc_wall), so wall_desync must find the same wall (position, yaw, height) on both peers, only RPC-latency late. The client keeps walking into its own wall for ~5 s -- its prediction collides with the client's copy, the server's simulation with the server's: prediction_recon must stay in bounds (no snap spike against the wall). At ~tick 680 the wall drops (8 s) on both, the client walks on to tick 740 and stops. The server raises its own wall at tick 900, facing the client (the client sees the server-owned wall: wall_desync again). ability_desync: the 20 s recharge copies track the server.",
+  "peers": {
+    "server": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "pulses": [
+          {
+            "tick": 900,
+            "action": "ability"
+          }
+        ]
+      }
+    },
+    "client_1": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              -1
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "tick": 740,
+            "move": [
+              0,
+              0
+            ]
+          }
+        ],
+        "pulses": [
+          {
+            "tick": 200,
+            "action": "ability"
+          }
+        ]
+      }
+    }
+  },
+  "actions": [
+    {
+      "tick": 150,
+      "peer": "server",
+      "action": "place_mech",
+      "slot": "server",
+      "near": "client_1",
+      "ahead": 12
+    }
+  ]
+}
