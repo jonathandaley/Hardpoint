@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MapDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/MapDef.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+scene_path = "res://scenes/maps/Quarry.tscn"
+map_name = "Quarry"
+theme = "quarry"
+ambient_color = Color(0.84, 0.76, 0.63, 1)
+ambient_energy = 0.6

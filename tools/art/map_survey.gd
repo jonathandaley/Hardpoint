@@ -63,4 +63,5 @@ func _ready() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [args[0], args[1], i])
+		print("[survey] %s_%d draws %d" % [args[1], i, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])  # T665
 	get_tree().quit(0)

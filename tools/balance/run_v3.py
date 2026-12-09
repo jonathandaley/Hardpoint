@@ -26,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GODOT = os.environ.get("GODOT", os.path.expanduser("~/bin/godot"))
-MAPS = ["MathTemple", "Badlands", "City", "Forest", "Giza", "Swamp", "Factory", "Corvette", "Glacier", "Caldera"]
+MAPS = ["MathTemple", "Badlands", "City", "Forest", "Giza", "Swamp", "Factory", "Corvette", "Glacier", "Caldera", "Quarry"]
 SIZES = [1, 3, 5]
 MODES = ["beacons", "deathmatch"]
 AIMS = ["elite", "human"]
