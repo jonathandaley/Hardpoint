@@ -824,7 +824,14 @@ var mp_active_match: Dictionary = {
 ## start_sp_match() also loads the Arena. Tools/probes call this and edit the roster.
 var _perf_bot_weapon := ""  # T525: set only by the perf URL / command-line flag weapons=<scene>
 
-func setup_sp_match(gauntlet := "") -> void:
+## T662 (user 2026-12-09, spare-usage plan item 4b: quick match): a random [map path, mode].
+static func quick_pick(rng: RandomNumberGenerator) -> Array:
+	var lobby: GDScript = load("res://scripts/Lobby.gd")
+	var maps: Array = lobby._MAP_OPTIONS
+	var modes: Array = lobby.MODES
+	return [maps[rng.randi() % maps.size()]["path"], modes[rng.randi() % modes.size()][0]]
+
+func setup_sp_match(gauntlet := "", pick: Array = []) -> void:
 	var lobby := load("res://scripts/Lobby.gd")
 	var md: Resource = loadout.get("map_def")
 	var map_path: String = md.resource_path if md != null else "res://resources/maps/MathTemple.tres"
@@ -832,6 +839,9 @@ func setup_sp_match(gauntlet := "") -> void:
 	if gauntlet != "":  # T658: the Elite's own ground
 		map_path = "res://resources/maps/%s.tres" % _BotNames.GAUNTLET[gauntlet][0]
 		mode = _BotNames.GAUNTLET[gauntlet][1]
+	elif pick.size() == 2:  # T662: a quick match's random map + mode
+		map_path = pick[0]
+		mode = pick[1]
 	mp_lobby = {"peers": {1: lobby._local_peer_meta()}, "bot_fill": true,
 		"team_size": loadout.get("team_size", 1), "map_path": map_path, "match_seed": 0,
 		"mode": mode}
@@ -851,8 +861,8 @@ func setup_sp_match(gauntlet := "") -> void:
 		"mode": mp_lobby["mode"], "gauntlet": gauntlet}
 	loadout["map_def"] = load(map_path)
 
-func start_sp_match(gauntlet := "") -> void:
-	setup_sp_match(gauntlet)
+func start_sp_match(gauntlet := "", pick: Array = []) -> void:
+	setup_sp_match(gauntlet, pick)
 	get_tree().change_scene_to_file("res://scenes/arena/Arena.tscn")
 
 # Server broadcasts this; all peers store match data and change scene (V40).

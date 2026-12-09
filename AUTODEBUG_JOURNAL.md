@@ -176,3 +176,6 @@ GAUNTLET table (defenders in death match per the user), setup_sp_match(gauntlet)
 
 ## 2026-12-09 -- T661 career stats -- DONE (local, batched)
 Stats entry + deaths / mechs; profile.career; CAREER box on the PILOT tab. Probe career_stats red on old code, green.
+
+## 2026-12-09 -- T662 quick match -- DONE (local, batched)
+quick_pick + start_sp_match("", pick); FIND MATCH button. Probe quick_match red on old code, green.

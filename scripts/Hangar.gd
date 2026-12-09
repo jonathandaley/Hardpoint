@@ -1140,6 +1140,13 @@ func _opaque_tooltips() -> void:
 # PLAY starts (as the map picker, T277); beaten ones read green.
 var _gauntlet_pick := ""
 
+# T662: QUICK MATCH -- a random map + mode, the SP picker's bot counts, straight in.
+func _on_find_quick_pressed() -> void:
+	SoundManager.play_sfx_2d("ui_click")
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	Game.start_sp_match("", Game.quick_pick(rng))
+
 func _on_find_gauntlet_pressed() -> void:
 	SoundManager.play_sfx_2d("ui_click")
 	$FindMatchPanel/Choices.visible = false
