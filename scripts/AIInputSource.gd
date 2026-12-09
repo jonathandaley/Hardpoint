@@ -566,7 +566,32 @@ func _heal_anchor(bot_mech: Node3D, own_hp_pct: float) -> Vector3:
 			return h.global_position
 	return Vector3(INF, 0.0, INF)
 
+## T654 (user 2026-12-09, asked about T651's "every bot heads for beacons in 233 of 241 teams": "Heavies
+## hunt, by mech: no fixed hunter per team; heavy mechs lean toward fighting and quick ones toward
+## beacons"): a slow mech (base walk under HUNT_WALK: Everest, Denali, Taurus, Kanchenjunga, Vesuvius;
+## an Elite's move upgrades stay under it) hunts -- no beacon objective, so it fights the nearest enemies
+## and takes a beacon only in passing -- while a quicker teammate is alive to run the beacons. A defender
+## (an Elite's style) holds its beacons instead -- while it has a teammate (below).
+const HUNT_WALK := 1.25
+
+func hunts(bot_mech: Node3D) -> bool:
+	return role != "defender" and float(bot_mech.get("base_walk_speed")) < HUNT_WALK and _has_mate(bot_mech, true)
+
+## T654: a live teammate (a quick one, if `quick`) to share the beacons with.
+func _has_mate(bot_mech: Node3D, quick: bool) -> bool:
+	for m in get_tree().get_nodes_in_group("mechs"):
+		if m != bot_mech and m.get("team") == _own_team and not m.get("is_dead") \
+				and (not quick or float(m.get("base_walk_speed")) >= HUNT_WALK):
+			return true
+	return false
+
+## T654 (user 2026-12-09: "In a 1v1, defending beacons is a waste of time -- just stay out of range and go
+## capture the others."): a defender with no live teammate plays attacker -- holding beats nobody when
+## the enemy can walk round it to the rest.
 func _pick_target_beacon(bot_mech: Node3D) -> Node:
+	if hunts(bot_mech):
+		return null
+	var r := role if role != "defender" or _has_mate(bot_mech, false) else "attacker"
 	var best: Node = null
 	var best_score := -INF
 	# T189: every role pays the crowd penalty (2 bots per beacon free), so a team spreads
@@ -582,7 +607,7 @@ func _pick_target_beacon(bot_mech: Node3D) -> Node:
 		var owner: int = b.get("owner_team") if b.get("owner_team") != null else -1
 		var dist: float = from.distance_to(b.global_position)
 		var priority: float
-		match role:
+		match r:  # T654: a lone defender attacks
 			"defender":
 				if owner == _own_team:
 					priority = 15.0

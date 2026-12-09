@@ -655,6 +655,9 @@ static func kit_squad(kit: Array) -> Array:
 ## with the mech. Elites each have a custom roster that makes sense with their abilities" -- Elites:
 ## T350): a regular bot's 5 squad slots are each a random mech from the difficulty's pool, each with
 ## a weapon family drawn by BOT_WEAPON_WEIGHTS. `bot_id` is unused now (was: one mech per bot slot).
+const BULWARK_SHARE := 0.25
+const BULWARK_K := 3.0
+
 static func _default_bot_squad(_bot_id: int) -> Array:
 	if Game.fixed_bots != "":  # T376: probes
 		var kit: Array = []
@@ -664,9 +667,14 @@ static func _default_bot_squad(_bot_id: int) -> Array:
 	var pool := bot_roster()
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()  # roster is broadcast, so peers never re-derive it (no determinism needed)
+	# T654 (user 2026-12-09: "could have some (bulwark etc) that have more heavies than quicks"): a
+	# BULWARK_SHARE of pilots lean heavy -- slow mechs (the ones that hunt) drawn BULWARK_K x as often
+	var weights: Array = pool.map(func(_mp) -> float: return 1.0)
+	if rng.randf() < BULWARK_SHARE:
+		weights = pool.map(func(mp) -> float: return BULWARK_K if float(load(mp).walk_speed) < 1.25 else 1.0)
 	var result: Array = []
 	for _i in 5:
-		var mech_path: String = pool[rng.randi() % pool.size()]
+		var mech_path: String = pool[rng.rand_weighted(PackedFloat32Array(weights))]
 		result.append({"mech": mech_path, "weapons": bot_weapon_paths(load(mech_path), rng)})
 	return result
 

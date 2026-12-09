@@ -161,3 +161,6 @@ User answered the morning list ("4 good"). 4.6.3 binary + export templates insta
 
 ## 2026-12-09 -- T653 bots search when no enemy is in sight -- DONE
 _search_goal: last-seen spot, then patrol (beacons / enemy spawns + middle). Probe search_ai red on old code (0.9 m in 6 s), green 4/4. Suite 260/261 + selftest GREEN; bot_park red once (13.4 m) -- instrumented, the new code never runs there; 0/12 alone; queued as flake T659 (B156 logged).
+
+## 2026-12-09 -- T654 slow mechs hunt, lone defenders attack, heavy-leaning pilots -- DONE
+hunts() by base walk speed with a quick live teammate; a defender with no live mate attacks; 25% of regular pilots draw slow mechs 3x. Probe hunt_role: three parts each red alone, green. Suite 262/262 + selftest GREEN. bot_check re-measure rides T650's baseline.
