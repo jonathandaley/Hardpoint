@@ -164,3 +164,6 @@ _search_goal: last-seen spot, then patrol (beacons / enemy spawns + middle). Pro
 
 ## 2026-12-09 -- T654 slow mechs hunt, lone defenders attack, heavy-leaning pilots -- DONE
 hunts() by base walk speed with a quick live teammate; a defender with no live mate attacks; 25% of regular pilots draw slow mechs 3x. Probe hunt_role: three parts each red alone, green. Suite 262/262 + selftest GREEN. bot_check re-measure rides T650's baseline.
+
+## 2026-12-09 -- T656 progression: level cap = skills, XP banks, coins ~120 matches -- DONE
+level_cap() = SKILL_TREE.size(); XP keeps counting; _SKILL_COSTS 15..85. Probes xp_curve + skill_info red on old code, green. Suite 262/262 (with three helper agents building T663-T665 in worktrees at nice 19). Coin pace to NEEDS_HUMAN (user may find it generous).

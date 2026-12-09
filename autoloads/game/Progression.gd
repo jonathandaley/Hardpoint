@@ -11,8 +11,11 @@ const _SETTINGS_PATH := "user://settings.cfg"
 const _ELO_K := 32
 const _BOT_ELO_BY_DIFFICULTY: Array = [800, 1000, 1200, 1400, 1600]
 
-# Skill tree: Fibonacci coin costs for upgrade levels 2-12
-const _SKILL_FIB_COSTS: Array[int] = [100, 200, 300, 500, 800, 1300, 2100, 3400, 5500, 8900, 14400]
+# Skill tree: coin costs for upgrade levels 2-12.
+# T656 (user 2026-12-09: "coins should take longer, but not that much longer, 2-3x"; picked "maxing skills by
+# coins takes 2-3x as long as reaching the level cap by XP"): 495 a skill, 7,920 for all 16 -- ~120 matches
+# at ~67 coins a match vs ~46 to the level cap (was Fibonacci 100 ... 14,400: 37,500 a skill, ~9,000 matches).
+const _SKILL_COSTS: Array[int] = [15, 20, 25, 30, 35, 40, 50, 55, 65, 75, 85]
 
 # key -> {parents: Array[String], any_parent: bool, label: String, per_level: float}
 # parents empty = root skill; any_parent=true means ONE parent unlocked suffices
@@ -166,9 +169,16 @@ func get_bot_elo() -> int:
 func apply_coin_pickup_bonus(base: int) -> int:
 	return roundi(float(base) * (1.0 + get_skill_effect("coin_pickup")))
 
+## T656 (user 2026-12-09: "Xp doesn't get converted, saved for when skills are added (xp not capped, but level
+## capped until a new skill)"): one skill point a level, so the level stops at the number of skills (17);
+## XP keeps counting past it, and a new skill raises the cap -- banked XP levels the pilot up at once.
+## ponytail: _LEVEL_THRESHOLDS runs to level 20; extend it past 19 skills.
+static func level_cap() -> int:
+	return mini(SKILL_TREE.size(), _LEVEL_THRESHOLDS.size() + 1)
+
 static func level_for_xp(xp: int) -> int:
 	var lv := 1
-	while lv - 1 < _LEVEL_THRESHOLDS.size() and xp >= int(_LEVEL_THRESHOLDS[lv - 1]):
+	while lv < level_cap() and xp >= int(_LEVEL_THRESHOLDS[lv - 1]):
 		lv += 1
 	return lv
 
@@ -179,7 +189,7 @@ func _check_level_up() -> void:
 ## XP remaining until the next level (0 if max level).
 func xp_to_next_level() -> int:
 	var lv: int = profile.get("level", 1)
-	if lv - 1 >= _LEVEL_THRESHOLDS.size():
+	if lv >= level_cap():  # T656
 		return 0
 	return _LEVEL_THRESHOLDS[lv - 1] - profile.get("xp", 0)
 
@@ -218,7 +228,7 @@ func can_upgrade(key: String) -> bool:
 	var lv: int = skill_level(key)
 	if lv <= 0 or lv >= skill_max(key):
 		return false
-	return profile.get("coins", 0) >= _SKILL_FIB_COSTS[lv - 1]
+	return profile.get("coins", 0) >= _SKILL_COSTS[lv - 1]
 
 func unlock_skill(key: String) -> bool:
 	if not _skill_apply("unlock_skill", key):
@@ -245,7 +255,7 @@ func _skill_apply(op: String, key: String) -> bool:
 		if not can_upgrade(key):
 			return false
 		var lv: int = skill_level(key)
-		profile["coins"] = profile.get("coins", 0) - _SKILL_FIB_COSTS[lv - 1]
+		profile["coins"] = profile.get("coins", 0) - _SKILL_COSTS[lv - 1]
 		var skills: Dictionary = profile.get("skills", {})
 		skills[key] = lv + 1
 		profile["skills"] = skills

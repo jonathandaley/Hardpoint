@@ -1543,7 +1543,7 @@ func _skill_node(key: String, at: Vector2) -> Button:
 		name_l.add_theme_color_override("font_color", Color(0.5, 1.0, 0.5))
 		btn.disabled = true
 	else:
-		var cost: int = Game._SKILL_FIB_COSTS[lv - 1]
+		var cost: int = Game._SKILL_COSTS[lv - 1]
 		short = int(Game.profile.get("coins", 0)) < cost
 		eff_l.text = "%d/12  %s>%s" % [lv, Game.skill_effect_text(key, lv), Game.skill_effect_text(key, lv + 1)]
 		cost_l.text = "UPGRADE  %d c" % cost
@@ -1581,7 +1581,7 @@ static func skill_info_text(key: String) -> String:
 		lines.append("NOW  %s   (maxed)" % Game.skill_effect_text(key, lv))
 	else:
 		lines.append("NOW  %s   ->   LEVEL %d  %s" % [Game.skill_effect_text(key, lv), lv + 1, Game.skill_effect_text(key, lv + 1)])
-		lines.append("COST  %d coins to upgrade (you have %d)" % [int(Game._SKILL_FIB_COSTS[lv - 1]), int(Game.profile.get("coins", 0))])
+		lines.append("COST  %d coins to upgrade (you have %d)" % [int(Game._SKILL_COSTS[lv - 1]), int(Game.profile.get("coins", 0))])
 	return "\n".join(lines)
 
 func _on_skill_unlock(key: String) -> void:
