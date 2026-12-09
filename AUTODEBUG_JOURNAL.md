@@ -188,3 +188,6 @@ Quarry, Eiger (WALL), frost beam; two conflicts (README counts, bot weights; Eig
 
 ## 2026-12-09 -- T667 / T668 / T670 / T660 -- DONE
 T667 silence_guns at match end (arc_match_end@bad 0/10, was ~3/15); T668 wall placement (slides clear / none over drops); T670 SP map pick kept, drills not in career. T660 mutation test: 36 rules, 9 missed -> probes ai_rules / ai_strike / bot_pickups (helper agent), hunt_role flake fixed. Suite 276/276, net 98/98. Lesson: a detached `&` launch inside a foreground call bit again (two mutation runs fought over one worktree) -- always run_in_background.
+
+## 2026-12-09 -- T669 / T659 / T666 (measured)
+T669 rejoiner walls (helper): wall_rejoin scenario PASS with the wall on the rejoiner from its first tick back. T659 bot_park (helper): a random map powerup near the route, not the trunk pin -- probe made deterministic. T666: 5v5 script tick 4.2-4.5 ms, breakdown in SPEC; charge-contact micro-cut; drawing needs a real display -> parked. Suite 279/279, net 100/100.
