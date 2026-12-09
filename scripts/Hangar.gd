@@ -1320,6 +1320,9 @@ func _on_find_sp_pressed() -> void:
 	(box.find_child("AllyBots", true, false) as SpinBox).value = int(counts[0])
 	(box.find_child("EnemyBots", true, false) as SpinBox).value = int(counts[1])
 	(box.find_child("SpMode", true, false) as OptionButton).select(_Lobby.mode_index(Game.loadout.get("mode", "beacons")))
+	if Game.loadout.has("sp_map_def"):  # T670: back from a gauntlet / quick match
+		Game.loadout["map_def"] = Game.loadout["sp_map_def"]
+		Game.loadout.erase("sp_map_def")
 	var cur = Game.loadout.get("map_def")
 	if cur == null or not MAPS.has(cur.resource_path):
 		Game.loadout["map_def"] = load(MAPS[0])  # T277: PLAY always has a map

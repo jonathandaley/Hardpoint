@@ -391,7 +391,7 @@ func save_loadout() -> void:
 	cfg.set_value("loadout", "sp_bots", loadout.get("sp_bots") if loadout.get("sp_bots") is Array else [])  # T251 ([] = fill)
 	cfg.set_value("loadout", "squad", loadout.get("squad", []))
 	cfg.set_value("loadout", "presets", loadout.get("presets", {}))
-	var map_def = loadout.get("map_def")
+	var map_def = loadout.get("sp_map_def", loadout.get("map_def"))  # T670: the SP picker's own, not a gauntlet / quick match's
 	cfg.set_value("loadout", "map_path", map_def.resource_path if map_def != null else "")
 	cfg.set_value("loadout", "mode", loadout.get("mode", "beacons"))  # T285
 	cfg.save(_SAVE_PATH)

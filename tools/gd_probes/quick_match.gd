@@ -21,11 +21,17 @@ func _ready() -> void:
 		_fail("400 quick picks hit %d / %d maps and %d / %d modes" % [maps.size(), (lobby._MAP_OPTIONS as Array).size(), modes.size(), (lobby.MODES as Array).size()])
 		return
 	Game.loadout["sp_bots"] = [1, 2]
+	Game.loadout["map_def"] = load("res://resources/maps/Giza.tres")  # the SP picker's own pick
 	Game.setup_sp_match("", ["res://resources/maps/Swamp.tres", "rush"])
 	var m: Dictionary = Game.mp_active_match
 	var bots: int = (m["roster"] as Array).filter(func(e): return int(e["peer_id"]) == 0).size()
 	if m["map_path"] != "res://resources/maps/Swamp.tres" or m["mode"] != "rush" or bots != 3:
 		_fail("a quick match on Swamp / rush set up %s / %s with %d bots (want the SP picker's 1 + 2)" % [m["map_path"], m["mode"], bots])
+		return
+	# T670: the picker's own map comes back for the next plain match
+	Game.setup_sp_match()
+	if Game.mp_active_match["map_path"] != "res://resources/maps/Giza.tres":
+		_fail("after a quick match the next plain match ran on %s, not the SP picker's Giza" % Game.mp_active_match["map_path"])
 		return
 	var h: Node = load("res://scenes/ui/Hangar.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(h)

@@ -833,6 +833,14 @@ static func quick_pick(rng: RandomNumberGenerator) -> Array:
 
 func setup_sp_match(gauntlet := "", pick: Array = []) -> void:
 	var lobby := load("res://scripts/Lobby.gd")
+	# T670 (review 2026-12-09): a gauntlet / quick match sets map_def for the Arena -- keep the SP picker's own
+	# pick aside (sp_map_def) and put it back for the next plain match (and the save, Progression.save_loadout)
+	if gauntlet != "" or pick.size() == 2:
+		if not loadout.has("sp_map_def"):
+			loadout["sp_map_def"] = loadout.get("map_def")
+	elif loadout.has("sp_map_def"):
+		loadout["map_def"] = loadout["sp_map_def"]
+		loadout.erase("sp_map_def")
 	var md: Resource = loadout.get("map_def")
 	var map_path: String = md.resource_path if md != null else "res://resources/maps/MathTemple.tres"
 	var mode: String = loadout.get("mode", "beacons")
@@ -1089,7 +1097,7 @@ func _apply_match(my_team: int, winner_team: int, stats: Array, my_pid := 0) -> 
 		if int(e.get("peer_id", -1)) == my_pid and my_pid > 0:
 			base_coins += int(e.get("coins", 0)) + int(e.get("kill_coins", 0))
 	profile["coins"] = profile.get("coins", 0) + apply_coin_pickup_bonus(base_coins)
-	if not mine.is_empty():
+	if not mine.is_empty() and get_tree().get_first_node_in_group("tutorial") == null:  # T670: drills aren't a career
 		add_career(mine)
 
 ## T661 (user 2026-12-09, spare-usage plan item 4: career stats in the hangar): fold this pilot's own entry

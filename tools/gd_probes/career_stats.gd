@@ -43,6 +43,15 @@ func _ready() -> void:
 	if roundi(float(c.get("dealt", 0.0))) != 3500 or int((c.get("lives", {}) as Dictionary).get("Pegasus", 0)) != 2:
 		_fail("career damage / lives wrong: %s" % str(c))
 		return
+	# T670: a tutorial drill's match result is no career
+	var tut := Node.new()
+	tut.add_to_group("tutorial")
+	add_child(tut)
+	var drilled: Dictionary = Game._apply_match_to(Game.profile, t, t, [e1], pid)
+	tut.queue_free()
+	if int((drilled.get("career", {}) as Dictionary).get("matches", 0)) != 2:
+		_fail("a tutorial drill's match counted in the career (%d matches)" % int((drilled.get("career", {}) as Dictionary).get("matches", 0)))
+		return
 	var txt: String = load("res://scripts/Hangar.gd").career_text(Game.profile)
 	for w in ["KILLS 11", "DEATHS 3", "K/D 3.67", "DAMAGE 3500", "BEACONS 3", "BEST MATCH 7 KILLS", "FAVORITE MECH PEGASUS (2 LIVES)", "WINS 1", "LOSSES 1"]:
 		if not txt.contains(w):
