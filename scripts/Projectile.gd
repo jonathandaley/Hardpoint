@@ -35,6 +35,7 @@ const _SMOKE_LIFETIME := 0.18
 # interval now lays a segment from where the last one ended (one pooled box, as a puff was one pooled sphere)
 const SMOKE_COLOR := Color(0.44, 0.44, 0.44)
 const SMOKE_W := 0.12  # m, thinning to nothing as it fades
+const SMOKE_ALPHA := 0.45  # T672 (HUMAN_FOUND 2026-12-09: "The new smoke trails are too strong, make them fainter."): was 1.0
 var _smoke_from := Vector3.INF
 
 static var _smoke_mesh: SphereMesh = null
@@ -60,7 +61,7 @@ func _spawn_smoke() -> void:
 	var fx: Node = VFX._fx()
 	if fx != null:  # T525: one pooled instance, not a node + draw call per puff
 		if _smoke_from.distance_squared_to(global_position) > 0.0001:
-			fx.beam(_smoke_from, global_position, SMOKE_W, 0.0, SMOKE_COLOR, 0.0, _SMOKE_LIFETIME)  # T630
+			fx.beam(_smoke_from, global_position, SMOKE_W, 0.0, SMOKE_COLOR, 0.0, _SMOKE_LIFETIME, SMOKE_ALPHA)  # T630 / T672
 		_smoke_from = global_position
 		return
 	_init_smoke()

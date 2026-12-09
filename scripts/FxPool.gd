@@ -64,14 +64,14 @@ func sphere(p0: Vector3, p1: Vector3, r0: float, r1: float, col: Color, e0: floa
 func puff(p0: Vector3, p1: Vector3, r0: float, r1: float, col: Color, a0: float, a1: float, dur: float, delay := 0.0) -> void:
 	_add(SOFT, [0.0, dur, delay, p0, p1, Basis.IDENTITY, Vector3.ONE * r0, Vector3.ONE * r1, col, 0.0, 0.0, a0, a1, false, _next_id(), 0.0])
 
-## A tracer: a box from -> to, width w0 -> w1 across, energy e0 -> 0 and alpha 1 -> 0 (quadratic ease-in).
-func beam(from: Vector3, to: Vector3, w0: float, w1: float, col: Color, e0: float, dur: float) -> void:
+## A tracer: a box from -> to, width w0 -> w1 across, energy e0 -> 0 and alpha a0 -> 0 (quadratic ease-in).
+func beam(from: Vector3, to: Vector3, w0: float, w1: float, col: Color, e0: float, dur: float, a0 := 1.0) -> void:
 	var d := to - from
 	var up := Vector3.UP if absf(d.normalized().dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
 	var b := Basis.looking_at(d, up)
 	var mid := (from + to) * 0.5
 	var l := d.length()
-	_add(BOX, [0.0, dur, 0.0, mid, mid, b, Vector3(w0, w0, l), Vector3(w1, w1, l), col, e0, 0.0, 1.0, 0.0, true, _next_id(), 0.0])
+	_add(BOX, [0.0, dur, 0.0, mid, mid, b, Vector3(w0, w0, l), Vector3(w1, w1, l), col, e0, 0.0, a0, 0.0, true, _next_id(), 0.0])
 
 # Bullets in flight (Projectile with a plain sphere mesh): [node, radius, color] -- drawn where the node
 # is each frame as part of the sphere set; a freed one drops out.

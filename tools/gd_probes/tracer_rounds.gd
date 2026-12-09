@@ -107,6 +107,12 @@ func _ready() -> void:
 			loose += 0 if _joined(b, segs) else 1
 		if segs.size() < 3 or loose > 0:
 			bad.append("a rifle round's smoke: %d segments, %d not joined to the next (want 3+ laid end to end)" % [segs.size(), loose])
+		# T672 (HUMAN_FOUND 2026-12-09: "The new smoke trails are too strong, make them fainter."): see-through from the start
+		var top := 0.0
+		for b in segs:
+			top = maxf(top, float(b["alpha"]))
+		if top > Projectile.SMOKE_ALPHA + 0.01:
+			bad.append("a rifle round's smoke is %.2f opaque at its densest (want <= %.2f)" % [top, Projectile.SMOKE_ALPHA])
 		for p in smoked:
 			if is_instance_valid(p):
 				p.queue_free()
