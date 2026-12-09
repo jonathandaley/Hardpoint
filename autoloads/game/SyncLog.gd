@@ -294,6 +294,14 @@ func _mech_snapshot(m: Node, tick: int, wall: int, role: String, peer: int) -> D
 	var lock_id = (lock.name as String) if lock != null and is_instance_valid(lock) else null
 	var elig = m.get("lock_eligible_target")  # T148: the red aim box target
 	var elig_id = (elig.name as String) if elig != null and is_instance_valid(elig) else null
+	# T663: this mech's WALL as this peer has it -- [x, y, z, yaw, height], [] when none (oracle wall_desync)
+	var wall_s: Array = []
+	var wl = m.get("wall")
+	if wl is Node3D and is_instance_valid(wl) and (wl as Node3D).is_inside_tree():
+		var wp: Vector3 = (wl as Node3D).global_position
+		var wshape = (wl as Node3D).get_child(0).get("shape") if (wl as Node3D).get_child_count() > 0 else null
+		wall_s = [snappedf(wp.x, 0.001), snappedf(wp.y, 0.001), snappedf(wp.z, 0.001),
+			snappedf((wl as Node3D).global_rotation.y, 0.0001), snappedf(wshape.size.y if wshape is BoxShape3D else 0.0, 0.001)]
 	var cds: Dictionary = {}
 	var raw_cds = m.get("_ability_cooldowns")
 	if raw_cds is Dictionary:
@@ -327,6 +335,7 @@ func _mech_snapshot(m: Node, tick: int, wall: int, role: String, peer: int) -> D
 		"loops": loops,
 		"team": m.get("team"),
 		"abilities": cds,
+		"wall": wall_s,  # T663
 	}
 
 # Public event-stream API. type = fired|hit|captured|died|spawned|ability.
