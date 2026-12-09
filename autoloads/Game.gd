@@ -85,6 +85,7 @@ func _maybe_start_harness() -> void:
 # lives on the server (Lobby scene, no own entry): players JOIN by address, ready up,
 # and the match starts LOBBY_COUNTDOWN_S after everyone is ready (a new joiner or an
 # unready cancels it); bots fill the teams. Match -> lobby loops with no human host.
+const _BotNames := preload("res://scripts/BotNames.gd")  # T658: the gauntlet table
 const LOBBY_COUNTDOWN_S := 5.0
 ## T400: once enough players are ready, one who is not gets this long before the match
 ## starts without it (it watches that match and plays again as soon as it readies up).
@@ -823,14 +824,22 @@ var mp_active_match: Dictionary = {
 ## start_sp_match() also loads the Arena. Tools/probes call this and edit the roster.
 var _perf_bot_weapon := ""  # T525: set only by the perf URL / command-line flag weapons=<scene>
 
-func setup_sp_match() -> void:
+func setup_sp_match(gauntlet := "") -> void:
 	var lobby := load("res://scripts/Lobby.gd")
 	var md: Resource = loadout.get("map_def")
 	var map_path: String = md.resource_path if md != null else "res://resources/maps/MathTemple.tres"
+	var mode: String = loadout.get("mode", "beacons")
+	if gauntlet != "":  # T658: the Elite's own ground
+		map_path = "res://resources/maps/%s.tres" % _BotNames.GAUNTLET[gauntlet][0]
+		mode = _BotNames.GAUNTLET[gauntlet][1]
 	mp_lobby = {"peers": {1: lobby._local_peer_meta()}, "bot_fill": true,
 		"team_size": loadout.get("team_size", 1), "map_path": map_path, "match_seed": 0,
-		"mode": loadout.get("mode", "beacons")}
-	if loadout.get("sp_bots") is Array and (loadout["sp_bots"] as Array).size() == 2:  # T251: the SP picker's exact ally / enemy counts
+		"mode": mode}
+	if gauntlet != "":  # T658: you on A, that Elite alone on B
+		mp_lobby["peers"][1]["team_pref"] = 0
+		mp_lobby["bot_counts"] = [0, 1]
+		mp_lobby["bot_setup"] = [[], [{"d": 4, "e": gauntlet}]]
+	elif loadout.get("sp_bots") is Array and (loadout["sp_bots"] as Array).size() == 2:  # T251: the SP picker's exact ally / enemy counts
 		mp_lobby["bot_counts"] = loadout["sp_bots"]
 	var roster: Array = lobby._build_roster()
 	if _perf_bot_weapon != "":  # T525: the perf flag weapons=<scene> arms every bot slot with it
@@ -839,11 +848,11 @@ func setup_sp_match() -> void:
 				for sq in e.get("squad", []):
 					sq["weapons"] = (sq.get("weapons", []) as Array).map(func(_w): return _perf_bot_weapon)
 	mp_active_match = {"map_path": map_path, "roster": roster, "match_seed": 0,
-		"mode": mp_lobby["mode"]}
+		"mode": mp_lobby["mode"], "gauntlet": gauntlet}
 	loadout["map_def"] = load(map_path)
 
-func start_sp_match() -> void:
-	setup_sp_match()
+func start_sp_match(gauntlet := "") -> void:
+	setup_sp_match(gauntlet)
 	get_tree().change_scene_to_file("res://scenes/arena/Arena.tscn")
 
 # Server broadcasts this; all peers store match data and change scene (V40).
@@ -1042,6 +1051,9 @@ static func match_xp(e: Dictionary) -> int:
 
 func _apply_match(my_team: int, winner_team: int, stats: Array, my_pid := 0) -> void:
 	var won: bool = winner_team == my_team
+	var g: String = mp_active_match.get("gauntlet", "")
+	if won and g != "" and not (profile.get("gauntlet", []) as Array).has(g):  # T658
+		profile["gauntlet"] = (profile.get("gauntlet", []) as Array) + [g]
 	if winner_team >= 0:  # T285: a draw is neither (it pays like a loss)
 		var wl := "wins" if won else "losses"
 		profile[wl] = profile.get(wl, 0) + 1

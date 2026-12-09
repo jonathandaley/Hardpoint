@@ -170,3 +170,6 @@ level_cap() = SKILL_TREE.size(); XP keeps counting; _SKILL_COSTS 15..85. Probes 
 
 ## 2026-12-09 -- T657 LAN equal footing switch -- DONE
 Host checkbox -> mp_lobby.equal_footing -> _build_roster drops players' skills (Elite bots keep theirs); status line for all. Probe equal_footing red on old code, green. Suite 263/263, net sweep 94/94. (Brief: helper-mode usage thresholds noted.)
+
+## 2026-12-09 -- T658 Elite gauntlet -- DONE (local, batched with T661 + T662 for one suite)
+GAUNTLET table (defenders in death match per the user), setup_sp_match(gauntlet), profile.gauntlet on a win, FIND MATCH list. BotNames isn't a global class: preloaded. Probe gauntlet red on old code, green.

@@ -305,7 +305,7 @@ color = Color(0, 0, 0, 0.7)
 offset_left = 220.0
 offset_top = 92.0
 offset_right = 420.0
-offset_bottom = 268.0
+offset_bottom = 304.0
 theme_override_constants/separation = 6
 
 [node name="Heading" type="Label" parent="FindMatchPanel/Choices"]
@@ -319,6 +319,12 @@ layout_mode = 2
 custom_minimum_size = Vector2(0, 30)
 theme_override_font_sizes/font_size = 16
 text = "SINGLE PLAYER"
+
+[node name="GauntletBtn" type="Button" parent="FindMatchPanel/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 30)
+theme_override_font_sizes/font_size = 16
+text = "ELITE GAUNTLET"
 
 [node name="HostBtn" type="Button" parent="FindMatchPanel/Choices"]
 layout_mode = 2
@@ -344,6 +350,7 @@ text = "CANCEL"
 [connection signal="pressed" from="SettingsButton" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="TitleButton" to="." method="_on_title_pressed"]
 [connection signal="pressed" from="FindMatchPanel/Choices/SinglePlayerBtn" to="." method="_on_find_sp_pressed"]
+[connection signal="pressed" from="FindMatchPanel/Choices/GauntletBtn" to="." method="_on_find_gauntlet_pressed"]
 [connection signal="pressed" from="FindMatchPanel/Choices/HostBtn" to="." method="_on_find_host_pressed"]
 [connection signal="pressed" from="FindMatchPanel/Choices/JoinBtn" to="." method="_on_find_join_pressed"]
 [connection signal="pressed" from="FindMatchPanel/Choices/CancelBtn" to="." method="_on_find_cancel_pressed"]

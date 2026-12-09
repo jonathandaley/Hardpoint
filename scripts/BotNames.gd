@@ -65,6 +65,25 @@ const ELITE := {
 # missiles over aerial strikes, Taurus where a pilot rams). T434 (user 2026-11-16: "elites will probably
 # want another new set of hangars for every mode"): "squad_rush" for BEACON RUSH -- held beacons are
 # spawn points, so beacons are taken and held: Denali (ANCHOR) holders, fast capturers. Same personality.
+# T658 (user 2026-12-09: "Elite gauntlet is great, have it be maps and modes that favor each elite."): beat
+# each named Elite 1 v 1, in its own hangar and style (ELITE_KIT), on ground that suits it: [map, mode, why].
+# The defenders (Bastion, Obsidian) fight death matches (user 2026-12-09: "In a 1v1, defending beacons is a
+# waste of time -- just stay out of range and go capture the others.").
+const GAUNTLET := {
+	"Vantablack": ["Glacier", "deathmatch", "snipers across open ice"],
+	"Nocturne":   ["Giza", "beacons", "a flanking sniper among the monuments"],
+	"Wraith":     ["Corvette", "deathmatch", "cloaked shotguns round corridor corners"],
+	"Tempest":    ["Forest", "beacons", "fast machine guns between the trunks"],
+	"Inexorable": ["Factory", "rush", "heavy brawlers spawning on the deck's beacons"],
+	"Obsidian":   ["Caldera", "deathmatch", "a wall of heavies on the terraces"],
+	"Bastion":    ["Factory", "deathmatch", "shielded lasers down the launch rails"],
+	"Sable":      ["Badlands", "beacons", "rockets and arcs out of the canyons"],
+	"Deadlock":   ["Glacier", "beacons", "missiles and strikes with nowhere to hide"],
+	"Halcyon":    ["Swamp", "beacons", "jump jets over the water you wade through"],
+	"Paragon":    ["MathTemple", "beacons", "an all-rounder in the bowl"],
+	"Corsair":    ["City", "deathmatch", "missiles and shotguns on street corners"],
+}
+
 const ELITE_KIT := {
 	"Inexorable": {"squad": [["Hornet", "MG"], ["Pegasus", "SHOTGUN"], ["Hornet", "SHOTGUN"], ["Everest", "MG"], ["Hippogriff", "MG"]],
 		"squad_dm": [["Taurus", "SHOTGUN"], ["Everest", "MG"], ["Taurus", "INFERNO"], ["Kanchenjunga", "SHOTGUN"], ["Hippogriff", "SHOTGUN"]],

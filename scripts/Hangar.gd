@@ -5,6 +5,7 @@ const MechVisuals = preload("res://scripts/MechVisuals.gd")
 const DEBUG_BOT_PICKER := false
 
 # T391: one catalog, Lobby's -- the server's squad whitelist (Game.clean_squad_entry) reads the same lists
+const _BotNames := preload("res://scripts/BotNames.gd")  # T658
 const _Lobby = preload("res://scripts/Lobby.gd")
 const ROSTER: Array = _Lobby.ROSTER
 const WEAPON_CATALOG: Array = _Lobby.WEAPON_CATALOG
@@ -1135,6 +1136,98 @@ func _opaque_tooltips() -> void:
 	theme = t
 
 # T228: SINGLE PLAYER -> pick the map (was buried in Settings) -> the match starts.
+# T658: the ELITE GAUNTLET -- each named Elite on its own ground (_BotNames.GAUNTLET); a pilot selects,
+# PLAY starts (as the map picker, T277); beaten ones read green.
+var _gauntlet_pick := ""
+
+func _on_find_gauntlet_pressed() -> void:
+	SoundManager.play_sfx_2d("ui_click")
+	$FindMatchPanel/Choices.visible = false
+	var box: VBoxContainer = get_node_or_null("FindMatchPanel/GauntletChoices")
+	if box == null:
+		box = VBoxContainer.new()
+		box.name = "GauntletChoices"
+		box.position = Vector2(160, 60)
+		box.custom_minimum_size.x = 320
+		box.add_theme_constant_override("separation", 6)
+		$FindMatchPanel.add_child(box)
+		var head := Label.new()
+		head.name = "Head"
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		head.add_theme_font_size_override("font_size", 20)
+		box.add_child(head)
+		var grid := GridContainer.new()
+		grid.columns = 2
+		box.add_child(grid)
+		for pilot in _BotNames.GAUNTLET:
+			var btn := Button.new()
+			btn.name = "G_" + pilot
+			btn.text = pilot.to_upper()
+			btn.custom_minimum_size.y = 26
+			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			btn.add_theme_font_size_override("font_size", 14)
+			btn.pressed.connect(func() -> void:
+				SoundManager.play_sfx_2d("ui_click")
+				_gauntlet_pick = pilot
+				_refresh_gauntlet(box))
+			grid.add_child(btn)
+		var info := Label.new()
+		info.name = "Info"
+		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.custom_minimum_size = Vector2(320, 36)
+		info.add_theme_font_size_override("font_size", 12)
+		box.add_child(info)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		box.add_child(row)
+		var back := Button.new()
+		back.text = "BACK"
+		back.custom_minimum_size.x = 70
+		back.add_theme_font_size_override("font_size", 14)
+		back.pressed.connect(func() -> void:
+			box.visible = false
+			$FindMatchPanel/Choices.visible = true)
+		row.add_child(back)
+		var play := Button.new()
+		play.name = "GauntletPlay"
+		play.text = "PLAY"
+		play.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		play.add_theme_font_size_override("font_size", 14)
+		play.pressed.connect(func() -> void:
+			SoundManager.play_sfx_2d("ui_click")
+			Game.start_sp_match(_gauntlet_pick))
+		row.add_child(play)
+	if _gauntlet_pick == "":  # the first one not yet beaten
+		for pilot in _BotNames.GAUNTLET:
+			if not (Game.profile.get("gauntlet", []) as Array).has(pilot):
+				_gauntlet_pick = pilot
+				break
+		if _gauntlet_pick == "":
+			_gauntlet_pick = _BotNames.GAUNTLET.keys()[0]
+	_refresh_gauntlet(box)
+	box.visible = true
+
+func _refresh_gauntlet(box: Node) -> void:
+	var beaten: Array = Game.profile.get("gauntlet", [])
+	(box.get_node("Head") as Label).text = "ELITE GAUNTLET  %d / %d" % [
+		_BotNames.GAUNTLET.keys().filter(func(p): return beaten.has(p)).size(), _BotNames.GAUNTLET.size()]
+	for pilot in _BotNames.GAUNTLET:
+		var btn: Button = box.find_child("G_" + pilot, true, false)
+		btn.remove_theme_color_override("font_color")
+		if pilot == _gauntlet_pick:
+			btn.add_theme_color_override("font_color", Color(1.0, 0.9, 0.2))
+		elif beaten.has(pilot):
+			btn.add_theme_color_override("font_color", Color(0.45, 0.85, 0.5))
+	var g: Array = _BotNames.GAUNTLET[_gauntlet_pick]
+	var mode_name := ""
+	for m in _Lobby.MODES:
+		if m[0] == g[1]:
+			mode_name = m[1]
+	(box.get_node("Info") as Label).text = "%s -- %s, %s: %s%s" % [_gauntlet_pick.to_upper(),
+		String(load("res://resources/maps/%s.tres" % g[0]).map_name).to_upper(), String(mode_name).to_upper(), g[2],
+		"  (BEATEN)" if beaten.has(_gauntlet_pick) else ""]
+
 func _on_find_sp_pressed() -> void:
 	SoundManager.play_sfx_2d("ui_click")
 	$FindMatchPanel/Choices.visible = false
