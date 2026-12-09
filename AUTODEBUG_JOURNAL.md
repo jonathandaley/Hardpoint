@@ -185,3 +185,6 @@ Suite 266/266, net sweep green. Pushed together.
 
 ## 2026-12-09 -- T663 + T664 + T665 merged (helpers) -- DONE
 Quarry, Eiger (WALL), frost beam; two conflicts (README counts, bot weights; Eiger FROST 1); NET_VERSION 10, NET_SIG updated. wall_net + frost_net green first run (frost really hit: 14 HP). Suite 275/275, net sweep 97/98: arc_match_end@bad loop_audio -- pre-existing (2/17 on the pre-merge commit) -> T667. selftest GREEN.
+
+## 2026-12-09 -- T667 / T668 / T670 / T660 -- DONE
+T667 silence_guns at match end (arc_match_end@bad 0/10, was ~3/15); T668 wall placement (slides clear / none over drops); T670 SP map pick kept, drills not in career. T660 mutation test: 36 rules, 9 missed -> probes ai_rules / ai_strike / bot_pickups (helper agent), hunt_role flake fixed. Suite 276/276, net 98/98. Lesson: a detached `&` launch inside a foreground call bit again (two mutation runs fought over one worktree) -- always run_in_background.
