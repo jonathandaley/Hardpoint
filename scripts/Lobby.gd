@@ -74,6 +74,7 @@ const WEAPON_CATALOG: Array = [
 @onready var _start_button: Button = $StartButton
 @onready var _status_label: Label = $StatusLabel
 @onready var _ready_btn: Button = $ReadyBtn
+var _equal_check: CheckBox = null  # T657: host only
 
 func _ready() -> void:
 	Game.set_mouse_captured(false)
@@ -189,6 +190,15 @@ func _build_team_pick() -> void:
 			$HostControls/BotFillRow.add_child(sp)
 			$HostControls/BotFillRow.move_child(sp, 2 + t)
 			_bots_spin.append(sp)
+		_equal_check = CheckBox.new()  # T657
+		_equal_check.name = "EqualFootingCheck"
+		_equal_check.text = "EQUAL FOOTING"
+		_equal_check.tooltip_text = "No pilot skills for anyone this match: a new pilot fights a veteran on the same numbers."
+		_equal_check.add_theme_font_size_override("font_size", 13)
+		_equal_check.toggled.connect(func(on: bool) -> void:
+			Game.mp_lobby["equal_footing"] = on
+			Game.broadcast_lobby())
+		$HostControls/MapRow.add_child(_equal_check)
 		_sync_host_controls_to_lobby()
 
 func _on_team_picked(i: int) -> void:
@@ -375,6 +385,8 @@ func _update_status() -> void:
 		get_tree().create_timer(1.0).timeout.connect(_update_status)
 	elif me.get("sitting_out", false):
 		_status_label.text = "YOU ARE SITTING OUT - PRESS READY TO PLAY"
+	elif Game.mp_lobby.get("equal_footing", false):
+		_status_label.text = "EQUAL FOOTING - NO PILOT SKILLS THIS MATCH"  # T657
 	else:
 		_status_label.text = ""
 
@@ -443,6 +455,8 @@ func _sync_host_controls_to_lobby() -> void:
 		_bots_spin[t].visible = not Game.mp_lobby.get("bot_fill", true)
 		_bots_spin[t].set_value_no_signal(int(counts[t]) if counts is Array and (counts as Array).size() == 2 else 0)
 	_mode_option.select(mode_index(Game.mp_lobby.get("mode", "beacons")))
+	if _equal_check != null:
+		_equal_check.set_pressed_no_signal(Game.mp_lobby.get("equal_footing", false))
 	_team_size_spin.set_value_no_signal(Game.mp_lobby.get("team_size", 1))
 	var map_path: String = Game.mp_lobby.get("map_path", "")
 	for i in _MAP_OPTIONS.size():
@@ -592,12 +606,16 @@ static func _build_roster() -> Array:
 
 	# T325: callsigns ride the roster to every peer -- players keep theirs, bots draw from the deck.
 	# T332: so do pilot skills -- players' (sanitized), ELITE bots' named builds (T335), others none.
+	# T657 (user 2026-12-09: "Equal footing switch is a good idea"): the host's EQUAL FOOTING switch
+	# leaves every player's skills out (a veteran's +18% damage / +24% HP over a new friend); an Elite
+	# bot's build stays -- it's what Elite means, not a pilot's grind.
+	var equal: bool = Game.mp_lobby.get("equal_footing", false)
 	var taken: Array = []
 	for e in roster:
 		if int(e["peer_id"]) != 0:
 			var meta: Dictionary = Game.mp_lobby["peers"].get(e["peer_id"], {})
 			e["name"] = str(meta.get("pilot_name", "Pilot"))
-			e["skills"] = Game.sanitize_skills(meta.get("skills", {}), int(meta.get("level", 1)))
+			e["skills"] = {} if equal else Game.sanitize_skills(meta.get("skills", {}), int(meta.get("level", 1)))
 			taken.append(e["name"])
 	for e in roster:  # T476: the host's named Elites first, so the deck can't hand their names out
 		if int(e["peer_id"]) == 0 and e.has("elite") and not e["elite"] in taken:

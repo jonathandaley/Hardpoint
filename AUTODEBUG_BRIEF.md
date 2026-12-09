@@ -127,8 +127,10 @@ red -> bisect the local commits (git stash / checkout), fix or drop the culprit 
   memory), force-push or rewrite history, use extra usage credits, start a
   second loop.
 - **Usage advisory** (`~/.claude/hooks/usage_guard.py`, PostToolUse) adds a USAGE
-  ADVISORY note past 90% 5h / 95% 7d; it never blocks (user 2026-11-05: running out
-  midway is annoying, not critical). On the note: finish the current task if it's
+  ADVISORY note past 90% 5h / 95% 7d -- 65% / 85% while helper agents run (user 2026-12-09:
+  "might need a bit more headroom for parallel agents": three helpers burned ~2%/min); it never
+  blocks (user 2026-11-05: running out midway is annoying, not critical). With helpers: tell each
+  to commit WIP and report, start no new ones. On the note: finish the current task if it's
   close, else commit WIP with "WIP T<n>: stopped at <step>" and push; don't start a
   big task. If the limit itself stops the session, the next run resumes from git.
 

@@ -167,3 +167,6 @@ hunts() by base walk speed with a quick live teammate; a defender with no live m
 
 ## 2026-12-09 -- T656 progression: level cap = skills, XP banks, coins ~120 matches -- DONE
 level_cap() = SKILL_TREE.size(); XP keeps counting; _SKILL_COSTS 15..85. Probes xp_curve + skill_info red on old code, green. Suite 262/262 (with three helper agents building T663-T665 in worktrees at nice 19). Coin pace to NEEDS_HUMAN (user may find it generous).
+
+## 2026-12-09 -- T657 LAN equal footing switch -- DONE
+Host checkbox -> mp_lobby.equal_footing -> _build_roster drops players' skills (Elite bots keep theirs); status line for all. Probe equal_footing red on old code, green. Suite 263/263, net sweep 94/94. (Brief: helper-mode usage thresholds noted.)
