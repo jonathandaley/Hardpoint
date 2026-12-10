@@ -34,8 +34,8 @@ func _ready() -> void:
 	for a in md.abilities:
 		if a.effect_key == "wall":
 			wall = a
-	if wall == null or wall.ability_name != "WALL" or wall.trigger != 0 or absf(wall.duration - 8.0) > 0.01 or absf(wall.cooldown - 20.0) > 0.01:
-		bad.append("no WALL on SPACE lasting 8 s with a 20 s recharge")
+	if wall == null or wall.ability_name != "WALL" or wall.trigger != 0 or absf(wall.duration - 8.0) > 0.01 or absf(wall.cooldown - 20.0) > 0.01 or wall.charges != 2:
+		bad.append("no WALL on SPACE lasting 8 s with 2 charges, 20 s to recharge each (T674)")
 	var hunt: float = AIInputSource.HUNT_WALK
 	if md.walk_speed < hunt or md.walk_speed > hunt + 0.25:
 		bad.append("walks %.2f (want just over HUNT_WALK %.2f)" % [md.walk_speed, hunt])

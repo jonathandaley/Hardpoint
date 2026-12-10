@@ -1401,8 +1401,11 @@ func _use_abilities(bot_mech: Node3D, fighting: bool, own_hp_pct: float, has_tar
 				_ability_press = stomp_wanted(bot_mech)
 			"field_repair":  # T455: when it or an ally in reach is hurt
 				_ability_press = field_repair_wanted(bot_mech, own_hp_pct, fighting)
-			"wall":  # T663: cover in a ranged trade on / near a beacon, or hurt under fire
-				_ability_press = wall_wanted(bot_mech, has_target, dist, own_hp_pct, fire_range)
+			"wall":  # T663: cover in a ranged trade on / near a beacon, or hurt under fire; T674 charges spaced WALL_GAP_TICKS
+				_ability_press = wall_wanted(bot_mech, has_target, dist, own_hp_pct, fire_range) \
+						and Engine.get_physics_frames() - _last_wall_frame > WALL_GAP_TICKS
+				if _ability_press:
+					_last_wall_frame = Engine.get_physics_frames()
 			"dash":  # T454: in a gunfight, burst along whatever it's strafing; charges spaced DASH_GAP_TICKS
 				_ability_press = fighting and has_target and dist <= fire_range \
 						and Engine.get_physics_frames() - _last_dash_frame > DASH_GAP_TICKS
@@ -1437,6 +1440,8 @@ const WALL_BEACON_M := 12.0  # "on or near a beacon": twice the capture ring (Be
 const WALL_HURT := 0.5
 const WALL_HURT_S := 1.5     # "under fire": damaged this recently
 const WALL_AIM_RAD := 0.3
+const WALL_GAP_TICKS := 180  # T674: 3 s -- the second charge goes up once the fight has moved, not stacked on the first
+var _last_wall_frame := -100000
 
 func wall_wanted(bot_mech: Node3D, has_target: bool, dist: float, own_hp_pct: float, fire_range: float) -> bool:
 	if not has_target or not _has_clear_shot or dist < Mech.WALL_AHEAD + 2.0:

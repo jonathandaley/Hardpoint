@@ -5,8 +5,10 @@ extends Node
 # beam), a rifle round (projectile) and an arc locked on it, E's laser hurts S, a bot's sight line S -> E is clear.
 # Then E raises its WALL: 4 m ahead along its aim, standing on the deck, 6 m x 3.5 m, its frame in E's team color;
 # none of those shots gets through, from either side; the sight line is blocked; enemy W walking straight at E
-# from 8 m stops at it. At 8 s it is gone and recharging (~20 s, counting down; a press does nothing); recharged,
-# a press raises a new one -- one wall per mech, a second use replaces the first; E's death drops it.
+# from 8 m stops at it. At 8 s it is gone, its charge ~12 s from back (20 s from the press).
+# T674 (user: "two charges, like how Swift's does"; both walls stand): the second charge raises a second wall at
+# once while the first stands -- not inside it -- both stand together; with none left a press does nothing and
+# the recharge counts down; E's death drops both.
 
 const SlotDef := preload("res://scripts/WeaponSlotDef.gd")
 const DECK_Y := 400.0
@@ -154,7 +156,7 @@ func _ready() -> void:
 	var cd_full: float = e.call("ability_cooldown", ab)
 	e.call("_activate_ability", ab)
 	var t_up := Engine.get_physics_frames()
-	var wl: Node3D = e.get("wall")
+	var wl: Node3D = (e.get("walls") as Array).back() if not (e.get("walls") as Array).is_empty() else null
 	var walls := get_tree().get_nodes_in_group("walls")
 	if not is_instance_valid(wl) or walls.size() != 1 or walls[0] != wl:
 		_fail("no wall after E's WALL (%d in the walls group)" % walls.size())
@@ -202,56 +204,59 @@ func _ready() -> void:
 		bad.append("W never walked up to the wall (%.2f -> %.2f m ahead of E)" % [w0, w_min])
 	elif w_min < Mech.WALL_AHEAD + 0.5 * Mech.WALL_T:
 		bad.append("W walked through the wall (%.2f m ahead of E; its far face is %.2f)" % [w_min, Mech.WALL_AHEAD + 0.5 * Mech.WALL_T])
-	# 8 s up
+	# 8 s up, on the wall's own timer
 	var tps := float(Engine.physics_ticks_per_second)
 	while Engine.get_physics_frames() - t_up < int((float(ab.duration) - 0.3) * tps):
 		await get_tree().physics_frame
-	if not is_instance_valid(e.get("wall")):
+	if not is_instance_valid(wl) or wl.is_queued_for_deletion():
 		bad.append("the wall was gone before its %.0f s" % ab.duration)
 	while Engine.get_physics_frames() - t_up < int((float(ab.duration) + 0.2) * tps):
 		await get_tree().physics_frame
-	var cd: float = (e.get("_ability_cooldowns") as Dictionary).get("wall", 0.0)
-	if is_instance_valid(e.get("wall")) or not get_tree().get_nodes_in_group("walls").is_empty():
+	if not (e.get("walls") as Array).filter(func(x): return is_instance_valid(x) and not x.is_queued_for_deletion()).is_empty() \
+			or not get_tree().get_nodes_in_group("walls").is_empty():
 		bad.append("the wall still stands after %.1f s" % ((Engine.get_physics_frames() - t_up) / tps))
 	var q := PhysicsRayQueryParameters3D.create(c - fwd * 1.0, c + fwd * 1.0)
 	q.exclude = e.call("get_exclude_rids")
 	if not e.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 		bad.append("something still blocks where the wall stood")
-	if cd < cd_full - 0.5 or cd > cd_full:
-		bad.append("after the wall the ability recharges %.1f s (want ~%.1f)" % [cd, cd_full])
-	# recharging: a press does nothing, the recharge counts down
+	var ch: Array = (e.get("_ability_charges") as Dictionary).get("wall", [])
+	var since := (Engine.get_physics_frames() - t_up) / tps
+	if ch.size() != 4 or int(ch[0]) != 1 or int(ch[2]) != 2 or absf(float(ch[1]) - (cd_full - since)) > 0.3:
+		bad.append("after one wall the charges are %s (want 1 of 2 ready, the other back in ~%.1f s)" % [str(ch), cd_full - since])
+	# T674: both charges -- two walls at once, the second not inside the first
 	var ed: Drive = drive[e]
+	ed.press = true
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	ed.press = false
+	(e.get("_ability_charges") as Dictionary)["wall"][0] = 1  # the recharge skipped: one more charge
+	(e.get("_ability_cooldowns") as Dictionary)["wall"] = 0.0
+	ed.press = true
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	ed.press = false
+	await get_tree().physics_frame
+	var two := get_tree().get_nodes_in_group("walls")
+	if two.size() != 2 or (e.get("walls") as Array).size() != 2:
+		bad.append("two charges left %d walls standing (want 2)" % two.size())
+	elif absf(((two[0] as Node3D).global_position - (two[1] as Node3D).global_position).dot(fwd)) < Mech.WALL_T + 0.2:
+		bad.append("the second wall stands inside the first")
+	# none left: a press does nothing, the recharge counts down
+	await _frames(0.2)
+	var cd: float = (e.get("_ability_cooldowns") as Dictionary).get("wall", 0.0)
 	ed.press = true
 	await _frames(1.0)
 	ed.press = false
 	var cd2: float = (e.get("_ability_cooldowns") as Dictionary).get("wall", 0.0)
-	if is_instance_valid(e.get("wall")):
-		bad.append("a press while recharging raised a wall")
-	if absf((cd - cd2) - 1.0) > 0.1:
-		bad.append("the recharge went %.2f -> %.2f in 1 s" % [cd, cd2])
-	# recharged (the rest of the ~20 s skipped): a press raises a new one
-	(e.get("_ability_cooldowns") as Dictionary)["wall"] = 0.05
-	await _frames(0.1)
-	ed.press = true
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	ed.press = false
-	var w2: Node3D = e.get("wall")
-	if not is_instance_valid(w2):
-		bad.append("recharged, a press raised no wall")
-	# one per mech: a second use replaces the first
-	(e.get("_ability_active_timers") as Dictionary)["wall"] = 0.0
-	(e.get("_ability_cooldowns") as Dictionary)["wall"] = 0.0
-	e.call("_activate_ability", ab)
-	await get_tree().physics_frame
-	var n_walls := get_tree().get_nodes_in_group("walls").size()
-	if n_walls != 1 or e.get("wall") == w2:
-		bad.append("a second WALL left %d walls (want the new one only)" % n_walls)
+	if get_tree().get_nodes_in_group("walls").size() != 2:
+		bad.append("a press with no charge left changed the walls (%d)" % get_tree().get_nodes_in_group("walls").size())
+	if cd <= 1.0 or absf((cd - cd2) - 1.0) > 0.1:
+		bad.append("with no charge left the recharge went %.2f -> %.2f in 1 s" % [cd, cd2])
 	# its death drops it
 	e.call("_apply_damage", 1.0e9)
 	await get_tree().physics_frame
 	if not get_tree().get_nodes_in_group("walls").is_empty():
-		bad.append("E died and its wall stayed")
+		bad.append("E died and its walls stayed")
 	await _frames(3.5)  # B124: the death's timers (pod ride 0.75 s, bot respawn 3 s, death sound) run out before the quit
 	if not bad.is_empty():
 		_fail("; ".join(bad))

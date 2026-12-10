@@ -3,8 +3,10 @@ extends Node
 # 8 s its prediction walked through a wall the server had, and its shots looked to pass through): on a deck, Eiger E
 # raises its wall and 2 s pass; Arena.late_state must carry it ([position, yaw, height, ~6 s left]); a mech rebuilt
 # from that entry the way a joiner does (Arena._late_mech) must stand the same wall (node Wall_<name>, group walls,
-# the arena its parent, same place / yaw / height, the time left); the ability-deactivated RPC and the death drop it;
-# the resync's empty entry drops it; a malformed entry builds nothing.
+# the arena its parent, same place / yaw / height, the time left); its own timer and the death drop it; the resync's
+# empty entry drops it; a malformed entry builds nothing. T674 (2 charges, both stand): E raises two, the late state
+# carries both (oldest first), the rebuilt mech stands both; the same state again at the resync keeps the walls it
+# has (no second rise), only taking the server's time left.
 
 const DECK_Y := 400.0
 
@@ -66,10 +68,13 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	e.call("_raise_wall", 8.0)
 	await get_tree().physics_frame
-	var w0: Node3D = e.get("wall")
-	if not is_instance_valid(w0):
-		_fail("E raised no wall on the open deck (setup)")
+	e.call("_raise_wall", 8.0)  # T674: the second charge, 6 m out (not inside the first)
+	await get_tree().physics_frame
+	var ew: Array = e.get("walls")
+	if ew.size() != 2 or not is_instance_valid(ew[0]) or not is_instance_valid(ew[1]):
+		_fail("E raised %d walls on the open deck (setup: want 2)" % ew.size())
 		return
+	var w0: Node3D = ew[0]
 	await _frames(2.0)
 	for k in ["map_path", "match_seed"]:
 		if not Game.mp_active_match.has(k):
@@ -79,12 +84,14 @@ func _ready() -> void:
 	for x in st["mechs"]:
 		if String(x.get("name", "")) == String(e.name):
 			entry = x
-	var ws = entry.get("wall")
-	if not ws is Array or (ws as Array).size() != 4:
-		_fail("late_state's entry for %s carries no standing wall (wall = %s)" % [e.name, str(ws)])
+	var wsl = entry.get("wall")
+	if not wsl is Array or (wsl as Array).size() != 2 or not wsl[0] is Array or (wsl[0] as Array).size() != 4:
+		_fail("late_state's entry for %s doesn't carry its two standing walls (wall = %s)" % [e.name, str(wsl)])
 		return
-	if (ws[0] as Vector3).distance_to(w0.global_position) > 0.001 or absf(float(ws[3]) - 6.0) > 0.25:
-		_fail("late_state's wall is off: %s (wall at %s, want ~6 s left)" % [str(ws), str(w0.global_position)])
+	var ws: Array = wsl[0]
+	if (ws[0] as Vector3).distance_to(w0.global_position) > 0.001 or absf(float(ws[3]) - 6.0) > 0.25 \
+			or (wsl[1][0] as Vector3).distance_to((ew[1] as Node3D).global_position) > 0.001:
+		_fail("late_state's walls are off: %s (walls at %s, %s, want ~6 s left)" % [str(wsl), str(w0.global_position), str((ew[1] as Node3D).global_position)])
 		return
 	# a joiner's copy, rebuilt from the entry (Arena._late_mech), out of E's way
 	var copy := entry.duplicate(true)
@@ -93,47 +100,55 @@ func _ready() -> void:
 	arena.call("_late_mech", copy, 1, 0)
 	arena.call("_refresh_team_bars", 1)  # as the resync does after _late_mech (the HUD's bars follow the team lists)
 	var c: Node3D = arena.get_node_or_null("ProbeRejoin")
-	var w1 = c.get("wall") if c != null else null
+	var cw: Array = c.get("walls") if c != null else []
 	var bad: Array = []
-	if not w1 is Node3D or not is_instance_valid(w1):
-		_fail("the mech rebuilt from the late state has no wall")
+	if cw.size() != 2 or not is_instance_valid(cw[0]) or not is_instance_valid(cw[1]):
+		_fail("the mech rebuilt from the late state has %d walls (want 2)" % cw.size())
 		return
-	var wb := w1 as Node3D
-	if wb.name != "Wall_ProbeRejoin" or not wb.is_in_group("walls") or wb.get_parent() != arena:
+	var wb := cw[0] as Node3D
+	if not String(wb.name).begins_with("Wall_ProbeRejoin") or not wb.is_in_group("walls") or wb.get_parent() != arena:
 		bad.append("rebuilt wall %s (group walls %s, parent %s) -- not as _rpc_wall builds it" % [wb.name, wb.is_in_group("walls"), wb.get_parent()])
-	if wb.global_position.distance_to(w0.global_position) > 0.001 or absf(angle_difference(wb.global_rotation.y, w0.global_rotation.y)) > 0.001:
-		bad.append("rebuilt wall at %s yaw %.3f, the server's at %s yaw %.3f" % [wb.global_position, wb.global_rotation.y, w0.global_position, w0.global_rotation.y])
-	var h0: float = (w0.get_child(0).get("shape") as BoxShape3D).size.y
-	var h1: float = (wb.get_child(0).get("shape") as BoxShape3D).size.y
-	if absf(h0 - h1) > 0.001:
-		bad.append("rebuilt wall %.2f m tall, the server's %.2f" % [h1, h0])
-	if absf(float(wb.get("life")) - float(w0.get("life"))) > 0.1:
-		bad.append("rebuilt wall has %.2f s of life, the server's %.2f" % [float(wb.get("life")), float(w0.get("life"))])
-	# the same paths drop it: the ability-deactivated RPC ...
-	var slot := -1
-	var abl: Array = c.get("_abilities")
-	for i in abl.size():
-		if abl[i].effect_key == "wall":
-			slot = i
-	c.call("_rpc_ability_deactivated", slot)
-	await get_tree().physics_frame
-	if is_instance_valid(c.get("wall")) or is_instance_valid(wb) and wb.is_inside_tree():
-		bad.append("the ability-deactivated RPC left the rebuilt wall standing")
-	# ... the resync's empty entry (dropped inside the gap) ...
-	c.call("apply_wall_state", ws)
+	for i in 2:
+		var sv: Node3D = ew[i]
+		var cv: Node3D = cw[i]
+		if cv.global_position.distance_to(sv.global_position) > 0.001 or absf(angle_difference(cv.global_rotation.y, sv.global_rotation.y)) > 0.001:
+			bad.append("rebuilt wall %d at %s yaw %.3f, the server's at %s yaw %.3f" % [i, cv.global_position, cv.global_rotation.y, sv.global_position, sv.global_rotation.y])
+		var h0: float = (sv.get_child(0).get("shape") as BoxShape3D).size.y
+		var h1: float = (cv.get_child(0).get("shape") as BoxShape3D).size.y
+		if absf(h0 - h1) > 0.001:
+			bad.append("rebuilt wall %d %.2f m tall, the server's %.2f" % [i, h1, h0])
+		if absf(float(cv.get("life")) - float(sv.get("life"))) > 0.1:
+			bad.append("rebuilt wall %d has %.2f s of life, the server's %.2f" % [i, float(cv.get("life")), float(sv.get("life"))])
+	# the same state again (the resync after the hello): the same walls stay, taking the time left -- no second rise
+	(cw[0] as Node3D).set("life", 1.0)
+	c.call("apply_wall_state", wsl)
+	var cw2: Array = c.get("walls")
+	if cw2.size() != 2 or cw2[0] != cw[0] or cw2[1] != cw[1] or absf(float((cw[0] as Node3D).get("life")) - float(ws[3])) > 0.01:
+		bad.append("the same state at the resync rebuilt the walls or kept their own time (life %.2f, want %.2f)" % [float((cw[0] as Node3D).get("life")), float(ws[3])])
+	# the wall's own timer drops it
+	for w in cw:
+		(w as Node3D).set("life", 0.05)
+	await _frames(0.2)
+	if not (c.get("walls") as Array).filter(func(x): return is_instance_valid(x) and not x.is_queued_for_deletion()).is_empty():
+		bad.append("the rebuilt walls outlived their timers")
+	# the resync's empty entry (dropped inside the gap) ...
+	c.call("apply_wall_state", wsl)
 	c.call("apply_wall_state", [])
 	await get_tree().physics_frame
-	if is_instance_valid(c.get("wall")):
-		bad.append("a resync entry with no wall left one standing")
+	if not (c.get("walls") as Array).is_empty():
+		bad.append("a resync entry with no walls left one standing")
 	# ... and the death
-	c.call("apply_wall_state", ws)
+	c.call("apply_wall_state", wsl)
 	c.call("_sync_death")
 	await get_tree().physics_frame
-	if is_instance_valid(c.get("wall")):
-		bad.append("the death left the rebuilt wall standing")
-	# a malformed entry (V41) builds nothing and doesn't crash
+	if not (c.get("walls") as Array).is_empty():
+		bad.append("the death left the rebuilt walls standing")
+	# malformed entries (V41) build nothing and don't crash
+	e.call("_drop_walls")
 	e.call("apply_wall_state", ["junk", null])
-	if is_instance_valid(e.get("wall")):
+	e.call("apply_wall_state", [["junk", null], [Vector3(INF, 0, 0), 0.0, 3.0, 5.0], "x"])
+	e.call("apply_wall_state", "junk")
+	if not (e.get("walls") as Array).is_empty():
 		bad.append("a malformed entry left a wall")
 	if not bad.is_empty():
 		_fail("; ".join(bad))

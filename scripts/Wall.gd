@@ -11,7 +11,7 @@ const LIP := 0.03     # m the frame stands proud of the slab (no shared face pla
 const RISE_S := 0.25  # cosmetic: the slab rises out of the ground; the collision is whole from the start
 const ARMOR_TILE := "res://assets/hardpoint/textures/eiger-armor.png"
 
-## s left: a backstop only -- the owner's ability timer (or its death) drops the wall first.
+## s left: T674 the wall's own timer on every peer (its owner's death drops it sooner).
 var life := 0.0
 
 static var _slab_mat: StandardMaterial3D = null
@@ -51,6 +51,7 @@ func setup(size: Vector3, secs: float, color: Color) -> void:
 func _physics_process(delta: float) -> void:
 	life -= delta
 	if life <= 0.0:
+		collision_layer = 0  # out of every ray and move this tick, not at frame end (B72)
 		queue_free()
 
 ## The frame: a strip along the top and down both ends, standing LIP proud of the slab on every side.

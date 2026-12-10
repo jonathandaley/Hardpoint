@@ -24,9 +24,10 @@
     "wall_desync"
   ],
   "thresholds": {
-    "pred_snap_frac": 0.01
+    "pred_snap_frac": 0.01,
+    "wall_min_count": 2
   },
-  "_comment": "T663 (unrun when written): both peers fly the Eiger. At tick 150 the server's mech is put 12 m straight ahead of the client's, facing it (place_mech ahead). The client walks straight ahead the whole time and raises its WALL at tick 200: the server places it 4 m ahead along the client's aim and every peer builds it from those numbers (Mech._rpc_wall), so wall_desync must find the same wall (position, yaw, height) on both peers, only RPC-latency late. The client keeps walking into its own wall for ~5 s -- its prediction collides with the client's copy, the server's simulation with the server's: prediction_recon must stay in bounds (no snap spike against the wall). At ~tick 680 the wall drops (8 s) on both, the client walks on to tick 740 and stops. The server raises its own wall at tick 900, facing the client (the client sees the server-owned wall: wall_desync again). ability_desync: the 20 s recharge copies track the server.",
+  "_comment": "T663 (unrun when written): both peers fly the Eiger. At tick 150 the server's mech is put 12 m straight ahead of the client's, facing it (place_mech ahead). The client walks straight ahead the whole time and raises its WALL at tick 200: the server places it 4 m ahead along the client's aim and every peer builds it from those numbers (Mech._rpc_wall), so wall_desync must find the same wall (position, yaw, height) on both peers, only RPC-latency late. The client keeps walking into its own wall for ~5 s -- its prediction collides with the client's copy, the server's simulation with the server's: prediction_recon must stay in bounds (no snap spike against the wall). At ~tick 680 the wall drops (8 s) on both, the client walks on to tick 740 and stops. The server raises its own wall at tick 900, facing the client (the client sees the server-owned wall: wall_desync again). ability_desync: the 20 s recharge copies track the server. T674 (2 charges, both stand): the client presses again at tick 230 -- its second wall goes up at the first clear spot along the aim (not inside the first: _wall_blocked), both stand at once on both peers (wall_min_count 2), each drops on its own 8 s.",
   "peers": {
     "server": {
       "input": {
@@ -76,6 +77,10 @@
         "pulses": [
           {
             "tick": 200,
+            "action": "ability"
+          },
+          {
+            "tick": 230,
             "action": "ability"
           }
         ]

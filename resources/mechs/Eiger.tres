@@ -22,7 +22,7 @@ weapon_scene = ExtResource("5")
 [resource]
 script = ExtResource("1")
 display_name = "Eiger"
-description = "Heavy, 850 HP, no shield, a heavy hardpoint low on each flank. WALL (SPACE): it stands a barrier 6 m wide and 3.5 m tall on the ground 4 m ahead, facing its aim -- for 8 s nothing gets through from either side, not shots, beams, missiles or mechs, its own guns included -- then 20 s to recharge. Dark slate with glacier-ice lamps: named for the Eiger's north face, it carries its cliff folded on its back and stands it up wherever a beacon has to be held in the open."
+description = "Heavy, 850 HP, no shield, a heavy hardpoint low on each flank. WALL (SPACE): it stands a barrier 6 m wide and 3.5 m tall on the ground 4 m ahead, facing its aim -- for 8 s nothing gets through from either side, not shots, beams, missiles or mechs, its own guns included. Two charges, so two walls can stand at once (a corner); each charge takes 20 s to come back. Dark slate with glacier-ice lamps: named for the Eiger's north face, it carries its cliff folded on its back and stands it up wherever a beacon has to be held in the open."
 class_tag = "Heavy"
 max_health = 850.0
 walk_speed = 1.3

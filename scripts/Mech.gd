@@ -829,7 +829,7 @@ func _die_impl() -> void:
 		if is_instance_valid(w):
 			w.on_fire_release()
 	$CollisionShape3D.disabled = true
-	_drop_wall()  # T663: its wall falls with it (every peer: the death RPC runs this on clients)
+	_drop_walls()  # T663: its walls fall with it (every peer: the death RPC runs this on clients)
 	_launch_cockpit_pod()  # T267: every mech, on every peer (the death RPC runs this on clients)
 	visible = false
 	died.emit()
@@ -1745,7 +1745,7 @@ func _activate_ability(ability: Resource) -> void:
 			_stomp()
 			_stomp_fx()
 		"wall":
-			_raise_wall(ability.duration)  # T663: the server places it; every peer builds it (_rpc_wall)
+			_raise_wall(ability.duration)  # T663: the server places it; every peer builds it (_rpc_wall); T674: it times itself
 		"charge":
 			_charge_press()  # T473: no recharge, no activation
 			return
@@ -1754,7 +1754,7 @@ func _activate_ability(ability: Resource) -> void:
 			if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 				# the owner lines its prediction up on the tick this input ran (T205)
 				_rpc_lunge.rpc(input_ack, input_ack_ticks + 1, _lunge_dir, 0.0)
-	if ability.duration > 0.0:
+	if ability.duration > 0.0 and ability.charges <= 1:  # T674: a charges ability's duration is its effect's (a wall's life)
 		_ability_active_timers[ability.effect_key] = ability.duration
 	else:
 		var cd: float = _spend_charge(ability, ability_cooldown(ability))  # T454 charges, T468 shared with clients
@@ -1820,8 +1820,6 @@ func _deactivate_ability(key: String) -> void:
 			anchored = false
 		"field_repair":
 			_set_field_repair(false)
-		"wall":
-			_drop_wall()  # T663: then _rpc_ability_deactivated drops it on the clients
 	for ability in _abilities:
 		if ability.effect_key == key:
 			_ability_cooldowns[key] = ability_cooldown(ability)
@@ -2005,8 +2003,12 @@ func _stomp_ring() -> void:
 # stands a WALL_W x WALL_H x WALL_T slab WALL_AHEAD in front along the aim (flat), on the ground there -- its foot
 # WALL_SINK under the lowest point beneath it, so a slope leaves no gap -- and sends every peer the numbers
 # (_rpc_wall, call_local): one wall, the same everywhere, not each peer's own guess from its view of the mech. It
-# blocks shots, beams, missiles and mechs like terrain, from both sides (scripts/Wall.gd). One per mech: a new one
-# replaces the old. It drops when the ability ends (_deactivate_ability, _rpc_ability_deactivated) or the mech dies.
+# blocks shots, beams, missiles and mechs like terrain, from both sides (scripts/Wall.gd).
+# T674 (user 2026-12-09: "Make its ability have two charges, like how Swift's does" / "Yes, your plan for the walls
+# is correct"): WALL has 2 charges (the T454 dash pattern), so it is an instant use in the ability system; each wall
+# times itself on every peer (Wall.life = the ability's duration from its _rpc_wall: dropped as late as it was raised)
+# and both may stand at once (two walls = a corner). A new wall never goes inside a standing one; the mech's death
+# drops all of them.
 # T669: a late joiner / rejoiner gets a wall that is already standing from the late state (wall_state below).
 # ponytail: the navmesh is baked once, so bots path into a wall and walk round it with the stuck escape (8 s).
 const WALL_W := 6.0
@@ -2015,7 +2017,7 @@ const WALL_T := 0.5
 const WALL_AHEAD := 4.0  # m from the mech's feet to the wall's middle
 const WALL_SINK := 0.4
 const _Wall := preload("res://scripts/Wall.gd")
-var wall: Node3D = null  # this mech's wall while it stands (every peer)
+var walls: Array[Node3D] = []  # T674: this mech's standing walls, oldest first (every peer)
 
 ## Server: where the wall goes -> every peer builds it there.
 func _raise_wall(secs: float) -> void:
@@ -2042,15 +2044,15 @@ func _raise_wall(secs: float) -> void:
 		var top := mid + WALL_H
 		var at := Vector3(c.x, 0.5 * (top + foot), c.z)
 		var yaw := atan2(-fwd.x, -fwd.z)
-		if _wall_hits_mech(at, yaw, top - foot):
+		if _wall_blocked(at, yaw, top - foot):
 			continue
 		rpc(&"_rpc_wall", at, yaw, top - foot, secs)
 		return
 
 const WALL_TRIES := [WALL_AHEAD, WALL_AHEAD + 2.0, WALL_AHEAD + 4.0]
 
-## T668: would a slab here hold any mech (ours included) inside it?
-func _wall_hits_mech(at: Vector3, yaw: float, h: float) -> bool:
+## T668: would a slab here hold any mech (ours included) inside it? T674: or stand inside another wall?
+func _wall_blocked(at: Vector3, yaw: float, h: float) -> bool:
 	var box := BoxShape3D.new()
 	box.size = Vector3(WALL_W, h, WALL_T + 0.2)
 	var q := PhysicsShapeQueryParameters3D.new()
@@ -2058,7 +2060,7 @@ func _wall_hits_mech(at: Vector3, yaw: float, h: float) -> bool:
 	q.transform = Transform3D(Basis(Vector3.UP, yaw), at)
 	q.collide_with_areas = false
 	for hit in get_world_3d().direct_space_state.intersect_shape(q, 8):
-		if (hit.collider as Node).is_in_group("mechs"):
+		if (hit.collider as Node).is_in_group("mechs") or (hit.collider as Node).is_in_group("walls"):
 			return true
 	return false
 
@@ -2078,51 +2080,66 @@ func _wall_ground_y(p: Vector3) -> float:
 func _rpc_wall(at: Vector3, yaw: float, h: float, secs: float) -> void:
 	if not is_inside_tree():  # V50
 		return
-	_drop_wall()
+	_prune_walls()
 	var w := _Wall.new()
 	w.name = "Wall_%s" % name
-	get_parent().add_child(w)
+	get_parent().add_child(w, true)  # T674: a second wall gets its own name
 	w.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
-	w.setup(Vector3(WALL_W, h, WALL_T), secs + 1.0, Game.team_color(team))  # + 1 s: the backstop never beats the RPC
-	wall = w
+	w.setup(Vector3(WALL_W, h, WALL_T), secs, Game.team_color(team))
+	walls.append(w)
+
+func _prune_walls() -> void:
+	walls = walls.filter(func(w): return is_instance_valid(w) and not w.is_queued_for_deletion() and w.is_inside_tree())
 
 ## T669 (review of T663, 2026-12-09): a late joiner / rejoiner (T206 / T557 / T643) missed the _rpc_wall of a wall
 ## already standing -- for up to 8 s its prediction walked through a wall the server has (pulled back) and its shots
-## looked to pass through. The server's late state carries each mech's wall as it stands now: [position, yaw, height,
-## s left], [] for none (Arena.late_state); the joiner builds it with _rpc_wall's own code (same node name, group and
-## parent; dropped by the same ability-deactivated / death paths) via apply_wall_state.
+## looked to pass through. The server's late state carries each mech's walls as they stand now: a list of [position,
+## yaw, height, s left], oldest first, [] for none (Arena.late_state); the joiner builds them with _rpc_wall's own code
+## (same node names, group and parent; dropped by the same timer / death paths) via apply_wall_state. T674: a list.
 func wall_state() -> Array:
-	if not is_instance_valid(wall) or wall.is_queued_for_deletion() or not wall.is_inside_tree() or wall.get_child_count() == 0:
-		return []
-	var box = wall.get_child(0).get("shape")
-	if not box is BoxShape3D:
-		return []
-	return [wall.global_position, wall.global_rotation.y, (box as BoxShape3D).size.y, maxf(0.0, float(wall.get("life")) - 1.0)]  # life: secs + 1 (_rpc_wall)
+	_prune_walls()
+	var out: Array = []
+	for w in walls:
+		var box = w.get_child(0).get("shape") if w.get_child_count() > 0 else null
+		if box is BoxShape3D:
+			out.append([w.global_position, w.global_rotation.y, (box as BoxShape3D).size.y, maxf(0.0, float(w.get("life")))])
+	return out
 
-## Joiner: this mech's wall as the server had it (a wall_state); [], spent or malformed (V41) -> none.
+## Joiner: this mech's walls as the server had them (a wall_state); spent or malformed entries (V41) are skipped.
+## The same walls already standing (the hello state's, at the resync) only take the server's time left: no second rise.
 func apply_wall_state(s) -> void:
-	var ok: bool = s is Array and s.size() == 4 and s[0] is Vector3 and (s[0] as Vector3).is_finite()
-	for i in [1, 2, 3]:
-		ok = ok and (s[i] is float or s[i] is int) and is_finite(float(s[i]))
-	if ok and float(s[3]) > 0.0 and float(s[2]) > 0.0:
-		var now := wall_state()
-		if not now.is_empty() and (now[0] as Vector3).distance_to(s[0]) < 0.01 and absf(angle_difference(float(now[1]), float(s[1]))) < 0.01 and absf(float(now[2]) - float(s[2])) < 0.01:
-			wall.set("life", float(s[3]) + 1.0)  # the same wall (the hello state's, at the resync): no second rise
-			return
-		_rpc_wall(s[0], float(s[1]), float(s[2]), float(s[3]))
-	else:
-		_drop_wall()
+	var want: Array = []
+	if s is Array:
+		for e in s:
+			var ok: bool = e is Array and e.size() == 4 and e[0] is Vector3 and (e[0] as Vector3).is_finite()
+			for i in [1, 2, 3]:
+				ok = ok and (e[i] is float or e[i] is int) and is_finite(float(e[i]))
+			if ok and float(e[3]) > 0.0 and float(e[2]) > 0.0 and want.size() < 4:  # ponytail: 4 = a sane cap (2 charges)
+				want.append(e)
+	var now := wall_state()
+	var same := now.size() == want.size()
+	for i in mini(now.size(), want.size()):
+		same = same and (now[i][0] as Vector3).distance_to(want[i][0]) < 0.01 and absf(angle_difference(float(now[i][1]), float(want[i][1]))) < 0.01 and absf(float(now[i][2]) - float(want[i][2])) < 0.01
+	if same:
+		for i in want.size():
+			walls[i].set("life", float(want[i][3]))
+		return
+	_drop_walls()
+	for e in want:
+		_rpc_wall(e[0], float(e[1]), float(e[2]), float(e[3]))
 
-func _drop_wall() -> void:
-	if is_instance_valid(wall) and not wall.is_queued_for_deletion():
-		if wall.get_parent() != null:
-			wall.get_parent().remove_child(wall)  # out of the physics world now, not at frame end (B72)
-		wall.queue_free()
-	wall = null
+func _drop_walls() -> void:
+	for w in walls:
+		if is_instance_valid(w) and not w.is_queued_for_deletion():
+			if w.get_parent() != null:
+				w.get_parent().remove_child(w)  # out of the physics world now, not at frame end (B72)
+			w.queue_free()
+	walls.clear()
 
 func _exit_tree() -> void:
-	if is_instance_valid(wall) and not wall.is_queued_for_deletion():
-		wall.queue_free()  # T663: a freed mech takes its wall (no remove_child: the arena may be mid-teardown)
+	for w in walls:
+		if is_instance_valid(w) and not w.is_queued_for_deletion():
+			w.queue_free()  # T663: a freed mech takes its walls (no remove_child: the arena may be mid-teardown)
 
 # ---- T455: Heron FIELD REPAIR (effect_key "field_repair", a duration ability) ----
 # User 2026-11-17: "add as many mechs as you think are good" -- nobody supported the team. For the
@@ -2767,7 +2784,7 @@ func _rpc_ability_activated(slot: int) -> void:
 		return
 	Game.sync_log_event("ability_seen", name, {"slot": slot})  # T555 parity
 	var ability: Resource = _abilities[slot]
-	if ability.duration > 0.0:  # T468: the HUD's copies
+	if ability.duration > 0.0 and ability.charges <= 1:  # T468: the HUD's copies (T674: as _activate_ability)
 		_ability_active_timers[ability.effect_key] = ability.duration
 	else:
 		_ability_cooldowns[ability.effect_key] = _spend_charge(ability, ability_cooldown(ability))  # T454 charges too
@@ -2800,5 +2817,3 @@ func _rpc_ability_deactivated(slot: int) -> void:
 			_set_field_repair(false)
 		"anchor":
 			anchored = false
-		"wall":
-			_drop_wall()  # T663

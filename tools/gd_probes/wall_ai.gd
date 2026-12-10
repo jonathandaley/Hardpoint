@@ -30,9 +30,14 @@ func _hold(b: Node3D, spot: Vector3, s: float) -> bool:
 		b.global_position = spot
 		b.set("velocity", Vector3.ZERO)
 		await get_tree().physics_frame
-		if is_instance_valid(b.get("wall")):
+		if is_instance_valid(_wall_of(b)):
 			return true
 	return false
+
+## T674: a mech's newest standing wall (walls is a list since WALL has 2 charges), null for none.
+static func _wall_of(m: Node3D) -> Node3D:
+	var ws: Array = (m.get("walls") as Array).filter(func(x): return is_instance_valid(x) and not x.is_queued_for_deletion())
+	return ws.back() if not ws.is_empty() else null
 
 func _ready() -> void:
 	Game.fixed_bots = "Eiger"
@@ -83,7 +88,7 @@ func _ready() -> void:
 	if not await _hold(b, spot, 6.0):
 		_fail("B never raised its wall at T 35 m off, 3 m from a beacon (target %s, clear shot %s)" % [ai.get("_target"), ai.get("_has_clear_shot")])
 		return
-	var wl: Node3D = b.get("wall")
+	var wl: Node3D = _wall_of(b)
 	var to_t := t.global_position - spot
 	to_t.y = 0.0
 	var to_w := wl.global_position - spot
@@ -93,7 +98,7 @@ func _ready() -> void:
 		_fail("B's wall went up %.0f deg off T's direction" % rad_to_deg(ang))
 		return
 	# the hurt rule, asked directly: T at 15 m, aim on it, a clear line
-	b.call("_drop_wall")
+	b.call("_drop_walls")
 	t.global_position = spot + to_t.normalized() * 15.0
 	await get_tree().physics_frame
 	ai.set("_target", t)

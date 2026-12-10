@@ -197,3 +197,6 @@ Pushed through T672. Queued, in order: T671 Eiger feet, T674 WALL 2 charges (use
 
 ## 2026-12-10 -- T671 Eiger feet -- DONE
 Close-up feet render on a ground plane: the dark knee collar sat at the rig's knee1 origin (bent near the ground), a black slab beside each foot. Collar removed; kit_port guard on oversized knee extras (red on old eiger.js, green). Draw calls unchanged (merged mesh, one box fewer). Suite 279/279.
+
+## 2026-12-10 -- T674 WALL 2 charges -- DONE
+Charges ability = instant in the ability system; each wall its own 8 s timer on every peer; Mech.walls list; second wall never inside the first; late state / SyncLog / wall_desync on lists (wall_min_count 2 in wall_net: 2 walls on both peers). Bug caught by wall_net: SyncLog `is` on a freed wall -> validity first. Suite 278/279 (bot_pickups = T673 flake: 2/4 on the old code too), net 100/100, selftest GREEN.

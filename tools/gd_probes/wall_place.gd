@@ -58,6 +58,11 @@ func _frames(s: float) -> void:
 		await get_tree().physics_frame
 
 ## One shot from `shooter` at `target`'s center (the camera aimed there, as a player's crosshair): the damage it did.
+## T674: a mech's newest standing wall (walls is a list since WALL has 2 charges), null for none.
+static func _wall_of(m: Node3D) -> Node3D:
+	var ws: Array = (m.get("walls") as Array).filter(func(x): return is_instance_valid(x) and not x.is_queued_for_deletion())
+	return ws.back() if not ws.is_empty() else null
+
 func _ready() -> void:
 	Game.fixed_bots = "Eiger"
 	Game.mp_active_match["roster"] = []
@@ -120,7 +125,7 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	var bad: Array = []
 	var ahead := func() -> float:
-		var wl: Node3D = e.get("wall")
+		var wl: Node3D = _wall_of(e)
 		return -1.0 if not is_instance_valid(wl) else Vector2(wl.global_position.x - e.global_position.x, wl.global_position.z - e.global_position.z).length()
 	# open deck: 4 m ahead, as before
 	s.global_position = e.global_position + across * 40.0
@@ -128,7 +133,12 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	if absf(float(ahead.call()) - 4.0) > 0.05:
 		bad.append("on open deck the wall stood %.2f m ahead (want 4)" % float(ahead.call()))
-	e.call("_drop_wall")
+	# T674: a second wall (2 charges) never goes inside the first: the next clear spot, 6 m
+	e.call("_raise_wall", 8.0)
+	await get_tree().physics_frame
+	if absf(float(ahead.call()) - 6.0) > 0.05 or (e.get("walls") as Array).size() != 2:
+		bad.append("a second wall with the first 4 m ahead stood %.2f m ahead, %d walls (want 6, 2)" % [float(ahead.call()), (e.get("walls") as Array).size()])
+	e.call("_drop_walls")
 	# S where the wall would go
 	s.global_position = e.global_position + fwd * 4.0
 	for k in 2:
@@ -138,7 +148,7 @@ func _ready() -> void:
 	var a: float = ahead.call()
 	if a < 5.5:
 		bad.append("with a mech 4 m ahead the wall went up %.2f m ahead (on it)" % a)
-	e.call("_drop_wall")
+	e.call("_drop_walls")
 	# mechs at every spot it tries
 	w.global_position = e.global_position + fwd * 6.0
 	var x: Node3D = t1[1]
@@ -149,7 +159,7 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	if float(ahead.call()) >= 0.0:
 		bad.append("with mechs at 4, 6 and 8 m a wall still went up %.2f m ahead" % float(ahead.call()))
-	e.call("_drop_wall")
+	e.call("_drop_walls")
 	for m in [s, w, x]:
 		m.global_position = e.global_position + across * (40.0 + 10.0 * [s, w, x].find(m))
 	# the deck's edge, facing out: nothing within reach below

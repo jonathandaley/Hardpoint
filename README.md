@@ -58,7 +58,7 @@ Each player brings a squad of up to five mechs. When one dies you pick the next 
 | Vesuvius | Heavy | 850 | 3 heavy | the most firepower |
 | Denali | Heavy | 900 | 2 heavy | ANCHOR: plants for 6 s, 80% less damage taken, 30% more dealt |
 | Kanchenjunga | Heavy | 950 | 2 heavy | STOMP: a shockwave through enemies within 12 m that slows them |
-| Eiger | Heavy | 850 | 2 heavy | WALL: a 6 m barrier ahead for 8 s that stops shots, beams and mechs both ways |
+| Eiger | Heavy | 850 | 2 heavy | WALL (2 charges): a 6 m barrier ahead for 8 s that stops shots, beams and mechs both ways |
 
 Heavy weapons hit about twice as hard and fire slower. The "i" next to a mech or weapon in the hangar
 has its numbers and lore.

@@ -4,9 +4,10 @@ its own view of the mech, or kept it after the server dropped it, shows a wall w
 meet nothing on the server (or the reverse). Per mech, per client tick: the closest server sample within the
 cross-peer window (base.cross_series: RPC latency is a short lag, not a gap); magnitude = 0 when both have no wall,
 WALL_MISSING when only one has one, else the largest of position gap (m), yaw gap x 3 m (a wall end's swing) and
-height gap. FAIL on a gap over `wall_eps` lasting `wall_persist_ticks`, and FAIL when no server mech ever had a wall
-(the run didn't exercise it -- memory: confirm a run exercised what the oracle checks).
-Sample field (SyncLog._mech_snapshot): "wall" = [x, y, z, yaw, height] or [].
+height gap. FAIL on a gap over `wall_eps` lasting `wall_persist_ticks`, and FAIL when no server mech ever had
+`wall_min_count` walls at once (the run didn't exercise it -- memory: confirm a run exercised what the oracle checks).
+T674 (2 charges, both may stand): sample field (SyncLog._mech_snapshot) "wall" = a list of [x, y, z, yaw, height],
+oldest first, [] when none; a different count is WALL_MISSING, else the worst pair in order.
 """
 import math
 
@@ -14,19 +15,21 @@ from . import base
 
 NAME = "wall_desync"
 
-DEFAULTS = {"wall_eps": 0.05, "wall_persist_ticks": 30}
+DEFAULTS = {"wall_eps": 0.05, "wall_persist_ticks": 30, "wall_min_count": 1}
 WALL_MISSING = 99.0
+
+
+def _one(sw, cw):
+    pos = math.dist(sw[:3], cw[:3])
+    dyaw = abs((sw[3] - cw[3] + math.pi) % (2.0 * math.pi) - math.pi)
+    return max(pos, dyaw * 3.0, abs(sw[4] - cw[4]))
 
 
 def _gap(ss, cs):
     sw, cw = ss.get("wall") or [], cs.get("wall") or []
-    if not sw and not cw:
-        return 0.0
-    if not sw or not cw:
+    if len(sw) != len(cw):
         return WALL_MISSING
-    pos = math.dist(sw[:3], cw[:3])
-    dyaw = abs((sw[3] - cw[3] + math.pi) % (2.0 * math.pi) - math.pi)
-    return max(pos, dyaw * 3.0, abs(sw[4] - cw[4]))
+    return max([_one(a, b) for a, b in zip(sw, cw)], default=0.0)
 
 
 def run(ctx):
@@ -39,16 +42,17 @@ def run(ctx):
     th = {**DEFAULTS, **ctx.get("thresholds", {})}
     eps = float(th["wall_eps"])
     persist = int(th["wall_persist_ticks"])
+    need = int(th["wall_min_count"])
     server = primary["server"]
     walled = set()
     for t in server.ticks:
         for mid in server.mech_ids:
             s = server.at(t, mid)
-            if s is not None and s.get("wall"):
+            if s is not None and len(s.get("wall") or []) >= need:
                 walled.add(mid)
     if not walled:
         return base.verdict(NAME, base.FAIL, field="wall",
-                            note="no mech ever had a WALL on the server: the run didn't exercise it")
+                            note="no mech ever had %d WALL(s) at once on the server: the run didn't exercise it" % need)
     worst = None
     checked = 0
     for role in clients:

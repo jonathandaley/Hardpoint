@@ -8,4 +8,5 @@ ability_name = "WALL"
 trigger = 0
 effect_key = "wall"
 duration = 8.0
+charges = 2
 cooldown = 20.0
