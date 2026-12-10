@@ -15,6 +15,7 @@ extends Node
 
 const Lobby := preload("res://scripts/Lobby.gd")
 const AI := preload("res://scripts/AIInputSource.gd")
+const MechS := preload("res://scripts/Mech.gd")
 const BANDS := [25.0, 50.0, 100.0, INF]  # damage / aim range bands, upper edges (m)
 const ASSIST_S := 10.0
 
@@ -73,6 +74,9 @@ func _on_damage(amount: float, source: Node, victim: Node) -> void:
 		var bd: Array = _st[att]["band"]
 		bd[_band((att as Node3D).global_position.distance_to((victim as Node3D).global_position))] += amount
 		_st[victim]["hurt"][att] = _t
+	# T679: what ANCHOR kept off it (the hit would have been amount / ANCHOR_DAMAGE_IN unplanted)
+	if _st.has(victim) and float((victim.get("_ability_active_timers") as Dictionary).get("anchor", 0.0)) > 0.0:
+		_st[victim]["soaked"] += amount * (1.0 / MechS.ANCHOR_DAMAGE_IN - 1.0)
 
 func _on_died(victim: Node) -> void:
 	var killer: Node = victim.get("last_attacker")
@@ -183,6 +187,8 @@ func _ready() -> void:
 				"shots": s["shots"], "hits": s["hits"], "abil": s["abil"], "beacon_s": s["beacon_s"], "healed": float(m.get("healed_others_total")),
 				"near_ally_s": s["near_ally_s"], "press_allies": s["press_allies"], "press_hurt": s["press_hurt"], "caps": s["caps"],
 				"target_s": s["target_s"], "ready_s": s["ready_s"], "fire_s": s["fire_s"], "claim_s": s["claim_s"], "close_s": s["close_s"],  # T651
+				"attn_s": s["attn_s"], "attn_n": s["attn_n"], "drawn_n": s["drawn_n"], "contest_s": s["contest_s"],  # T679
+				"stomp_n": s["stomp_n"], "soaked": snappedf(s["soaked"], 0.1),
 				"band": (s["band"] as Array).map(func(x): return snappedf(x, 0.1))}))
 	for key in _pairs:
 		var ab: PackedStringArray = String(key).split("|")
@@ -250,7 +256,8 @@ func _census(arena: Node, t: int) -> void:
 				m.died.connect(_on_died.bind(m))
 				_st[m] = {"shots": 0, "hits": 0, "abil": 0, "beacon_s": 0.0, "caps": 0, "assists": 0, "band": [0.0, 0.0, 0.0, 0.0], "hurt": {},
 					"near_ally_s": 0.0, "press_allies": 0, "press_hurt": 0,  # T601
-					"target_s": 0.0, "ready_s": 0.0, "fire_s": 0.0, "claim_s": 0.0, "close_s": 0.0}  # T651
+					"target_s": 0.0, "ready_s": 0.0, "fire_s": 0.0, "claim_s": 0.0, "close_s": 0.0,  # T651
+					"attn_s": 0.0, "attn_n": 0.0, "drawn_n": 0.0, "contest_s": 0.0, "stomp_n": 0, "soaked": 0.0}  # T679
 				for w in m.get_weapons():
 					w.hit_confirmed.connect(_on_hit.bind(m))
 				var src: Node = m.get("_input_source")
@@ -288,10 +295,27 @@ func _census(arena: Node, t: int) -> void:
 						_st[m]["abil"] += 1
 						_st[m]["press_allies"] += near
 						_st[m]["press_hurt"] += hurt
+						if k == "stomp":  # T679: enemies inside the shockwave at the press
+							for e in arena.get("_team_mechs")[1 - team]:
+								if is_instance_valid(e) and not e.is_dead and (e as Node3D).global_position.distance_to(m.global_position) <= MechS.STOMP_R:
+									_st[m]["stomp_n"] += 1
 				_abil_was[m] = busy
 				for b in beacons:
 					if ((b.get("_capturers") as Dictionary).get(team, []) as Array).has(m):
 						_st[m]["beacon_s"] += 0.5
+						if not ((b.get("_capturers") as Dictionary).get(1 - team, []) as Array).is_empty():
+							_st[m]["contest_s"] += 0.5  # T679: holding it against an enemy on it
+				# T679: attention drawn -- enemy bots with this mech as their target, and those firing at it
+				var eyes := 0
+				for e in arena.get("_team_mechs")[1 - team]:
+					var eai: Node = e.get("_input_source") if is_instance_valid(e) and not e.is_dead else null
+					if eai != null and eai.get("_target") == m:
+						eyes += 1
+						if eai.get("_firing"):
+							_st[m]["drawn_n"] += 0.5
+				if eyes > 0:
+					_st[m]["attn_s"] += 0.5
+					_st[m]["attn_n"] += 0.5 * eyes
 				# T651 (bot play checker): what the bot's own AI saw -- a target; that target in its gun's range with a
 				# clear shot (it could fire); firing; heading for a beacon (a claim) -- sampled every census (0.5 s)
 				var ai: Node = m.get("_input_source")
