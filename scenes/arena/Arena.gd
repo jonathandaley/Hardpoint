@@ -620,6 +620,7 @@ func _cycle_spectator() -> void:
 
 func _process(_delta: float) -> void:
 	_check_host_silence()  # T214
+	_refresh_spawn_picker()  # T677
 	if _ride_left > 0.0:
 		_ride_step(_delta)
 	elif is_instance_valid(_ride_cam) and not _ride_cam.current:  # T267: the next mech took over
@@ -1405,7 +1406,21 @@ var _pending_slot := -1
 func _on_squad_slot_selected(si: int) -> void:
 	_pending_slot = si
 	hud.hide_squad_picker_mp()
-	hud.show_spawn_picker(spawn_choices(_local_team))
+	_spawn_shown = spawn_choices(_local_team)
+	hud.show_spawn_picker(_spawn_shown)
+
+## T677 (HUMAN_FOUND 2026-12-09: "Beacon captured after death but before respawn in rush is not an eligible spawn
+## point."): the picker's points were fixed when it opened. While it's open, a beacon taken (or lost, or
+## contested) redraws it -- the buttons only; the T471 arm delay keeps running from the first open. Every peer
+## (a client sees beacons change through the sync); the server still checks the pick (spawn_open / spawn_owned).
+var _spawn_shown: Array = []
+func _refresh_spawn_picker() -> void:
+	if _pending_slot < 0 or not hud.call("spawn_picker_open"):
+		return
+	var now := spawn_choices(_local_team)
+	if now != _spawn_shown:
+		_spawn_shown = now
+		hud.show_spawn_picker(now, false)
 
 func _on_spawn_selected(sp: int) -> void:
 	var si := _pending_slot

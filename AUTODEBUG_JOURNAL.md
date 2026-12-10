@@ -210,3 +210,6 @@ Nav map not yet synced when the probe looked (closest point (0, 0, 0)); waits fo
 ## 2026-12-10 -- T676 fog curtains out past the map edge -- DONE (local, batched with T673)
 Curtains moved from 0-18 m inside each wall to 1-19 m outside (opaque farthest). fog_edges red on old code, green. Renders: horizon still fogged, near-edge ground crisper, a bit more sky above the edge. Draws unchanged.
 Batch suite 277/279: factory_dressing counted the moved curtains (tall, past the wall) as gantry legs -> it skips FogEdge_* (green); casings 1 red, 3/3 green alone (flake, not queued: first seen).
+
+## 2026-12-10 -- T677 rush spawn picker refreshes on capture -- DONE
+The picker's points were fixed when it opened; Arena._process redraws it when spawn_choices change (arm time kept). beacon_rush red on old code (4/4/4), green (4/5/4); probe waits idle frames (headless runs several physics ticks per frame). Suite 279/279. No RPC / sync change: no net sweep.

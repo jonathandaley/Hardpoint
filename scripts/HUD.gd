@@ -106,9 +106,10 @@ var _spawn_ui: Array = []
 const SPAWN_ARM_MS := 400
 var _spawn_shown_ms := -100000
 
-func show_spawn_picker(points: Array) -> void:
+func show_spawn_picker(points: Array, rearm := true) -> void:
 	hide_spawn_picker()
-	_spawn_shown_ms = Time.get_ticks_msec()
+	if rearm:  # T677: a redraw while it's open keeps the first open's arm time
+		_spawn_shown_ms = Time.get_ticks_msec()
 	if minimap == null:
 		return
 	minimap.set_anchors_preset(Control.PRESET_CENTER)
@@ -220,6 +221,9 @@ func tracer_notice(on: bool) -> void:
 	var tw := _tracer_label.create_tween()
 	tw.tween_interval(1.2)
 	tw.tween_property(_tracer_label, "modulate:a", 0.0, 0.4)
+
+func spawn_picker_open() -> bool:  # T677
+	return not _spawn_ui.is_empty()
 
 func hide_spawn_picker() -> void:
 	for n in _spawn_ui:

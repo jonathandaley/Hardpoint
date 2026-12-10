@@ -3,6 +3,9 @@ extends Node
 # the spawn picker adds a button on each beacon the team holds (none at the start); picking one
 # lands the next mech on that beacon's pad; a beacon lost while picking sends it home; bots never
 # pick a beacon they don't hold. Every map: each of 5 lanes round every beacon is open floor.
+# T677 (HUMAN_FOUND 2026-12-09: "Beacon captured after death but before respawn in rush is not an eligible spawn
+# point."): with the picker open (the real path: a squad slot picked), a beacon the team takes shows up in it and
+# one it loses leaves it, without reopening.
 
 const CAP_R := 0.5   # Mech.tscn capsule
 const CAP_H := 2.0
@@ -14,8 +17,12 @@ func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
 
+func _idle(n: int) -> void:  # T677: the picker refreshes in Arena._process (headless runs several physics ticks a frame)
+	for i in n:
+		await get_tree().process_frame
+
 func _buttons(hud: Node) -> Array:
-	return hud.get("_spawn_ui").filter(func(n) -> bool: return n is Button and String(n.name) != "SpawnBack")  # names get @-mangled while the last set frees
+	return hud.get("_spawn_ui").filter(func(n) -> bool: return n is Button and (n as Button).text != "< BACK")  # names get @-mangled while the last set frees
 
 func _player(arena: Node) -> Node3D:
 	return arena.get("player_mech")
@@ -49,6 +56,24 @@ func _flow(arena: Node) -> void:  # on the first map
 	if arena.spawn_open(0, homes):
 		_fail("a contested beacon is open")
 	b.set("state", 1)
+	# T677: the picker open, a second beacon taken, then lost
+	var b2: Node3D = bs[1]
+	arena.call("_on_squad_slot_selected", 0)
+	await _idle(3)
+	var held1 := _buttons(hud).size()
+	b2.set("owner_team", 0)
+	b2.set("state", 1)
+	await _idle(3)
+	var held2 := _buttons(hud).size()
+	b2.set("owner_team", -1)
+	b2.set("state", 0)
+	await _idle(3)
+	var held1b := _buttons(hud).size()
+	hud.hide_spawn_picker()
+	arena.set("_pending_slot", -1)
+	await _idle(3)
+	if held1 != homes + 1 or held2 != homes + 2 or held1b != homes + 1 or not _buttons(hud).is_empty():
+		_fail("picker open while beacons change: %d -> taken %d -> lost %d buttons (want %d, %d, %d), %d after it closed" % [held1, held2, held1b, homes + 1, homes + 2, homes + 1, _buttons(hud).size()])
 	# die, respawn on the beacon
 	arena.call("_self_destruct", 1)
 	await _frames(5)
