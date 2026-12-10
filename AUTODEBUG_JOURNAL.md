@@ -203,3 +203,6 @@ Charges ability = instant in the ability system; each wall its own 8 s timer on 
 
 ## 2026-12-10 -- T675 wall sinks into the ground -- DONE
 Wall.sink(): blocks nothing at once, lowers over the rise's 0.25 s, frees itself (timer and death paths). Probe wall red on old code, green. Not rendered (0.25 s scale tween; the probe checks mid-sink scale). Suite 279/279, net 100/100.
+
+## 2026-12-10 -- T673 bot_pickups flake -- DONE (local, batched with T676)
+Nav map not yet synced when the probe looked (closest point (0, 0, 0)); waits for the map now, wider spot search, map in fail messages. 12/12 alone (was 2-3/4 failing).
