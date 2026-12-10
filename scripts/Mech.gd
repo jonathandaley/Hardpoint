@@ -2089,7 +2089,7 @@ func _rpc_wall(at: Vector3, yaw: float, h: float, secs: float) -> void:
 	walls.append(w)
 
 func _prune_walls() -> void:
-	walls = walls.filter(func(w): return is_instance_valid(w) and not w.is_queued_for_deletion() and w.is_inside_tree())
+	walls = walls.filter(func(w): return is_instance_valid(w) and w.is_in_group("walls") and w.is_inside_tree())  # T675: a sinking wall is out
 
 ## T669 (review of T663, 2026-12-09): a late joiner / rejoiner (T206 / T557 / T643) missed the _rpc_wall of a wall
 ## already standing -- for up to 8 s its prediction walked through a wall the server has (pulled back) and its shots
@@ -2131,9 +2131,10 @@ func apply_wall_state(s) -> void:
 func _drop_walls() -> void:
 	for w in walls:
 		if is_instance_valid(w) and not w.is_queued_for_deletion():
-			if w.get_parent() != null:
-				w.get_parent().remove_child(w)  # out of the physics world now, not at frame end (B72)
-			w.queue_free()
+			if w.is_inside_tree():
+				w.call("sink")  # T675: blocks nothing from now on (B72), lowers into the ground, frees itself
+			else:
+				w.queue_free()
 	walls.clear()
 
 func _exit_tree() -> void:

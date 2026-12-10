@@ -299,7 +299,7 @@ func _mech_snapshot(m: Node, tick: int, wall: int, role: String, peer: int) -> D
 	var wall_s: Array = []
 	var wls = m.get("walls")
 	for wl in (wls if wls is Array else []):
-		if is_instance_valid(wl) and wl is Node3D and (wl as Node3D).is_inside_tree() and not (wl as Node3D).is_queued_for_deletion():
+		if is_instance_valid(wl) and wl is Node3D and (wl as Node3D).is_inside_tree() and (wl as Node3D).is_in_group("walls"):  # T675: not a sinking one
 			var wp: Vector3 = (wl as Node3D).global_position
 			var wshape = (wl as Node3D).get_child(0).get("shape") if (wl as Node3D).get_child_count() > 0 else null
 			wall_s.append([snappedf(wp.x, 0.001), snappedf(wp.y, 0.001), snappedf(wp.z, 0.001),

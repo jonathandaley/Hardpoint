@@ -1,5 +1,5 @@
 extends StaticBody3D
-# T663: Eiger's WALL -- one per Eiger while its ability runs; Mech._rpc_wall builds it on every peer from the
+# T663: Eiger's WALL -- up to two per Eiger (T674), each on its own timer; Mech._rpc_wall builds it on every peer from the
 # server's numbers (see "Eiger WALL" in Mech.gd). A static box on the world's layer, not under any mech: every ray
 # (hitscan, beams, a projectile's step, a homing missile's look-ahead, bots' sight and muzzle lines, the lock-on ray)
 # and every mech's movement meets it the way they meet terrain, from both sides (a ray hitting a mech's own child
@@ -8,11 +8,12 @@ extends StaticBody3D
 
 const EDGE := 0.2     # m, the frame's width
 const LIP := 0.03     # m the frame stands proud of the slab (no shared face planes: no z-fighting)
-const RISE_S := 0.25  # cosmetic: the slab rises out of the ground; the collision is whole from the start
+const RISE_S := 0.25  # cosmetic: the slab rises out of the ground (and T675 sinks back into it at the end); the collision is whole from the start, gone at the sink's start
 const ARMOR_TILE := "res://assets/hardpoint/textures/eiger-armor.png"
 
 ## s left: T674 the wall's own timer on every peer (its owner's death drops it sooner).
 var life := 0.0
+var _rise: Tween = null  # T675: a sink that starts mid-rise stops it
 
 static var _slab_mat: StandardMaterial3D = null
 static var _edge_mats := {}  # team color (html) -> material
@@ -46,13 +47,33 @@ func setup(size: Vector3, secs: float, color: Color) -> void:
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		vis.add_child(mi)
 	vis.scale.y = 0.05
-	vis.create_tween().tween_property(vis, "scale:y", 1.0, RISE_S).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_rise = vis.create_tween()
+	_rise.tween_property(vis, "scale:y", 1.0, RISE_S).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 
 func _physics_process(delta: float) -> void:
 	life -= delta
 	if life <= 0.0:
-		collision_layer = 0  # out of every ray and move this tick, not at frame end (B72)
+		sink()
+
+## T675 (HUMAN_FOUND 2026-12-09: "make the wall sink into the ground, reversing the startup animation"): its time up
+## or its owner dead -- it blocks nothing from now on (out of every ray and move this tick, not at frame end: B72),
+## isn't a standing wall any more (the walls group: placement, the late state, the sync log), and lowers into the
+## ground over the rise's RISE_S, then frees itself. Every peer runs it from its own timer / the death.
+func sink() -> void:
+	if not is_in_group("walls"):
+		return
+	remove_from_group("walls")
+	collision_layer = 0
+	set_physics_process(false)
+	var vis := get_node_or_null("Vis") as Node3D
+	if vis == null:
 		queue_free()
+		return
+	if _rise != null and _rise.is_valid():
+		_rise.kill()
+	var tw := vis.create_tween()
+	tw.tween_property(vis, "scale:y", 0.05, RISE_S).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(queue_free)
 
 ## The frame: a strip along the top and down both ends, standing LIP proud of the slab on every side.
 static func _frame(size: Vector3) -> Mesh:

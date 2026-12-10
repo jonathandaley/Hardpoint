@@ -129,7 +129,7 @@ func _ready() -> void:
 	for w in cw:
 		(w as Node3D).set("life", 0.05)
 	await _frames(0.2)
-	if not (c.get("walls") as Array).filter(func(x): return is_instance_valid(x) and not x.is_queued_for_deletion()).is_empty():
+	if not (c.get("walls") as Array).filter(func(x): return is_instance_valid(x) and x.is_in_group("walls")).is_empty():
 		bad.append("the rebuilt walls outlived their timers")
 	# the resync's empty entry (dropped inside the gap) ...
 	c.call("apply_wall_state", wsl)

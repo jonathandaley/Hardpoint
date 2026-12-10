@@ -36,7 +36,7 @@ func _hold(b: Node3D, spot: Vector3, s: float) -> bool:
 
 ## T674: a mech's newest standing wall (walls is a list since WALL has 2 charges), null for none.
 static func _wall_of(m: Node3D) -> Node3D:
-	var ws: Array = (m.get("walls") as Array).filter(func(x): return is_instance_valid(x) and not x.is_queued_for_deletion())
+	var ws: Array = (m.get("walls") as Array).filter(func(x): return is_instance_valid(x) and x.is_in_group("walls"))
 	return ws.back() if not ws.is_empty() else null
 
 func _ready() -> void:

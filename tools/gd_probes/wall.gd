@@ -12,6 +12,7 @@ extends Node
 
 const SlotDef := preload("res://scripts/WeaponSlotDef.gd")
 const DECK_Y := 400.0
+const WallS := preload("res://scripts/Wall.gd")
 
 class Drive extends InputSource:
 	var move := Vector2.ZERO
@@ -208,17 +209,27 @@ func _ready() -> void:
 	var tps := float(Engine.physics_ticks_per_second)
 	while Engine.get_physics_frames() - t_up < int((float(ab.duration) - 0.3) * tps):
 		await get_tree().physics_frame
-	if not is_instance_valid(wl) or wl.is_queued_for_deletion():
+	if not is_instance_valid(wl) or not wl.is_in_group("walls"):
 		bad.append("the wall was gone before its %.0f s" % ab.duration)
+	# T675 (user: "make the wall sink into the ground, reversing the startup animation"): just past its time it is
+	# sinking -- still drawn, lower, blocking nothing -- and gone once the sink (the rise's length) is over
+	while Engine.get_physics_frames() - t_up < int((float(ab.duration) + 0.1) * tps):
+		await get_tree().physics_frame
+	var vis := wl.get_node_or_null("Vis") as Node3D if is_instance_valid(wl) else null
+	if vis == null or not wl.is_inside_tree() or vis.scale.y > 0.95 or vis.scale.y < 0.1:
+		bad.append("0.1 s past its time the wall isn't sinking (%s)" % ("gone" if vis == null or not wl.is_inside_tree() else "Vis scale.y %.2f" % vis.scale.y))
 	while Engine.get_physics_frames() - t_up < int((float(ab.duration) + 0.2) * tps):
 		await get_tree().physics_frame
-	if not (e.get("walls") as Array).filter(func(x): return is_instance_valid(x) and not x.is_queued_for_deletion()).is_empty() \
+	if not (e.get("walls") as Array).filter(func(x): return is_instance_valid(x) and x.is_in_group("walls")).is_empty() \
 			or not get_tree().get_nodes_in_group("walls").is_empty():
 		bad.append("the wall still stands after %.1f s" % ((Engine.get_physics_frames() - t_up) / tps))
 	var q := PhysicsRayQueryParameters3D.create(c - fwd * 1.0, c + fwd * 1.0)
 	q.exclude = e.call("get_exclude_rids")
 	if not e.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 		bad.append("something still blocks where the wall stood")
+	await _frames(0.3)
+	if is_instance_valid(wl):
+		bad.append("the wall was still there %.1f s after its press (sinks for %.2f s from %.0f s)" % [(Engine.get_physics_frames() - t_up) / tps, WallS.RISE_S, ab.duration])
 	var ch: Array = (e.get("_ability_charges") as Dictionary).get("wall", [])
 	var since := (Engine.get_physics_frames() - t_up) / tps
 	if ch.size() != 4 or int(ch[0]) != 1 or int(ch[2]) != 2 or absf(float(ch[1]) - (cd_full - since)) > 0.3:
@@ -255,8 +266,11 @@ func _ready() -> void:
 	# its death drops it
 	e.call("_apply_damage", 1.0e9)
 	await get_tree().physics_frame
+	var sinking: Array = two.filter(func(x): return is_instance_valid(x) and x.is_inside_tree())
 	if not get_tree().get_nodes_in_group("walls").is_empty():
 		bad.append("E died and its walls stayed")
+	elif sinking.size() != 2:
+		bad.append("E died and %d of its 2 walls vanished instead of sinking (T675)" % (2 - sinking.size()))
 	await _frames(3.5)  # B124: the death's timers (pod ride 0.75 s, bot respawn 3 s, death sound) run out before the quit
 	if not bad.is_empty():
 		_fail("; ".join(bad))
