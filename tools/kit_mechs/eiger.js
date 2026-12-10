@@ -46,7 +46,7 @@ build: function (M) {
   // ---- PELVIS ----
   M.box(1.06, 0.40, 0.70, 0, 0.92, 0, D);
 
-  // ---- LEGS: thick columns, broad feet, a dark collar at each knee ----
+  // ---- LEGS: thick columns, broad feet ----
   [-1, 1].forEach(function (s) {
     const hx = s * 0.58;
     const hip  = [hx, 0.92,  0.00];
@@ -58,6 +58,5 @@ build: function (M) {
     M.between(knee, hock, 0.40, 0.42, D);                 // shin
     M.between(hock, toe, 0.34, 0.34, D);                  // pastern
     M.box(0.62, 0.18, 0.76, hx, 0.09, 0.08, SK);          // broad foot
-    M.box(0.54, 0.14, 0.58, hx, 0.58, 0.16, SK);          // knee collar
   });
 }

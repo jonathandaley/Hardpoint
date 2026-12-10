@@ -194,3 +194,6 @@ T669 rejoiner walls (helper): wall_rejoin scenario PASS with the wall on the rej
 
 ## 2026-12-09 evening -- state before a Claude Code restart
 Pushed through T672. Queued, in order: T671 Eiger feet, T674 WALL 2 charges (user OK: both walls stand), T675 wall sinks, T673 bot_pickups flake, T676 fog curtains on maps, T677 rush spawn after capture, then T650/T652 balance rounds overnight (user: "can go whenever"). T666 parked (needs a real display). Nothing running; worktree .claude/worktrees/t660 is mutate_ai.py's, kept on purpose.
+
+## 2026-12-10 -- T671 Eiger feet -- DONE
+Close-up feet render on a ground plane: the dark knee collar sat at the rig's knee1 origin (bent near the ground), a black slab beside each foot. Collar removed; kit_port guard on oversized knee extras (red on old eiger.js, green). Draw calls unchanged (merged mesh, one box fewer). Suite 279/279.

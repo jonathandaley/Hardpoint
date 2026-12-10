@@ -145,6 +145,9 @@ def g(v):  # kit -> Godot position
     return [-v[0], v[1], -v[2]]
 
 
+KNEE_EXTRA_MAX = 0.4  # T671; largest in use: Kanchenjunga's 0.34 socket bar
+
+
 def classify(calls):
     """torso / pelvis (+ pelvis extras) / one side's leg: hip, 3 spans, toe pad, extras.
     Leg extras (knee glow, calf vent, toe seam) attach to the nearest game joint."""
@@ -165,6 +168,11 @@ def classify(calls):
         if c["k"] != "box" or c is toe:
             continue
         j = min(joints, key=lambda n: sum((x - y) ** 2 for x, y in zip(c["p"], joints[n])))
+        # T671: a knee extra rides the game's bent rig joint at its origin, not the kit's straight knee:
+        # a big one (Eiger's 0.58 m knee collar) stood up as a black slab by the feet. Keep them small.
+        if j != "foot" and max(c["s"]) > KNEE_EXTRA_MAX:
+            raise SystemExit("kit_port: %s box %s at %s is a leg extra on %s; keep knee parts <= %.2f m a side "
+                             "(they follow the game's bent rig, not the kit's leg)" % (c["m"], c["s"], c["p"], j, KNEE_EXTRA_MAX))
         off = [c["p"][i] - toe["p"][i] for i in range(3)] if j == "foot" else [0.0, 0.0, 0.0]
         extra.append((j, c, [0.0, off[1], -off[2]]))  # same x as the toe pad on both sides
     return torso, calls[pelvis_idx], pelvis_extra, calls[hips[0]], sp, toe, extra
