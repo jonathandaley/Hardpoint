@@ -30,7 +30,7 @@ func _ready() -> void:
 	for n in map.find_children("*", "", true, false):
 		if n is CollisionShape3D:
 			bodies += 1
-		if not n is MeshInstance3D or n.get_parent() != map:
+		if not n is MeshInstance3D or n.get_parent() != map or String(n.name).begins_with("FogEdge_"):  # T676: the fog curtains stand past the walls too
 			continue
 		var mi := n as MeshInstance3D
 		var m := mi.material_override as StandardMaterial3D

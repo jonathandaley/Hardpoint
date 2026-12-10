@@ -253,8 +253,11 @@ const BOUNDARY_DEPTH := 30.0
 ## sets edge_half) gets FOG_LAYERS see-through curtains in the map's fog color, thickening toward the
 ## wall (the last one opaque: the void beyond is gone) and fading out with height. Arena calls it after
 ## build(), once the map has set its environment's fog.
+## T676 (HUMAN_FOUND 2026-12-09: "Giza has some of the fog curtains on the map, instead of off the edge, so it's
+## weird near the back edge"): they stood 0-18 m INSIDE the walls (a pilot walked through them); now all stand
+## past the wall, thickening outward, the opaque one last.
 var edge_half := 0.0
-const FOG_LAYERS := [[0.0, 1.0], [5.0, 0.35], [11.0, 0.22], [18.0, 0.12]]  # [meters inside the wall, opacity]
+const FOG_LAYERS := [[1.0, 0.12], [6.0, 0.22], [12.0, 0.35], [19.0, 1.0]]  # [meters outside the wall, opacity]
 const FOG_FADE := Vector2(6.0, 45.0)  # full up to 6 m, gone by 45 m
 const _FOG_SHADER := """
 shader_type spatial;
@@ -292,7 +295,7 @@ func add_fog_edges() -> void:
 		mat.shader = sh
 		mat.set_shader_parameter("tint", Color(col.r, col.g, col.b, layer[1]))
 		mat.set_shader_parameter("fade", FOG_FADE)
-		var span := (edge_half - d) * 2.0
+		var span := (edge_half + d) * 2.0
 		for side in 4:
 			var mi := MeshInstance3D.new()
 			mi.name = "FogEdge_%d_%d" % [int(d), side]
@@ -303,7 +306,7 @@ func add_fog_edges() -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var a := side * PI * 0.5
 			var out := Vector3(sin(a), 0.0, cos(a))
-			mi.position = Vector3(center.x, (FOG_FADE.y + 20.0) * 0.5 - 20.0, center.y) + out * (edge_half - d)
+			mi.position = Vector3(center.x, (FOG_FADE.y + 20.0) * 0.5 - 20.0, center.y) + out * (edge_half + d)
 			mi.rotation.y = a
 			add_child(mi)
 

@@ -3,6 +3,9 @@ extends Node
 # world border isn't as jarring. The physical edges are good where they are now, just visual needs an
 # upgrade."): every square outdoor map (Forest, Giza, Factory, Swamp, Badlands) gets fog curtains on all
 # four edges in its own fog color, the outermost opaque; the walls themselves don't move.
+# T676 (HUMAN_FOUND 2026-12-09: "Giza has some of the fog curtains on the map, instead of off the edge, so it's weird
+# near the back edge (and presumable the others, too.)"): no curtain stands inside the walls (edge_half from the
+# map's center) -- they all go out past the edge, thickening outward.
 
 const MAPS := ["Forest", "Giza", "Factory", "Swamp", "Badlands", "Glacier", "Caldera", "Quarry"]
 
@@ -28,6 +31,13 @@ func _ready() -> void:
 			sides[String(c.name).get_slice("_", 2)] = true
 			if tint.a >= 0.99:
 				opaque += 1
+		var half: float = float(map.get("edge_half")) if map != null else 0.0
+		var ctr: Vector2 = map.get("center") if map != null and map.get("center") is Vector2 else Vector2.ZERO
+		for c in curtains:
+			var at := Vector2((c as Node3D).position.x, (c as Node3D).position.z) - ctr
+			if maxf(absf(at.x), absf(at.y)) < half - 0.01:
+				_fail("%s: fog curtain %s stands %.1f m inside the wall (the play area)" % [mname, c.name, half - maxf(absf(at.x), absf(at.y))])
+				break
 		if sides.size() < 4 or opaque < 4:
 			_fail("%s: fog curtains on %d sides, %d opaque (want 4 and 4)" % [mname, sides.size(), opaque])
 		var env: Environment = (arena.get_node("WorldEnvironment") as WorldEnvironment).environment
