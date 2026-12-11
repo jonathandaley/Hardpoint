@@ -405,6 +405,10 @@ static func _reach(t: float, v: float, a: float) -> float:
 ## no enemy within PLUS_NEAR_M of it, not mid-fight with a clear shot -- and holds it (PASS_HOLD_M) till it turns.
 const PASS_M := 10.0
 const PASS_HOLD_M := 2.5
+# T693 (user 2026-12-10: "Quarry ... the middle beacon isn't taken, even when passing by."): an enemy within
+# PLUS_NEAR_M (30 m) of the beacon called the grab off -- on Quarry that's the whole pit and its benches, so the
+# center sat neutral ~64% of a match (the corners 15-30%). Only an enemy this close does now.
+const PASS_FOE_M := 15.0
 
 func _passing_beacon(bot_mech: Node3D, has_target: bool) -> Node3D:
 	if not _preset()["tactics"] or (has_target and _has_clear_shot):
@@ -413,15 +417,15 @@ func _passing_beacon(bot_mech: Node3D, has_target: bool) -> Node3D:
 		if not is_instance_valid(b) or b == _claimed_beacon or int(b.get("owner_team")) == _own_team:
 			continue
 		var d: Vector3 = (b as Node3D).global_position - bot_mech.global_position
-		if Vector2(d.x, d.z).length() < PASS_M and _enemies_near((b as Node3D).global_position) == 0:
+		if Vector2(d.x, d.z).length() < PASS_M and _enemies_near((b as Node3D).global_position, PASS_FOE_M) == 0:
 			return b
 	return null
 
 ## Bots+: known enemies within PLUS_NEAR_M of a beacon.
-func _enemies_near(p: Vector3) -> int:
+func _enemies_near(p: Vector3, r: float = PLUS_NEAR_M) -> int:
 	var n := 0
 	for m in get_tree().get_nodes_in_group("mechs"):
-		if _is_live_enemy(m) and p.distance_to((m as Node3D).global_position) < PLUS_NEAR_M:
+		if _is_live_enemy(m) and p.distance_to((m as Node3D).global_position) < r:
 			n += 1
 	return n
 

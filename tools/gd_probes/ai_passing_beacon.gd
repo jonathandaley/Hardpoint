@@ -2,7 +2,7 @@ extends Node
 # T579 probe (user 2026-11-28: "make the smarter tiers grab beacons in passing when they're doing something
 # else."): a Medium bot heading for a far beacon with a neutral one 3 m off its way takes the near one in
 # passing; a Normal bot doesn't; nor does a Medium bot when that beacon is already its team's or an enemy
-# stands near it. Then, in play, the Medium bot really captures it.
+# stands near it (T693: within PASS_FOE_M 15 m -- one 22 m off doesn't). Then, in play, the Medium bot really captures it.
 
 func _fail(msg: String) -> void:
 	push_error("[probe] ai_passing_beacon FAIL: " + msg)
@@ -55,6 +55,10 @@ func _ready() -> void:
 	(foes[0] as Node3D).global_position = near.global_position + Vector3(8, 0, 0)
 	if ai.call("_passing_beacon", bot_m, false) != null:
 		bad.append("a Medium bot detours onto a beacon an enemy stands by")
+	# T693: an enemy 22 m off the beacon (Quarry's center: one on the benches above the pit) doesn't call it off
+	(foes[0] as Node3D).global_position = near.global_position + Vector3(22, 0, 0)
+	if ai.call("_passing_beacon", bot_m, false) != near:
+		bad.append("an enemy 22 m from the beacon called the grab off (want only one within %s m)" % str(ai.get("PASS_FOE_M")))
 	(foes[0] as Node3D).global_position = bot_m.global_position + Vector3(200, 0, 0)
 	# in play: it walks over and holds it until it turns
 	var t0 := Time.get_ticks_msec()
