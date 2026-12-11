@@ -281,7 +281,9 @@ func _score(from: Node3D, em: Node3D) -> float:
 
 # ---- T520(e) BOTS+ (user 2026-11-19: "A non-potato target bots+ mode could be interesting" / "8 good. Include
 # everything that would make a significant difference, and if that uses too much CPU, we can tune it" / "simple
-# solutions when they are sufficient"): Settings SMARTER ELITES (more CPU), Elite bots only, off by default.
+# solutions when they are sufficient"): Elite bots only. T688 (user 2026-12-10: "remove the toggle (interferes with
+# the gauntlet, for one)"): was Settings SMARTER ELITES, off by default; now always on for Elite. Cost re-measured
+# then: 6 v 6 Elite on Factory, physics tick 9.30 -> 9.82 ms (+0.5 ms, ~3% of a core at 60 Hz; T520 had +0.6).
 # Uses what a player sees (tags + minimap: every unstealthed enemy's position). Pieces: harder focus fire,
 # beacon judgement (no lone walk into an outnumbered beacon, defend an owned one under threat), re-pathing
 # twice as often. (Its sidestep became T577's dodging, every tier by chance.)
@@ -387,7 +389,7 @@ func _level() -> int:
 	return difficulty if difficulty >= 0 else int(Game.settings.get("bot_difficulty", 1))
 
 func _plus() -> bool:
-	return _level() >= 4 and bool(Game.settings.get("bots_plus", false))
+	return _level() >= 4
 
 func _dodge_chance() -> float:
 	return float(DODGE_CHANCE[clampi(_level(), 0, DODGE_CHANCE.size() - 1)])

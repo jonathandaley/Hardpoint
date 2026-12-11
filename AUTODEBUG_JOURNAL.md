@@ -238,3 +238,6 @@ Recharge skill halved (max 30%), dash's quarter-strength exception gone; Slip st
 
 ## 2026-12-10 -- T684 TRY IT for mechs, no cutoff, Esc, exit on kill -- DONE
 Mech box lies over the hangar's 3D preview, added later in the tree: GUI picks by tree order, so the preview took TRY IT's click. Box buttons are now pressed from Hangar._input. Drills: "(ESC TO EXIT)", Esc -> hangar, run on after the last step, home 1.5 s after the target dies; ability line no longer cut at a decimal. Probe red on old code. Suite 284/284.
+
+## 2026-12-10 -- T688 SMARTER ELITES toggle removed -- DONE
+Cost re-measured: +0.5 ms a physics tick in a 6 v 6 Elite match (9.30 -> 9.82 ms avg, 3 runs each). Setting gone; Elite always plays smarter (focus, beacon judgement, re-path x2). bot_plus probe red on old code. Suite 284/284, selftest GREEN.

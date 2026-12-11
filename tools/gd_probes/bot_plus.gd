@@ -1,5 +1,5 @@
 extends Node
-# T520(e) probe -- BOTS+ (Settings SMARTER ELITES, Elite bots only): the switch; (dodging: probe ai_dodge); between two neutral beacons
+# T520(e) probe -- BOTS+ (Elite bots only; T688: always on, the SMARTER ELITES setting gone): Elite yes, Hard no; (dodging: probe ai_dodge); between two neutral beacons
 # the nearer one with 3 enemies on it and nobody of ours headed there loses to the free one (without
 # Bots+ the nearer one wins).
 
@@ -30,17 +30,14 @@ func _ready() -> void:
 		_fail("setup: no AI")
 		return
 	var bad: Array = []
-	ai.set("difficulty", 4)
-	Game.settings["bots_plus"] = false
-	if ai.call("_plus"):
-		bad.append("Bots+ on with the setting off")
-	Game.settings["bots_plus"] = true
 	ai.set("difficulty", 3)
 	if ai.call("_plus"):
 		bad.append("Bots+ on for a Hard bot")
 	ai.set("difficulty", 4)
 	if not ai.call("_plus"):
-		bad.append("Bots+ off for an Elite with the setting on")
+		bad.append("Bots+ off for an Elite (T688: always on, no setting)")
+	if Game.settings.has("bots_plus"):
+		bad.append("a bots_plus setting still exists (T688: removed)")
 	# dodging moved to probe ai_dodge (T577: every tier by chance, not a Bots+ piece)
 	# beacons: b0 30 m off with 3 enemies on it, b1 33 m off and free; the rest far away
 	var bs: Array = get_tree().get_nodes_in_group("beacons")
@@ -54,7 +51,7 @@ func _ready() -> void:
 	ai.set("role", "attacker")
 	ai.set("_claimed_beacon", null)
 	var with_plus = ai.call("_pick_target_beacon", bot_m)
-	Game.settings["bots_plus"] = false
+	ai.set("difficulty", 3)  # Hard: no Bots+
 	var without = ai.call("_pick_target_beacon", bot_m)
 	if without != bs[0]:
 		bad.append("setup: without Bots+ the nearer beacon should win (got %s)" % without)

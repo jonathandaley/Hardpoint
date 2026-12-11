@@ -27,7 +27,6 @@ func _dodges(ai: Node, bot_m: Node3D) -> bool:
 func _ready() -> void:
 	Game.mp_active_match["roster"] = []
 	Game.loadout["team_size"] = 3
-	Game.settings["bots_plus"] = false
 	var arena: Node = load("res://scenes/arena/Arena.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(arena)
 	for i in 2:
