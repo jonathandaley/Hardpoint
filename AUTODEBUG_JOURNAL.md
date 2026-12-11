@@ -244,3 +244,6 @@ Cost re-measured: +0.5 ms a physics tick in a 6 v 6 Elite match (9.30 -> 9.82 ms
 
 ## 2026-12-11 -- T679 part 2: the rest of the contribution fields
 hold_s, dmg_holders, shield_blk, wall_enemy / wall_friendly, traded, setups -- logged and fitted. 8-match check populates every field; wall probe asserts the block counts. Suite 284/284. Full 1000-match run started from a frozen worktree (main tree free meanwhile).
+
+## 2026-12-11 -- T678 bot respawn pick by the beacon picture -- DONE
+Toughest mech when an owned beacon is under attack, fastest when behind or the open beacons are far, else in order (and always in death matches). Probe covers all four + DM. Suite run beside the balance run failed 4 on CPU contention (load 17 / 12 cores: Badlands nav bake, avalanche_net snaps), all green alone. No more suites beside balance runs.

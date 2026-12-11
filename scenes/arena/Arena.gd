@@ -1564,7 +1564,7 @@ func _squad_lives(entry: Dictionary) -> int:
 # A dead bot comes back in its next squad mech after about the time a human spends in
 # the picker. Physics-tick timer (deterministic in ticks, V-determinism) and pause-aware.
 const BOT_RESPAWN_S := 3.0
-var _bot_slot_next: Dictionary = {}  # roster_idx -> next squad slot to try
+var _bot_slots_used: Dictionary = {}  # roster_idx -> squad slots spent (slot 0: the first spawn)
 
 func _on_bot_mech_died(bp: Node, ri: int) -> void:
 	if _match_over or bp.get("lives") <= 0:
@@ -1576,13 +1576,64 @@ func _on_bot_mech_died(bp: Node, ri: int) -> void:
 	if ri < 0 or ri >= roster.size():  # B138: the roster changed during the wait (match over, back to the lobby)
 		return
 	var squad: Array = roster[ri]["squad"]
-	var slot: int = _bot_slot_next.get(ri, 1)
-	while slot < squad.size() and squad[slot].get("mech", "") == "":
-		slot += 1
-	if slot >= squad.size():
+	var used: Array = _bot_slots_used.get(ri, [0])
+	var free: Array = []
+	for i in squad.size():
+		if not used.has(i) and squad[i].get("mech", "") != "":
+			free.append(i)
+	if free.is_empty():
 		return
-	_bot_slot_next[ri] = slot + 1
+	var slot := respawn_pick(int(roster[ri]["team"]), squad, free)
+	used.append(slot)
+	_bot_slots_used[ri] = used
 	_rpc_spawn_next_bot.rpc(ri, slot, bot_spawn(roster[ri]["team"]))
+
+## T678 (user 2026-12-10: "bots should pick their next mech on respawn by how they're doing on beacons, and whether
+## those beacons are defended, far away from available spawn points, etc."): of a bot's unspent squad slots --
+## a beacon of ours with an enemy within PICK_NEAR_M (and we hold at least as many as they do) -> the toughest
+## (health + shield); behind on beacons, or the nearest one not ours over PICK_FAR_M from where it will spawn -> the
+## fastest; otherwise (and in a death match) the next in order, as before.
+const PICK_NEAR_M := 30.0  # calibration knob
+const PICK_FAR_M := 70.0   # calibration knob
+
+func respawn_pick(team: int, squad: Array, free: Array) -> int:
+	if deathmatch or free.size() == 1:
+		return free[0]
+	var pts := spawn_points(team)
+	var from: Vector3 = pts[bot_spawn(team)] if not pts.is_empty() else Vector3.ZERO
+	var ours := 0
+	var theirs := 0
+	var threatened := 0
+	var open_d := INF
+	for b in get_tree().get_nodes_in_group("beacons"):
+		var bp: Vector3 = (b as Node3D).global_position
+		var o := int(b.get("owner_team"))
+		if o == team:
+			ours += 1
+			for m in _team_mechs[1 - team]:
+				if is_instance_valid(m) and not m.is_dead and bp.distance_to(m.global_position) < PICK_NEAR_M:
+					threatened += 1
+					break
+		else:
+			theirs += 1 if o == 1 - team else 0
+			open_d = minf(open_d, from.distance_to(bp))
+	var want := ""
+	if threatened > 0 and ours >= theirs:
+		want = "tough"
+	elif theirs > ours or open_d > PICK_FAR_M:
+		want = "fast"
+	if want == "":
+		return free[0]
+	var best: int = free[0]
+	var best_v := -INF
+	for i in free:
+		var md: Resource = load(String(squad[i]["mech"]))
+		var v: float = float(md.walk_speed) if want == "fast" else float(md.max_health) \
+				+ (float(md.shield_max_hp) if md.has_shields else 0.0) + (float(md.energy_shield_max_hp) if md.has_energy_shield else 0.0)
+		if v > best_v:
+			best_v = v
+			best = i
+	return best
 
 # ---- T264: drops from destroyed bots (HUMAN_FOUND 2026-11-05; user: coins by bot difficulty
 # + powerups repair / ammo / damage boost / speed boost) ----
