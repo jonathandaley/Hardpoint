@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-ability_name = "STOMP"
+ability_name = "AVALANCHE"
 trigger = 0
-effect_key = "stomp"
+effect_key = "avalanche"
 cooldown = 18.0

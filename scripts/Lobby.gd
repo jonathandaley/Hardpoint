@@ -720,7 +720,7 @@ const BOT_WEAPON_WEIGHTS := {
 	"Vesuvius":   {"MG": 3, "MISSILE": 3, "ORBITAL": 3, "SWARM": 3, "PATIENCE": 2, "RIFLE": 2, "LASER": 2, "MORTAR": 3, "FROST": 0},
 	"Taurus":     {"SHOTGUN": 4, "MG": 3, "INFERNO": 2, "FROST": 2, "RIFLE": 2, "SNIPER": 0},  # T363: rams in, fights up close (T457 flamer; T664 frost holds them for the charge)
 	"Denali":     {"RIFLE": 4, "LASER": 3, "MG": 2, "PATIENCE": 2, "MORTAR": 2, "FROST": 0},  # T430: plants (ANCHOR) and trades shots at range
-	"Kanchenjunga": {"SHOTGUN": 4, "MG": 4, "INFERNO": 3, "ARC": 2, "FROST": 2, "RIFLE": 1},  # T456: walks in and stomps (T457 flamer; T664 frost)
+	"Kanchenjunga": {"SHOTGUN": 4, "MG": 4, "INFERNO": 3, "ARC": 2, "FROST": 2, "RIFLE": 1},  # T456: walks in and stomps -- T680: leaps in (T457 flamer; T664 frost)
 	"Heron":      {"RIFLE": 4, "LASER": 3, "MG": 2, "MISSILE": 2, "FROST": 0},  # T455: medic, stays with the squad at mid range
 	"Swift":      {"MG": 4, "SHOTGUN": 3, "RIFLE": 2, "ARC": 2, "INFERNO": 2, "FROST": 2},  # T454: dashes in close
 	"Eiger":      {"RIFLE": 4, "LASER": 3, "MORTAR": 3, "MG": 2, "MISSILE": 2, "FROST": 1, "SHOTGUN": 0, "INFERNO": 0},  # T663: holds a beacon at mid range from beside its WALL; a mortar lobs over it

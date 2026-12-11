@@ -188,7 +188,7 @@ func _ready() -> void:
 				"near_ally_s": s["near_ally_s"], "press_allies": s["press_allies"], "press_hurt": s["press_hurt"], "caps": s["caps"],
 				"target_s": s["target_s"], "ready_s": s["ready_s"], "fire_s": s["fire_s"], "claim_s": s["claim_s"], "close_s": s["close_s"],  # T651
 				"attn_s": s["attn_s"], "attn_n": s["attn_n"], "drawn_n": s["drawn_n"], "contest_s": s["contest_s"],  # T679
-				"stomp_n": s["stomp_n"], "soaked": snappedf(s["soaked"], 0.1),
+				"stomp_n": int(m.get("stomp_hits")), "soaked": snappedf(s["soaked"], 0.1),  # T680: stomp_n = enemies its AVALANCHE landings caught
 				"band": (s["band"] as Array).map(func(x): return snappedf(x, 0.1))}))
 	for key in _pairs:
 		var ab: PackedStringArray = String(key).split("|")
@@ -295,10 +295,6 @@ func _census(arena: Node, t: int) -> void:
 						_st[m]["abil"] += 1
 						_st[m]["press_allies"] += near
 						_st[m]["press_hurt"] += hurt
-						if k == "stomp":  # T679: enemies inside the shockwave at the press
-							for e in arena.get("_team_mechs")[1 - team]:
-								if is_instance_valid(e) and not e.is_dead and (e as Node3D).global_position.distance_to(m.global_position) <= MechS.STOMP_R:
-									_st[m]["stomp_n"] += 1
 				_abil_was[m] = busy
 				for b in beacons:
 					if ((b.get("_capturers") as Dictionary).get(team, []) as Array).has(m):

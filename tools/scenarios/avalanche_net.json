@@ -1,5 +1,5 @@
 {
-  "name": "stomp_net",
+  "name": "avalanche_net",
   "seed": 4560,
   "port": 8993,
   "map_path": "res://resources/maps/MathTemple.tres",
@@ -24,7 +24,7 @@
   "thresholds": {
     "pred_snap_frac": 0.01
   },
-  "_comment": "T456: both peers fly Etna. The server's mech is put 6 m from the client's (place_mech: the server's, which the client doesn't predict), then the server STOMPs (tick 200) while the client keeps walking: the client's mech takes the damage (health_desync) and walks at half speed for 3 s -- the slow reaches its own prediction through _rpc_boost (call_local); without it the client would walk on at full speed and snap back (prediction_recon). Then the client stomps back (tick 300).",
+  "_comment": "T680 (was T456's stomp_net): both peers fly Kanchenjunga. The server's mech is put 6 m from the client's (place_mech: the server's, which the client doesn't predict), stops and AVALANCHEs straight up (tick 200: windup, leap, landing) while the client keeps walking: the client's mech takes the landing's damage (health_desync) and walks at half speed -- the slow reaches its own prediction through _rpc_boost (call_local); without it the client would walk on at full speed and snap back (prediction_recon). Then the client leaps forward itself (tick 300): its own prediction flies the leap from the ability RPC (prediction_recon), and lands as the server's.",
   "peers": {
     "server": {
       "input": {
@@ -52,6 +52,20 @@
             "look": [
               0.0,
               0.0
+            ]
+          },
+          {
+            "tick": 190,
+            "move": [
+              0,
+              0
+            ]
+          },
+          {
+            "tick": 290,
+            "move": [
+              0,
+              -1
             ]
           },
           {

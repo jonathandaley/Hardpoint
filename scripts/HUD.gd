@@ -898,7 +898,7 @@ func _update_boost_status() -> void:
 			lbl.add_theme_constant_override("outline_size", 2)
 			lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 			boost_status.add_child(lbl)
-		var st := Label.new()  # T478: Etna's STOMP -- slowed and weakened while slow_s runs
+		var st := Label.new()  # T478: slowed and weakened while slow_s runs (T680: AVALANCHE, says FROZEN)
 		st.name = "Stomped"
 		st.add_theme_font_size_override("font_size", 9)
 		st.add_theme_color_override("font_color", Color(1.0, 0.55, 0.15))
@@ -924,7 +924,7 @@ func _update_boost_status() -> void:
 	var stomped: float = float(_player_mech.get("slow_s")) if alive and "slow_s" in _player_mech else 0.0
 	var st := boost_status.get_node("Stomped") as Label
 	st.visible = stomped > 0.0
-	st.text = "STOMPED -%d%% DMG %ds" % [roundi((1.0 - Mech.STOMP_WEAKEN_K) * 100.0), ceili(stomped)]  # fits the minimap's width
+	st.text = "FROZEN -%d%% DMG %ds" % [roundi((1.0 - Mech.STOMP_WEAKEN_K) * 100.0), ceili(stomped)]  # fits the minimap's width
 	any = any or st.visible
 	var fr := boost_status.get_node("Frosted") as Label
 	fr.visible = alive and "frost_s" in _player_mech and float(_player_mech.get("frost_s")) > 0.0

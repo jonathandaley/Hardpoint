@@ -6,7 +6,7 @@ and fight 5 v 5 over beacons -- against bots or other people.
 ![A match on Giza](docs/screenshot.jpg)
 
 - **15 mechs** from a 175 HP scout to a 1000 HP shielded wall, most with an ability on SPACE:
-  stealth, a dash, a healing jump, field repair, a ramming charge, a planted ANCHOR, a stomp, a WALL.
+  stealth, a dash, a healing jump, field repair, a ramming charge, a planted ANCHOR, an AVALANCHE leap, a WALL.
 - **14 weapon families**: rifle, sniper, machine gun, shotgun, inferno, rockets, lock-on missiles,
   swarm, laser, frost beam (slows what it holds), arc, mortar, orbital strike and Patience.
 - **11 maps** (one small, for 1 v 1s), **3 modes**, bots from Easy to Elite (named pilots with their own hangars and styles).
@@ -57,7 +57,7 @@ Each player brings a squad of up to five mechs. When one dies you pick the next 
 | Everest | Heavy | 1000 | 2 heavy | physical front shield, slowest |
 | Vesuvius | Heavy | 850 | 3 heavy | the most firepower |
 | Denali | Heavy | 900 | 2 heavy | ANCHOR: plants for 6 s, 80% less damage taken, 30% more dealt |
-| Kanchenjunga | Heavy | 950 | 2 heavy | STOMP: a shockwave through enemies within 12 m that slows them |
+| Kanchenjunga | Heavy | 950 | 2 heavy | AVALANCHE: leaps, and lands as a shockwave through enemies within 12 m that slows them |
 | Eiger | Heavy | 850 | 2 heavy | WALL (2 charges): a 6 m barrier ahead for 8 s that stops shots, beams and mechs both ways |
 
 Heavy weapons hit about twice as hard and fire slower. The "i" next to a mech or weapon in the hangar

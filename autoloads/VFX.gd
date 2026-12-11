@@ -91,6 +91,85 @@ func frost_fleck(pos: Vector3, radius: float) -> void:
 	if fx != null:
 		fx.sphere(pos, pos + Vector3(0.0, 0.5, 0.0), radius, 0.0, FROST_FLECK_COLOR, 2.0, 2.0, 0.45)
 
+## T680 avalanche snow (user 2026-12-10: "The landing animation looks a bit too much like the orbital bloop; make
+## it more like the floaty flakes on Glacier. The soaring flurry is better, but square flakes that float would be
+## better."): Glacier's snowfall flakes (unshaded billboard quads), one CPUParticles3D -- one draw call -- per
+## emitter, fading out. GRAPHICS > FANCY EFFECTS; nothing headless.
+func _flakes(amount: int, life: float, size: float) -> CPUParticles3D:
+	var fx := CPUParticles3D.new()
+	fx.amount = amount
+	fx.lifetime = life
+	fx.local_coords = false
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	q.material = m
+	fx.mesh = q
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.6, Color(1, 1, 1, 0.9))
+	fx.color_ramp = g
+	return fx
+
+func _flakes_on() -> bool:
+	return DisplayServer.get_name() != "headless" and not Game.dedicated and bool(Game.settings.get("fancy_effects", false))
+
+## Flakes swirling round `host` (radius r) while it emits -- the windup and the leap; they stay floating where
+## they were shed. The caller stops it (emitting = false) and frees it after its lifetime.
+func snow_flurry(host: Node3D, r: float) -> CPUParticles3D:
+	if not _flakes_on():
+		return null
+	var fx := _flakes(110, 1.8, 0.16)
+	fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	fx.emission_sphere_radius = r
+	fx.direction = Vector3.UP
+	fx.spread = 70.0
+	fx.gravity = Vector3(0.0, -0.3, 0.0)
+	fx.initial_velocity_min = 0.6
+	fx.initial_velocity_max = 1.6
+	fx.tangential_accel_min = 12.0  # round the emitter's vertical axis: the swirl (user: "swirl a little" more)
+	fx.tangential_accel_max = 16.0
+	fx.radial_accel_min = -3.0  # pulled in a little, so they circle before they drift off and float
+	fx.radial_accel_max = -2.0
+	fx.damping_min = 0.6
+	fx.damping_max = 1.2
+	host.add_child(fx)
+	return fx
+
+## Snow thrown up across the landing's reach, drifting outward and settling slowly; frees itself.
+func snow_landing(pos: Vector3, reach: float) -> void:
+	if not _flakes_on():
+		return
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var fx := _flakes(160, 2.4, 0.18)
+	fx.one_shot = true
+	fx.explosiveness = 0.85
+	fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	fx.emission_ring_axis = Vector3.UP
+	fx.emission_ring_height = 0.4
+	fx.emission_ring_radius = reach * 0.8
+	fx.emission_ring_inner_radius = 0.5
+	fx.direction = Vector3.UP
+	fx.spread = 40.0
+	fx.gravity = Vector3(0.0, -0.5, 0.0)
+	fx.initial_velocity_min = 1.0
+	fx.initial_velocity_max = 2.6
+	fx.radial_accel_min = 0.8  # drifting out from the landing
+	fx.radial_accel_max = 1.8
+	fx.damping_min = 0.6
+	fx.damping_max = 1.2
+	scene.add_child(fx)
+	fx.global_position = pos + Vector3.UP * 0.3
+	fx.emitting = true
+	get_tree().create_timer(fx.lifetime + 0.5).timeout.connect(fx.queue_free)
+
 func death_explosion(pos: Vector3, broadcast: bool = false) -> void:
 	if broadcast and multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		_rpc_death_explosion.rpc(pos)

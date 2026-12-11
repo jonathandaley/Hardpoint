@@ -1397,8 +1397,12 @@ func _use_abilities(bot_mech: Node3D, fighting: bool, own_hp_pct: float, has_tar
 				_ability_press = charge_wanted(bot_mech, has_target, dist)
 			"anchor":  # T430: plant when trading shots in range with a clear line
 				_ability_press = has_target and _has_clear_shot and dist <= fire_range
-			"stomp":  # T456: an enemy close enough to take most of it
-				_ability_press = stomp_wanted(bot_mech)
+			"avalanche":  # T680: an enemy it would land on -- steered at through the windup (get_move_direction)
+				var at := avalanche_target(bot_mech)
+				_ability_press = at.is_finite()
+				if _ability_press:
+					_aval_at = at
+					_aval_steer_until = Engine.get_physics_frames() + int(Mech.AVAL_WINDUP_S * Engine.physics_ticks_per_second) + 2
 			"field_repair":  # T455: when it or an ally in reach is hurt
 				_ability_press = field_repair_wanted(bot_mech, own_hp_pct, fighting)
 			"wall":  # T663: cover in a ranged trade on / near a beacon, or hurt under fire; T674 charges spaced WALL_GAP_TICKS
@@ -1412,13 +1416,39 @@ func _use_abilities(bot_mech: Node3D, fighting: bool, own_hp_pct: float, has_tar
 				if _ability_press:
 					_last_dash_frame = Engine.get_physics_frames()
 
-## T456: stomp when an enemy is within 3/4 of the reach (most of the damage, surely inside).
-static func stomp_wanted(bot_mech: Node3D) -> bool:
+## T680 (user: "This should help fix the closing-the-distance issue"): AVALANCHE at the nearest enemy no farther
+## off than the leap's carry plus 3/4 of the stomp's reach. Through the windup the bot steers at it -- or stands
+## still when it's already inside that 3/4 reach, leaping straight up to land on the spot (a bot backing off leapt
+## away from an enemy 6 m off). Vector3.INF: none.
+const AVAL_CARRY_M := Mech.AVAL_FWD * 2.0 * Mech.AVAL_UP / 20.0  # m along the ground (project gravity 20)
+var _aval_at := Vector3.INF
+var _aval_steer_until := 0
+
+static func avalanche_target(bot_mech: Node3D) -> Vector3:
+	var best := Vector3.INF
+	var best_d := AVAL_CARRY_M + 0.75 * Mech.STOMP_R
 	for m in bot_mech.get_tree().get_nodes_in_group("mechs"):
-		if m.get("team") != bot_mech.get("team") and not m.get("is_dead") and float(m.get("health")) > 0.0 \
-				and m.global_position.distance_to(bot_mech.global_position) <= 0.75 * Mech.STOMP_R:
-			return true
-	return false
+		if m.get("team") == bot_mech.get("team") or m.get("is_dead") or float(m.get("health")) <= 0.0:
+			continue
+		var to: Vector3 = (m as Node3D).global_position - bot_mech.global_position
+		var d := Vector2(to.x, to.z).length()
+		if d <= best_d:
+			best_d = d
+			best = (m as Node3D).global_position
+	return best
+
+## Torso-relative move (as _move_dir) toward the avalanche mark; none when it's close enough to leap straight up.
+func _aval_move() -> Vector2:
+	var me := get_parent().get("pawn") as Node3D
+	if me == null or not is_instance_valid(me):
+		return _move_dir
+	var to := _aval_at - me.global_position
+	to.y = 0.0
+	if to.length() <= 0.75 * Mech.STOMP_R:
+		return Vector2.ZERO
+	var b: Basis = (me.get("torso") as Node3D).global_transform.basis
+	var dir := to.normalized()
+	return Vector2(dir.dot(b.x), -dir.dot(-b.z)).normalized()
 
 ## T455: repair when it's hurt in a fight, or an ally in reach is down to 70% or less.
 static func field_repair_wanted(bot_mech: Node3D, own_hp_pct: float, fighting: bool) -> bool:
@@ -1599,6 +1629,8 @@ func _wants_reload(bot_mech: Node) -> bool:
 	return false
 
 func get_move_direction() -> Vector2:
+	if Engine.get_physics_frames() <= _aval_steer_until and get_parent() != null:
+		return _aval_move()  # T680
 	return _move_dir
 
 func get_look_delta() -> Vector2:

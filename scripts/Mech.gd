@@ -806,6 +806,11 @@ func _die() -> void:
 
 func _die_impl() -> void:
 	is_dead = true
+	_aval_in = -1.0  # T680: no leap, no landing, no swirl for a wreck
+	_aval_fly = -1.0
+	_aval_air = -1.0
+	_aval_fx_s = 0.0
+	_aval_flurry_stop()
 	if _base_fov > 0.0 and camera != null:  # T531: the scope drops on death
 		scope_zoom = 1.0
 		camera.fov = _base_fov
@@ -891,10 +896,13 @@ func _rpc_boost(kind: String, secs: float) -> void:
 		burn_s = maxf(burn_s, secs)
 
 func _tick_boosts(delta: float) -> void:
-	if _stomp_hit_in >= 0.0:  # T480: the stomp lands at the slam
-		_stomp_hit_in -= delta
-		if _stomp_hit_in < 0.0:
-			_stomp_land()
+	if _aval_air >= 0.0:  # T680 (server): down again -> the stomp lands where it does
+		_aval_air += delta
+		if _aval_air > AVAL_MIN_AIR_S and (is_on_floor() or is_dead):
+			_aval_air = -1.0
+			if not is_dead:
+				_stomp_land()
+				_rpc_aval_land.rpc()
 	if damage_boost_s > 0.0:
 		damage_boost_s = maxf(damage_boost_s - delta, 0.0)
 	if slow_s > 0.0:
@@ -1214,22 +1222,13 @@ func _update_legs_impl(delta: float) -> void:
 	var pose := lunge_pose()
 	if pose == Vector3.ZERO and _anchor_pose > 0.0:
 		pose = Vector3(_anchor_pose, 0.0, 0.0)
-	var lift := 0.0
-	if _stomp_t > 0.0:  # T456 / T480: rear up, slam, settle into a crouch
-		var was := _stomp_t
-		_stomp_t = maxf(0.0, _stomp_t - delta)
-		var e := STOMP_POSE_S - _stomp_t  # time since the stomp began
-		if e < STOMP_RAISE_S:
-			lift = sin(0.5 * PI * e / STOMP_RAISE_S)  # eases up
-		elif e < STOMP_RAISE_S + STOMP_SLAM_S:
-			lift = 1.0 - (e - STOMP_RAISE_S) / STOMP_SLAM_S  # slams down
-		else:
-			if pose == Vector3.ZERO:
-				var k := (e - STOMP_RAISE_S - STOMP_SLAM_S) / STOMP_SETTLE_S
-				pose = Vector3(STOMP_CROUCH * sin(PI * clampf(k, 0.0, 1.0)), 0.0, 0.0)
-		if STOMP_POSE_S - was < STOMP_RAISE_S + STOMP_SLAM_S and e >= STOMP_RAISE_S + STOMP_SLAM_S:
-			_stomp_ring()  # the foot is down
-	legs.set("stomp_lift", lift)
+	if _aval_fx_s > 0.0:  # T680: crouch through the windup, the snow swirling round it till it lands
+		_aval_fx_s = maxf(0.0, _aval_fx_s - delta)
+		var e := AVAL_FX_S - _aval_fx_s
+		if e < AVAL_WINDUP_S and pose == Vector3.ZERO:
+			pose = Vector3(STOMP_CROUCH * sin(PI * 0.5 * e / AVAL_WINDUP_S), 0.0, 0.0)
+		if _aval_fx_s <= 0.0:
+			_aval_flurry_stop()
 	legs.call("update_gait", gait_velocity(), global_transform.basis, leg_rotation_speed, walk_speed, delta, airborne,
 		pose)
 
@@ -1461,6 +1460,17 @@ func _handle_look() -> void:
 func _handle_movement(delta: float) -> void:
 	if _lunge_step(delta):  # T342 / T473: a charge (or dash) drives the motion, no steering
 		return
+	if _aval_in >= 0.0:  # T680: the windup counts down where the mech simulates; off the floor, no leap
+		_aval_in -= delta
+		if _aval_in < 0.0 and (is_on_floor() or _step_up_remaining > 0.0):
+			_aval_leap()
+			return
+	if _aval_fly >= 0.0:  # user 2026-12-10 ("avalanche appears to give a speed boost after landing"): it lands
+		_aval_fly += delta  # heavily -- no sliding on at the leap's speed; it walks off from a stop
+		if _aval_fly > AVAL_MIN_AIR_S and (is_on_floor() or _step_up_remaining > 0.0):
+			_aval_fly = -1.0
+			velocity.x = 0.0
+			velocity.z = 0.0
 	if anchored:  # T430: feet planted -- stops dead, still turns and aims
 		_desired_move_dir = Vector3.ZERO
 		velocity.x = 0.0
@@ -1741,9 +1751,8 @@ func _activate_ability(ability: Resource) -> void:
 			anchored = true
 		"field_repair":
 			_set_field_repair(true)
-		"stomp":
-			_stomp()
-			_stomp_fx()
+		"avalanche":
+			_aval_begin()
 		"wall":
 			_raise_wall(ability.duration)  # T663: the server places it; every peer builds it (_rpc_wall); T674: it times itself
 		"charge":
@@ -1911,21 +1920,28 @@ func frost(secs: float) -> void:
 	frost_s = clampf(maxf(frost_s, secs), 0.0, FROST_MAX_S)
 
 func _tick_frost(delta: float) -> void:
-	if frost_s <= 0.0:
-		return
 	frost_s = maxf(frost_s - delta, 0.0)
+	if frost_s <= 0.0 and slow_s <= 0.0:  # T680 (user): avalanche's slow wears the frost beam's frozen look
+		return
 	if is_dead or is_stealthy or Engine.get_physics_frames() % FROST_FLECK_TICKS != 0 or not is_visible_in_tree():
 		return
 	var r := 0.7 * scale.x
 	VFX.frost_fleck(center_mass() + Vector3(_frost_rng.randf_range(-r, r), _frost_rng.randf_range(-r, r),
 		_frost_rng.randf_range(-r, r)), 0.07 * scale.x)
 
-# ---- T456: Etna STOMP (effect_key "stomp", instant) ----
-# User 2026-11-17: "add as many mechs as you think are good" -- no heavy won a close brawl. The
-# server hits every living enemy within STOMP_R: STOMP_DMG at its feet falling to half at the edge
-# (take_damage: shields and the kill feed as any hit), and slows it to STOMP_SLOW_K speed for
-# STOMP_SLOW_S (_rpc_boost "slow", call_local: the stomped owner's prediction slows with it). No
-# knockback (Jolt + prediction). Every peer sees a shockwave ring and the crouch. Calibration knobs.
+# ---- T680: Kanchenjunga AVALANCHE (effect_key "avalanche"; was T456's STOMP) ----
+# User 2026-12-10: "kanchenjunga stomp should become a jump-slam, named something catchy ... Copy Pegasus jump,
+# reuse the stomp for an instant effect on landing (no heal). Maybe make it jump a bit farther in proportion to
+# its bigger size ... So jump in any direction or straight up. This should help fix the closing-the-distance
+# issue." + "Have the avalanche use the same frozen animation as the frost weapon ... and have the shockwave be
+# white with snowflakes." + "Start a swirling snowstorm animation before and continue during the jump".
+# The press crouches it for AVAL_WINDUP_S in a swirl of snow (every peer, from the ability RPC), then it leaps --
+# Pegasus's launch, AVAL_FWD along its move (standing still: straight up) -- on the server and in the owner's
+# prediction (_handle_movement). Where the server sees it touch down, T456's stomp lands at once: every living
+# enemy within STOMP_R takes STOMP_DMG at its feet falling to half at the edge (take_damage: shields and the kill
+# feed as any hit) and walks at STOMP_SLOW_K for STOMP_SLOW_S (_rpc_boost "slow", call_local: the owner's
+# prediction slows with it), hitting x STOMP_WEAKEN_K meanwhile, frost flecks rising off it (_tick_frost).
+# Every peer sees the white ring and the snow thrown out (_rpc_aval_land). Calibration knobs.
 const STOMP_R := 12.0
 const STOMP_DMG := 80.0
 const STOMP_FALLOFF := 0.5       # share of STOMP_DMG lost at the edge
@@ -1938,23 +1954,53 @@ const STOMP_WEAKEN_K := 0.6
 const STOMP_SHAKE := 0.06    # rad, the stomped player's camera (recoil shakes are 0.001-0.03)
 const STOMP_SHAKE_S := 0.6
 const STOMP_CROUCH := 0.6
-# T480 (user 2026-11-18: "put a stomp animation if there's none already" / "Make it the right leg."): the
-# right leg rears up over STOMP_RAISE_S and slams down over STOMP_SLAM_S -- the shockwave, the damage and
-# the slow land at the slam (every peer runs the same clock from the ability RPC); then the crouch settles.
-const STOMP_RAISE_S := 0.3
-const STOMP_SLAM_S := 0.08
-const STOMP_SETTLE_S := 0.32
-const STOMP_POSE_S := STOMP_RAISE_S + STOMP_SLAM_S + STOMP_SETTLE_S
-const STOMP_COLOR := Color("#ffc447")  # T481: Kanchenjunga's gold (was Etna's orange)
-var _stomp_hit_in := -1.0  # server: s until the slam deals the stomp
+const AVAL_WINDUP_S := 0.3
+# User 2026-12-10: "Make the jump length and height agree": Pegasus's arc (15 m/s up, 7.5 along: 5.6 m high,
+# 11 m long) scaled by Kanchenjunga's size (body_scale 1.25 vs 1.0) -- both speeds x sqrt(1.25), so the height and
+# the length both grow x1.25: ~7 m high, ~14 m long, the same shape.
+const AVAL_UP := 16.8            # m/s
+const AVAL_FWD := 8.4            # m/s along the move
+const AVAL_MIN_AIR_S := 0.2      # a landing counts after this long up (the leap's own first ticks are on the floor)
+const AVAL_FX_S := 2.2           # windup + ~1.5 s up: the swirl's longest run (the landing RPC ends it sooner)
+const AVAL_COLOR := Color(0.93, 0.97, 1.0)
 var slow_s := 0.0
-var _stomp_t := 0.0
+var stomp_hits := 0              # enemies its landings have caught (T679 balance log)
+var _aval_in := -1.0             # s until the leap (server + the owner's prediction)
+var _aval_air := -1.0            # server: s since the leap, -1 = not leaping
+var _aval_fly := -1.0            # server + owner prediction: s since the leap, -1 = on its feet
+var _aval_fx_s := 0.0            # every peer: the crouch + swirl's clock
+var _aval_flurry: CPUParticles3D = null
 
-## Server: arm the stomp -- it lands at the slam (_tick_boosts counts down _stomp_hit_in).
-func _stomp() -> void:
-	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
-		return
-	_stomp_hit_in = STOMP_RAISE_S + STOMP_SLAM_S
+## Every peer (the press / its RPC): crouch and swirl; where it simulates, the leap follows the windup.
+func _aval_begin() -> void:
+	_aval_in = AVAL_WINDUP_S
+	_aval_fx_s = AVAL_FX_S
+	_aval_flurry_stop()
+	if not is_stealthy:
+		_aval_flurry = VFX.snow_flurry(self, 2.2 * scale.x)
+		if _aval_flurry != null:
+			_aval_flurry.position = center_mass() - global_position
+			_aval_flurry.emitting = true
+
+## The flurry stops shedding; the flakes already out float on and fade, then it goes.
+func _aval_flurry_stop() -> void:
+	if _aval_flurry != null and is_instance_valid(_aval_flurry):
+		var f := _aval_flurry
+		f.emitting = false
+		get_tree().create_timer(f.lifetime + 0.2).timeout.connect(func() -> void:
+			if is_instance_valid(f):
+				f.queue_free())
+	_aval_flurry = null
+
+## From _handle_movement (the server and the owner's prediction): the windup over -> up it goes.
+func _aval_leap() -> void:
+	_aval_in = -1.0
+	velocity.y = AVAL_UP
+	velocity.x = _desired_move_dir.x * AVAL_FWD
+	velocity.z = _desired_move_dir.z * AVAL_FWD
+	_aval_fly = 0.0
+	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
+		_aval_air = 0.0
 
 func _stomp_land() -> void:
 	if is_dead or health <= 0.0:
@@ -1965,13 +2011,18 @@ func _stomp_land() -> void:
 		var d: float = m.global_position.distance_to(global_position)
 		if d > STOMP_R:
 			continue
+		stomp_hits += 1
 		m.call("take_damage", STOMP_DMG * (1.0 - STOMP_FALLOFF * d / STOMP_R), self)
 		if not m.get("is_dead"):
 			m.rpc(&"_rpc_boost", "slow", STOMP_SLOW_S)
 
-## Every peer: the leg comes up now; at the slam (_update_legs) a ring races out to the reach and fades.
-func _stomp_fx() -> void:
-	_stomp_t = STOMP_POSE_S
+## Server -> every peer: it came down -- the white ring races out to the reach, snow thrown along it.
+@rpc("authority", "call_local", "reliable")
+func _rpc_aval_land() -> void:
+	_aval_fx_s = 0.0
+	_aval_flurry_stop()
+	_stomp_ring()
+	VFX.snow_landing(global_position, STOMP_R)
 
 func _stomp_ring() -> void:
 	var host := get_parent()
@@ -1987,7 +2038,7 @@ func _stomp_ring() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = STOMP_COLOR
+	mat.albedo_color = AVAL_COLOR
 	ring.material_override = mat
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	host.add_child(ring)
@@ -2800,8 +2851,8 @@ func _rpc_ability_activated(slot: int) -> void:
 			anchored = true  # the owner's prediction stops too (one RTT/2 late, reconciled)
 		"field_repair":
 			_set_field_repair(true)  # T455: the ring, for everyone
-		"stomp":
-			_stomp_fx()  # T456: the shockwave and the crouch; the damage and slow are the server's
+		"avalanche":
+			_aval_begin()  # T680: the swirl and crouch everywhere; the owner's prediction leaps too (_handle_movement)
 
 @rpc("authority", "reliable")
 func _rpc_ability_deactivated(slot: int) -> void:
