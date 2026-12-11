@@ -66,6 +66,7 @@ func _rpc_spawn_ghost(pos: Vector3, basis: Basis, speed: float, lifetime: float,
 	ghost.lifetime = lifetime
 	ghost.team = team
 	ghost.tracer = tracer  # T551
+	ghost.missile_look = get("missile_look") == true  # T692
 	if get("splash_radius") != null:  # T258: missile ghosts burst where they hit
 		ghost.explode = true
 		ghost.splash_radius = get("splash_radius")

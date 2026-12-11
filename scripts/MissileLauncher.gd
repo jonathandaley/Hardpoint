@@ -4,6 +4,7 @@ extends "res://scripts/ProjectileGun.gd"
 
 @export var splash_radius: float = 4.0
 @export var splash_damage: float = 15.0
+var missile_look := true  # T692: its shots (and their ghosts, ProjectileGun) are drawn as missiles
 
 func _do_fire() -> void:
 	if owner_mech == null:
@@ -35,6 +36,7 @@ func _do_fire() -> void:
 	proj.near_miss = near_miss  # T605
 	proj.tracer = owner_mech.has_method("tracers_active") and owner_mech.tracers_active()  # T551
 	proj.explode = true  # T258
+	proj.missile_look = true  # T692
 	proj.on_hit = func(body, pos): _emit_hit_if_visible(body, pos, true)
 	get_tree().current_scene.add_child(proj)
 	proj.global_transform = Transform3D(Basis(), global_position).looking_at(aim_point)

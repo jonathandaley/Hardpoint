@@ -122,6 +122,78 @@ func streak(n: Node3D) -> void:
 func streaks() -> int:
 	return _streaks_made
 
+# T692 (user 2026-12-10: "Missiles should actually look like missiles (rockets, too). Toggled with fancy."):
+# missiles and rockets in flight, with FANCY EFFECTS on, as chunky boxy missiles -- gray body, red nose, four fins,
+# a hot exhaust at the tail -- one MultiMesh for all of them (one draw call), each drawn where its node is, nose
+# along the node's -Z (its flight). Fancy off: the old sphere / capsule.
+const MISSILE_CAP := 256
+var _missile_mmi: MultiMeshInstance3D = null
+var _missiles: Array = []  # [node, length m]
+
+func missile(n: Node3D, length: float) -> void:
+	if _missile_mmi == null:
+		_missile_mmi = MultiMeshInstance3D.new()
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = _missile_mesh()
+		mm.instance_count = MISSILE_CAP
+		mm.visible_instance_count = 0
+		_missile_mmi.multimesh = mm
+		_missile_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_missile_mmi.extra_cull_margin = 16384.0
+		add_child(_missile_mmi)
+	_missiles.append([n, length])
+
+## Probe missile_look: the missiles drawn now, [node, length].
+func missiles() -> Array:
+	return _missiles.filter(func(m): return is_instance_valid(m[0]))
+
+## One unit long along -Z (nose at -0.5): boxes, flat vertex colors.
+static func _missile_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var body := Color(0.78, 0.79, 0.76)
+	var fin := Color(0.35, 0.37, 0.38)
+	for b in [[Vector3(-0.07, -0.07, -0.36), Vector3(0.07, 0.07, 0.40), body],
+			[Vector3(-0.045, -0.045, -0.5), Vector3(0.045, 0.045, -0.36), Color(0.86, 0.18, 0.12)],  # nose
+			[Vector3(-0.17, -0.012, 0.24), Vector3(0.17, 0.012, 0.42), fin],  # fins, crossed
+			[Vector3(-0.012, -0.17, 0.24), Vector3(0.012, 0.17, 0.42), fin],
+			[Vector3(-0.05, -0.05, 0.40), Vector3(0.05, 0.05, 0.5), Color(1.0, 0.72, 0.22)]]:  # exhaust
+		_box(st, b[0], b[1], b[2])
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.set_material(mat)
+	return st.commit()
+
+static func _box(st: SurfaceTool, a: Vector3, b: Vector3, col: Color) -> void:
+	var c := [Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(b.x, b.y, a.z), Vector3(a.x, b.y, a.z),
+		Vector3(a.x, a.y, b.z), Vector3(b.x, a.y, b.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z)]
+	st.set_color(col)
+	for f in [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5]]:  # culling off: winding doesn't matter
+		for i in [0, 1, 2, 0, 2, 3]:
+			st.add_vertex(c[f[i]])
+
+func _draw_missiles() -> void:
+	if _missile_mmi == null:
+		return
+	var mm := _missile_mmi.multimesh
+	var n := 0
+	var i := 0
+	while i < _missiles.size():
+		var m: Array = _missiles[i]
+		if not is_instance_valid(m[0]) or not (m[0] as Node3D).is_inside_tree():
+			_missiles[i] = _missiles[_missiles.size() - 1]
+			_missiles.pop_back()
+			continue
+		i += 1
+		if n < MISSILE_CAP:
+			var xf: Transform3D = (m[0] as Node3D).global_transform
+			mm.set_instance_transform(n, Transform3D(xf.basis.orthonormalized().scaled_local(Vector3.ONE * float(m[1])), xf.origin))
+			n += 1
+	mm.visible_instance_count = n
+
 var _ids := 0
 
 func _next_id() -> int:
@@ -165,6 +237,7 @@ func _process(delta: float) -> void:
 	Game.prof_add("fx", Time.get_ticks_usec() - t0)
 
 func _process_impl(delta: float) -> void:
+	_draw_missiles()  # T692
 	for k in LAYERS:
 		var live: Array = _live[k]
 		var mm := _mmi[k].multimesh

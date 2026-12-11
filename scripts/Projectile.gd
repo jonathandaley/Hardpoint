@@ -17,6 +17,8 @@ var source_weapon: Node3D = null  # T103/V28: weapon node for server-side damage
 var is_ghost: bool = false  # T100: client-side visual ghost; skips hit detection
 var explode: bool = false   # T258: missiles burst into a fireball where they hit (ghosts too)
 var gravity_y: float = 0.0  # T458: a mortar shell falls (m/s^2); 0 = a straight shot at `speed`
+var missile_look: bool = false  # T692: drawn as a missile (FANCY EFFECTS) -- MissileLauncher's shots
+const MISSILE_M := 0.7          # T692: its length
 var tracer: bool = false    # T551: a bright streak behind it (Tracer Rounds), on every peer
 var near_miss: float = -1.0  # T596: from its gun (WeaponBase.near_miss_hit); < 0 off
 var _vel := Vector3.ZERO
@@ -83,6 +85,11 @@ func _ready() -> void:
 	if tracer and VFX._fx() != null:
 		VFX._fx().streak(self)  # T551: the pool draws it with the bullets (no extra draw)
 	var mi := get_node_or_null("Mesh") as MeshInstance3D
+	if missile_look and VFX.fancy() and VFX._fx() != null:  # T692
+		VFX._fx().missile(self, MISSILE_M)
+		if mi != null:
+			mi.visible = false
+		return
 	if mi == null or not (mi.mesh is SphereMesh):
 		return
 	var fx: Node = VFX._fx()

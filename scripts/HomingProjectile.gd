@@ -39,6 +39,15 @@ const AVOID_TURN := 2.5
 const _AVOID_ANGLES := [0.35, 0.7, 1.05, 1.4]  # rad off the wanted heading
 var _avoiding := false
 
+const MISSILE_M := 0.9  # T692: drawn as a rocket this long with FANCY EFFECTS (FxPool.missile); its capsule otherwise
+
+func _ready() -> void:
+	if VFX.fancy() and VFX._fx() != null:
+		VFX._fx().missile(self, MISSILE_M)
+		var mi := get_node_or_null("Mesh") as MeshInstance3D
+		if mi != null:
+			mi.visible = false
+
 func _clear(dir: Vector3, length: float) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(global_position, global_position + dir * length)
 	q.exclude = _exclude_rids
