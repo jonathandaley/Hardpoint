@@ -1,0 +1,132 @@
+== Badlands Medium (2 runs)
+     -85,-60  neutral  13%  t0   0% t1  86%  near(bot-s)    13: claimed_it 53%, in_ring 46%
+      -85,45  neutral  60%  t0  40% t1   0%  near(bot-s)    10: claimed_it 70%, in_ring 30%
+         0,0  neutral  51%  t0  46% t1   1%  near(bot-s)    71: claimed_it 36%, clear_shot 32%, in_ring 14%, beyond_pass_m 9%, open 7%
+      85,-45  neutral  52%  t0   0% t1  47%  near(bot-s)    29: claimed_it 82%, in_ring 17%
+       85,60  neutral  23%  t0  76% t1   0%  near(bot-s)    16: claimed_it 62%, in_ring 37%
+== Badlands Elite (2 runs)
+     -85,-60  neutral  14%  t0   0% t1  85%  near(bot-s)    19: claimed_it 68%, in_ring 31%
+      -85,45  neutral  41%  t0  58% t1   0%  near(bot-s)    15: claimed_it 60%, in_ring 40%
+         0,0  neutral  34%  t0  30% t1  34%  near(bot-s)    32: clear_shot 50%, claimed_it 21%, in_ring 18%, beyond_pass_m 6%, open 3%
+      85,-45  neutral  51%  t0   0% t1  48%  near(bot-s)    18: claimed_it 66%, in_ring 33%
+       85,60  neutral  33%  t0  65% t1   1%  near(bot-s)    22: claimed_it 54%, in_ring 45%
+== Caldera Medium (2 runs)
+     -75,-78  neutral  44%  t0  55% t1   0%  near(bot-s)    31: claimed_it 35%, beyond_pass_m 25%, clear_shot 19%, in_ring 19%
+      -75,78  neutral  21%  t0  78% t1   0%  near(bot-s)    16: claimed_it 68%, in_ring 31%
+         0,0  neutral  35%  t0  28% t1  36%  near(bot-s)    48: clear_shot 45%, in_ring 31%, claimed_it 22%
+      75,-78  neutral  11%  t0   0% t1  88%  near(bot-s)    14: claimed_it 57%, in_ring 42%
+       75,78  neutral  13%  t0   0% t1  86%  near(bot-s)    12: claimed_it 66%, in_ring 33%
+== Caldera Elite (2 runs)
+     -75,-78  neutral  45%  t0  54% t1   0%  near(bot-s)    23: claimed_it 43%, beyond_pass_m 34%, in_ring 17%, clear_shot 4%
+      -75,78  neutral  21%  t0  78% t1   0%  near(bot-s)    16: claimed_it 68%, in_ring 31%
+         0,0  neutral  37%  t0  41% t1  20%  near(bot-s)    28: in_ring 42%, claimed_it 28%, open 14%, clear_shot 7%, beyond_pass_m 7%
+      75,-78  neutral  10%  t0   0% t1  89%  near(bot-s)    22: claimed_it 72%, in_ring 27%
+       75,78  neutral  13%  t0   0% t1  86%  near(bot-s)    12: claimed_it 66%, in_ring 33%
+== City Medium (2 runs)
+     -70,-80  neutral  35%  t0  64% t1   0%  near(bot-s)    14: claimed_it 64%, in_ring 35%
+      -70,70  neutral  17%  t0  82% t1   0%  near(bot-s)    16: claimed_it 68%, in_ring 31%
+         0,0  neutral  33%  t0  35% t1  31%  near(bot-s)    98: claimed_it 79%, in_ring 15%, clear_shot 3%, beyond_pass_m 2%
+      70,-80  neutral  11%  t0   0% t1  88%  near(bot-s)    13: claimed_it 69%, in_ring 30%
+       70,70  neutral  11%  t0   0% t1  88%  near(bot-s)    13: claimed_it 61%, in_ring 38%
+== City Elite (2 runs)
+     -70,-80  neutral  31%  t0  68% t1   0%  near(bot-s)    13: claimed_it 61%, in_ring 38%
+      -70,70  neutral  20%  t0  79% t1   0%  near(bot-s)    15: claimed_it 66%, in_ring 33%
+         0,0  neutral  29%  t0  45% t1  25%  near(bot-s)    46: claimed_it 69%, in_ring 19%, beyond_pass_m 10%
+      70,-80  neutral  10%  t0   0% t1  89%  near(bot-s)    13: claimed_it 61%, in_ring 38%
+       70,70  neutral  11%  t0   0% t1  88%  near(bot-s)    13: claimed_it 53%, in_ring 46%
+== Corvette Medium (2 runs)
+     -28,-26  neutral   9%  t0  90% t1   0%  near(bot-s)    52: claimed_it 55%, clear_shot 26%, in_ring 11%, beyond_pass_m 5%
+      -28,26  neutral  19%  t0  80% t1   0%  near(bot-s)    52: claimed_it 86%, in_ring 13%
+         0,0  neutral  15%  t0  52% t1  31%  near(bot-s)   231: clear_shot 48%, claimed_it 25%, beyond_pass_m 11%, in_ring 10%, open 3%, foe_near 2%
+      28,-26  neutral  10%  t0   0% t1  89%  near(bot-s)    34: claimed_it 73%, in_ring 17%, clear_shot 5%, beyond_pass_m 2%
+       28,26  neutral   7%  t0   0% t1  92%  near(bot-s)    31: claimed_it 83%, in_ring 16%
+== Corvette Elite (2 runs)
+     -28,-26  neutral  15%  t0  84% t1   0%  near(bot-s)    69: claimed_it 40%, clear_shot 23%, beyond_pass_m 20%, in_ring 10%, open 5%
+      -28,26  neutral  55%  t0  45% t1   0%  near(bot-s)    34: claimed_it 79%, in_ring 20%
+         0,0  neutral  22%  t0  57% t1  20%  near(bot-s)   182: clear_shot 53%, beyond_pass_m 19%, in_ring 12%, claimed_it 9%, open 4%
+      28,-26  neutral  10%  t0   0% t1  89%  near(bot-s)    38: claimed_it 84%, in_ring 15%
+       28,26  neutral   7%  t0   0% t1  92%  near(bot-s)    19: claimed_it 47%, in_ring 31%, beyond_pass_m 21%
+== Factory Medium (2 runs)
+     -60,-45  neutral  13%  t0  86% t1   0%  near(bot-s)    25: clear_shot 28%, beyond_pass_m 20%, in_ring 20%, open 16%, claimed_it 16%
+      -60,45  neutral  10%  t0  89% t1   0%  near(bot-s)    21: claimed_it 52%, in_ring 28%, beyond_pass_m 19%
+         0,0  neutral  22%  t0  37% t1  39%  near(bot-s)   103: claimed_it 77%, in_ring 14%, clear_shot 6%, open 0%
+      60,-45  neutral   6%  t0   0% t1  93%  near(bot-s)    19: claimed_it 52%, in_ring 31%, beyond_pass_m 15%
+       60,45  neutral   6%  t0   0% t1  93%  near(bot-s)    14: claimed_it 57%, in_ring 42%
+== Factory Elite (2 runs)
+     -60,-45  neutral   9%  t0  90% t1   0%  near(bot-s)    25: beyond_pass_m 28%, clear_shot 28%, open 16%, claimed_it 16%, in_ring 12%
+      -60,45  neutral   9%  t0  90% t1   0%  near(bot-s)    16: claimed_it 68%, in_ring 31%
+         0,0  neutral  21%  t0   3% t1  75%  near(bot-s)    32: claimed_it 75%, in_ring 25%
+      60,-45  neutral   5%  t0   0% t1  94%  near(bot-s)    17: claimed_it 47%, in_ring 29%, beyond_pass_m 23%
+       60,45  neutral   6%  t0   0% t1  93%  near(bot-s)    14: claimed_it 57%, in_ring 42%
+== Forest Medium (2 runs)
+     -80,-60  neutral  25%  t0  74% t1   0%  near(bot-s)    16: claimed_it 75%, in_ring 25%
+      -80,60  neutral  14%  t0  85% t1   0%  near(bot-s)    19: claimed_it 57%, in_ring 31%, clear_shot 10%
+         0,0  neutral  54%  t0  15% t1  30%  near(bot-s)   100: claimed_it 47%, clear_shot 22%, in_ring 22%, beyond_pass_m 7%, open 2%
+      80,-60  neutral   7%  t0   0% t1  92%  near(bot-s)    38: claimed_it 76%, in_ring 23%
+       80,60  neutral   9%  t0   0% t1  90%  near(bot-s)    17: claimed_it 58%, in_ring 41%
+== Forest Elite (2 runs)
+     -80,-60  neutral  23%  t0  76% t1   0%  near(bot-s)    17: claimed_it 64%, in_ring 29%, beyond_pass_m 5%
+      -80,60  neutral  13%  t0  84% t1   1%  near(bot-s)    28: claimed_it 67%, in_ring 32%
+         0,0  neutral  49%  t0  50% t1   0%  near(bot-s)   104: claimed_it 58%, clear_shot 21%, beyond_pass_m 12%, in_ring 6%, open 0%
+      80,-60  neutral   7%  t0   0% t1  92%  near(bot-s)    12: in_ring 50%, claimed_it 41%, open 8%
+       80,60  neutral  21%  t0   0% t1  78%  near(bot-s)    24: claimed_it 66%, in_ring 33%
+== Giza Medium (2 runs)
+     -90,-60  neutral  15%  t0  85% t1   0%  near(bot-s)    18: clear_shot 33%, in_ring 33%, beyond_pass_m 22%, open 11%
+      -90,80  neutral  20%  t0  79% t1   0%  near(bot-s)    16: claimed_it 68%, in_ring 31%
+         0,0  neutral  36%  t0  39% t1  23%  near(bot-s)    77: claimed_it 57%, clear_shot 20%, in_ring 18%, open 3%
+      90,-60  neutral  10%  t0   1% t1  88%  near(bot-s)    20: claimed_it 65%, in_ring 35%
+       90,80  neutral  12%  t0   0% t1  87%  near(bot-s)    13: claimed_it 61%, in_ring 38%
+== Giza Elite (2 runs)
+     -90,-60  neutral  16%  t0  83% t1   0%  near(bot-s)    24: in_ring 33%, beyond_pass_m 25%, open 16%, claimed_it 16%, clear_shot 8%
+      -90,80  neutral  23%  t0  76% t1   0%  near(bot-s)    13: claimed_it 61%, in_ring 38%
+         0,0  neutral  36%  t0  11% t1  52%  near(bot-s)    36: claimed_it 52%, in_ring 30%, clear_shot 16%
+      90,-60  neutral  10%  t0   0% t1  89%  near(bot-s)    15: claimed_it 60%, in_ring 40%
+       90,80  neutral  11%  t0   0% t1  88%  near(bot-s)    13: claimed_it 53%, in_ring 46%
+== Glacier Medium (2 runs)
+     -75,-85  neutral  52%  t0  47% t1   0%  near(bot-s)    32: beyond_pass_m 40%, claimed_it 34%, in_ring 18%, clear_shot 6%
+      -75,85  neutral  21%  t0  78% t1   0%  near(bot-s)    16: claimed_it 62%, in_ring 37%
+         0,0  neutral  39%  t0  24% t1  35%  near(bot-s)    60: claimed_it 50%, in_ring 26%, clear_shot 10%, beyond_pass_m 8%, open 5%
+      75,-85  neutral  12%  t0   0% t1  87%  near(bot-s)    15: claimed_it 60%, in_ring 40%
+       75,85  neutral  13%  t0   0% t1  86%  near(bot-s)    12: claimed_it 58%, in_ring 41%
+== Glacier Elite (2 runs)
+     -75,-85  neutral  37%  t0  62% t1   0%  near(bot-s)    25: beyond_pass_m 36%, claimed_it 32%, in_ring 24%, clear_shot 8%
+      -75,85  neutral  19%  t0  80% t1   0%  near(bot-s)    14: claimed_it 64%, in_ring 35%
+         0,0  neutral  44%  t0  31% t1  23%  near(bot-s)   120: claimed_it 34%, clear_shot 28%, beyond_pass_m 15%, in_ring 11%, open 10%
+      75,-85  neutral  19%  t0   0% t1  80%  near(bot-s)    15: claimed_it 60%, in_ring 40%
+       75,85  neutral  13%  t0   0% t1  86%  near(bot-s)    12: claimed_it 58%, in_ring 41%
+== MathTemple Medium (2 runs)
+     -25,-29  neutral  17%  t0  82% t1   0%  near(bot-s)    19: claimed_it 47%, in_ring 31%, beyond_pass_m 15%, clear_shot 5%
+      -25,51  neutral   2%  t0  97% t1   0%  near(bot-s)    20: claimed_it 45%, in_ring 35%, open 15%, clear_shot 5%
+      35,-29  neutral   1%  t0   0% t1  97%  near(bot-s)    33: in_ring 63%, claimed_it 21%, clear_shot 12%, open 3%
+       35,51  neutral  10%  t0   0% t1  89%  near(bot-s)    32: clear_shot 46%, claimed_it 21%, in_ring 18%, beyond_pass_m 6%, open 6%
+        5,11  neutral  36%  t0  24% t1  39%  near(bot-s)   330: claimed_it 36%, clear_shot 31%, beyond_pass_m 20%, in_ring 7%, foe_near 2%, open 1%
+== MathTemple Elite (2 runs)
+     -25,-29  neutral  56%  t0  43% t1   0%  near(bot-s)    20: claimed_it 75%, in_ring 25%
+      -25,51  neutral   2%  t0  97% t1   0%  near(bot-s)    20: claimed_it 40%, in_ring 40%, clear_shot 10%, open 10%
+      35,-29  neutral   1%  t0   0% t1  98%  near(bot-s)    14: in_ring 57%, claimed_it 42%
+       35,51  neutral  37%  t0   0% t1  62%  near(bot-s)    25: in_ring 36%, claimed_it 32%, beyond_pass_m 20%, open 12%
+        5,11  neutral  19%  t0  42% t1  38%  near(bot-s)   186: beyond_pass_m 29%, clear_shot 19%, claimed_it 18%, in_ring 16%, open 13%, foe_near 2%
+== Quarry Medium (2 runs)
+     -31,-39  neutral  52%  t0  44% t1   3%  near(bot-s)    84: claimed_it 42%, clear_shot 25%, in_ring 13%, beyond_pass_m 10%, open 8%
+      -31,39  neutral   9%  t0  90% t1   0%  near(bot-s)    15: claimed_it 66%, in_ring 33%
+         0,0  neutral  29%  t0  37% t1  32%  near(bot-s)    97: clear_shot 46%, claimed_it 31%, in_ring 11%, beyond_pass_m 9%, foe_near 1%
+      31,-39  neutral   8%  t0   0% t1  91%  near(bot-s)    15: claimed_it 60%, in_ring 40%
+       31,39  neutral   7%  t0   0% t1  92%  near(bot-s)    14: claimed_it 57%, in_ring 42%
+== Quarry Elite (2 runs)
+     -31,-39  neutral  20%  t0  79% t1   0%  near(bot-s)    50: clear_shot 42%, beyond_pass_m 32%, claimed_it 20%, in_ring 4%, open 2%
+      -31,39  neutral  10%  t0  89% t1   0%  near(bot-s)    20: claimed_it 75%, in_ring 25%
+         0,0  neutral  29%  t0  15% t1  55%  near(bot-s)   217: clear_shot 43%, beyond_pass_m 17%, claimed_it 14%, foe_near 10%, in_ring 9%, open 4%
+      31,-39  neutral   8%  t0   0% t1  91%  near(bot-s)    14: claimed_it 71%, in_ring 28%
+       31,39  neutral   6%  t0   0% t1  93%  near(bot-s)    11: claimed_it 54%, in_ring 45%
+== Swamp Medium (2 runs)
+     -70,-55  neutral  14%  t0  85% t1   0%  near(bot-s)    24: clear_shot 29%, in_ring 20%, claimed_it 20%, open 16%, beyond_pass_m 12%
+      -70,55  neutral  15%  t0  84% t1   0%  near(bot-s)    16: claimed_it 68%, in_ring 31%
+         0,0  neutral  53%  t0  34% t1  12%  near(bot-s)   145: in_ring 45%, claimed_it 36%, clear_shot 14%, beyond_pass_m 2%, open 0%, foe_near 0%
+      70,-55  neutral   8%  t0   0% t1  91%  near(bot-s)    13: claimed_it 53%, in_ring 46%
+       70,55  neutral  11%  t0   0% t1  88%  near(bot-s)    18: claimed_it 61%, in_ring 38%
+== Swamp Elite (2 runs)
+     -70,-55  neutral  26%  t0  73% t1   0%  near(bot-s)    51: claimed_it 41%, beyond_pass_m 31%, clear_shot 17%, in_ring 9%
+      -70,55  neutral  16%  t0  83% t1   0%  near(bot-s)    15: claimed_it 73%, in_ring 26%
+         0,0  neutral  47%  t0  24% t1  28%  near(bot-s)   121: claimed_it 60%, clear_shot 17%, in_ring 8%, beyond_pass_m 6%, foe_near 4%, open 3%
+      70,-55  neutral   8%  t0   0% t1  91%  near(bot-s)    19: claimed_it 68%, in_ring 31%
+       70,55  neutral  11%  t0   0% t1  88%  near(bot-s)    19: claimed_it 63%, in_ring 36%
