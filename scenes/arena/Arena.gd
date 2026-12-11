@@ -1151,10 +1151,14 @@ func _on_local_mech_died_mp() -> void:
 		return
 	if _player.get("lives") <= 0:
 		# T128: squad exhausted — spectate an alive teammate until match ends.
-		for m in _team_mechs[_local_team]:
-			if is_instance_valid(m) and m.visible and m != player_mech:
-				_switch_spectator(m)
-				return
+		# T694 (user 2026-12-10: "Camera switches instantly upon last death instead of riding the escape pod."):
+		# the ride first, like any death
+		var last_pod = player_mech.get("ejected_pod") if is_instance_valid(player_mech) else null
+		if is_instance_valid(last_pod):
+			_ride_pod(last_pod)
+			get_tree().create_timer(POD_RIDE_S).timeout.connect(_spectate_after_last_death)
+			return
+		_spectate_after_last_death()
 		return
 	var my_id := multiplayer.get_unique_id()
 	if not _peer_slot_used.has(my_id):
@@ -1165,6 +1169,14 @@ func _on_local_mech_died_mp() -> void:
 		get_tree().create_timer(POD_RIDE_S).timeout.connect(_show_picker_after_death)
 		return
 	_show_picker_after_death()
+
+func _spectate_after_last_death() -> void:
+	if _match_over or not is_inside_tree():
+		return
+	for m in _team_mechs[_local_team]:
+		if is_instance_valid(m) and m.visible and m != player_mech:
+			_switch_spectator(m)
+			return
 
 func _show_picker_after_death() -> void:
 	if _match_over or not is_inside_tree() or _player == null:
