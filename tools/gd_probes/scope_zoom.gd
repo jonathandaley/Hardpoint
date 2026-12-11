@@ -68,5 +68,17 @@ func _ready() -> void:
 		push_error("[probe] scope_zoom FAIL: " + "; ".join(bad))
 		get_tree().quit(1)
 		return
+	# T683: a shot's "fired" event carries the zoom while scoped, none unscoped (aim_calibrate splits on it)
+	var zm := _mech(["SniperLight"], {"scope_zoom": 4})
+	if (zm.call("fired_payload", 0) as Dictionary).has("zoom"):
+		bad.append("unscoped shot logged a zoom: %s" % zm.call("fired_payload", 0))
+	_wheel(zm, 2.0)
+	var pl: Dictionary = zm.call("fired_payload", 0)
+	if absf(float(pl.get("zoom", 0.0)) - snappedf(float(zm.get("scope_zoom")), 0.01)) > 0.001:
+		bad.append("scoped %.2fx, the shot logged %s" % [zm.get("scope_zoom"), pl])
+	if not bad.is_empty():
+		push_error("[probe] scope_zoom FAIL: " + "; ".join(bad))
+		get_tree().quit(1)
+		return
 	print("[probe] scope_zoom done (factor steps / 3x cap / 1x; laser + patience + rifles scoped, no skill / mortar / orbital not)")
 	get_tree().quit(0)

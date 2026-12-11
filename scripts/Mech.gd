@@ -565,7 +565,12 @@ func fire_weapon(slot: int, aim: Vector3 = Vector3.ZERO) -> void:
 	# M1.3: autodebug event stream (no-op unless --sync-log). Fire-attempt, not
 	# guaranteed shot (weapon may be on cooldown/reloading); kept uniform across
 	# all weapon types by emitting at the single fire chokepoint.
-	Game.sync_log_event("fired", name, {"slot": slot})
+	# T683: the scope's zoom at the shot (aim_calibrate splits scoped aim); only a local camera's is known --
+	# ponytail: a remote client's zoom reads 1 on the server; send it with the aim if MP recordings matter
+	Game.sync_log_event("fired", name, fired_payload(slot))
+
+func fired_payload(slot: int) -> Dictionary:
+	return {"slot": slot, "zoom": snappedf(scope_zoom, 0.01)} if scope_zoom > 1.0 else {"slot": slot}
 
 # Public entry point. Weapons always call this; never call _apply_damage directly.
 # SP: runs directly. MP client: routes to server via RPC (peer_id 1).

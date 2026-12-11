@@ -4,7 +4,8 @@
     aim_calibrate.py <session dir> [...]      (a dir holding server.jsonl + server.events.jsonl, or its parent)
 
 At every shot ("fired" event) of a mech: the horizontal angle between its torso's aim and the bearing to
-the enemy nearest that aim (within 20 deg, 400 m) -- the target it was most likely shooting at. Prints the
+the enemy nearest that aim (within 20 deg, 400 m) -- the target it was most likely shooting at. T683: shots
+fired through the scope (the event's "zoom" > 1) count apart, as "human scoped". Prints the
 error's median / p75 / p90 (deg) for the human (owner 1) vs the bots (owner 0) in the same matches, split
 by range band and by how fast the target crossed the line of fire (tracking). The human-like aim preset
 (AIInputSource.HUMAN_AIM) is tuned so balance runs show the same numbers.
@@ -42,7 +43,7 @@ def errors(d):
                 continue
             e = json.loads(ln)
             if e.get("type") == "fired":
-                fires.setdefault(e["tick"], set()).add(e["mech_id"])
+                fires.setdefault(e["tick"], {})[e["mech_id"]] = float(e.get("payload", {}).get("zoom", 1.0))
     snaps = {}
     with open(os.path.join(d, "server.jsonl")) as f:
         for ln in f:
@@ -52,7 +53,7 @@ def errors(d):
     out = []  # (who, err deg, dist, cross speed)
     for t, shooters in fires.items():
         now = snaps.get(t, {})
-        for sid in shooters:
+        for sid, zoom in shooters.items():
             s = now.get(sid)
             if s is None or s["health"] <= 0:
                 continue
@@ -71,7 +72,8 @@ def errors(d):
                     cross = abs(vx * dz - vz * dx) / dist
                     best = (err, dist, cross)
             if best:
-                out.append(("human" if s.get("owner") == 1 else "bot", abs(best[0]), best[1], best[2]))
+                who = ("human scoped" if zoom > 1.0 else "human") if s.get("owner") == 1 else "bot"
+                out.append((who, abs(best[0]), best[1], best[2]))
     return out
 
 
@@ -82,8 +84,10 @@ def pct(v, p):
 
 def summary(rows):
     res = {}
-    for who in ("human", "bot"):
+    for who in ("human", "human scoped", "bot"):
         mine = [r for r in rows if r[0] == who]
+        if not mine and who == "human scoped":
+            continue
         res[who] = {"n": len(mine), "all": [pct([r[1] for r in mine], p) for p in (0.5, 0.75, 0.9)]}
         for lo, hi in BANDS:
             b = [r[1] for r in mine if lo <= r[2] < hi]

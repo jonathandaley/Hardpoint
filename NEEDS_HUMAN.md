@@ -28,3 +28,5 @@ Delete an entry once you've answered it (or answer inline and the agent will act
 - 2026-12-10 T676: the fog curtains now stand outside the map walls (1-19 m out, MapScene.FOG_LAYERS). The horizon is still fogged, but a bit more sky shows above the edge and the ground near the wall is crisper -- see docs/review/T676/. Tune the distances / opacities if the edge looks too hard now.
 
 - 2026-12-11 | T685 lore pass | The before / after list is in docs/review/T685/lore.md: 6 weapon texts and 2 mech texts change (no weapon names a mech any more, Kestrel no longer "hangs over a fight", ARC's close-range bonus gets a mention). Say yes, or say which lines to change, and I'll apply it. | docs/review/T685/lore.md | your yes
+
+- 2026-12-11 | T683 scoped aim | The aim tool now tells scoped shots from unscoped ones, but every recording so far is unscoped. Play a match or two with RECORD MATCHES on (Settings) and use the sniper's scope a fair bit; I'll fit the bots' scoped aim from it. | Settings > RECORD MATCHES | a recording
