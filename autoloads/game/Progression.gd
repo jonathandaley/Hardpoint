@@ -112,7 +112,7 @@ var settings: Dictionary = {
 	"camera_shake": true,  # T478: recoil + stomp shake (GRAPHICS > CAMERA SHAKE)
 	"casings_long": true,  # T263: spent casings pool 1000 (ON) or 150 (GRAPHICS > LONG-LASTING CASINGS)
 	"bots_plus": false,
-	"fancy_effects": false,  # T523: GRAPHICS > FANCY EFFECTS -- off for the potato  # T520(e): SMARTER ELITES (more CPU) -- off for the potato; a host's setting runs its bots
+	"fancy_effects": true,  # T523: GRAPHICS > FANCY EFFECTS; T687 (user 2026-12-10: "All graphics should default to fancy.") on  # T520(e): SMARTER ELITES (more CPU) -- off for the potato; a host's setting runs its bots
 	"render_scale": 1.0,  # T428: the match's 3D view at 1.0 / 0.75 / 0.5 of the window (GRAPHICS > RESOLUTION)
 	"record_matches": false,  # T389: the T157 session recorder on a player's machine (Settings, for bug reports)
 }
@@ -465,7 +465,7 @@ func save_settings() -> void:
 	cfg.set_value("settings", "camera_shake",      settings.get("camera_shake",      true))
 	cfg.set_value("settings", "casings_long",      settings.get("casings_long",      true))
 	cfg.set_value("settings", "bots_plus",         settings.get("bots_plus",         false))
-	cfg.set_value("settings", "fancy_effects",     settings.get("fancy_effects",     false))
+	cfg.set_value("settings", "fancy_effects",     settings.get("fancy_effects",     true))
 	cfg.set_value("settings", "record_matches",    settings.get("record_matches",    false))
 	cfg.set_value("settings", "render_scale",      settings.get("render_scale",      1.0))
 	cfg.save(_SETTINGS_PATH)

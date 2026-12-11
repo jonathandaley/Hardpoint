@@ -69,8 +69,11 @@ func _ready() -> void:
 	t0 = Time.get_ticks_msec()
 	while beam == null and Time.get_ticks_msec() - t0 < 4000:  # T465: wait-until deadlines generous (exit on the event; a loaded machine runs fewer ticks a second)
 		await get_tree().physics_frame
+		# T687: FANCY EFFECTS on by default -- a tracer is a wide glow + a thin core, and the bots' tracers share the
+		# pool: ours starts at our gun, and the glow (the widest) is the beam
 		for b in _beams(arena):
-			if not before.has(b["id"]):
+			if not before.has(b["id"]) and (b["from"] as Vector3).distance_to((me as Node3D).global_position) < 6.0 \
+					and (beam == null or float(b["width"]) > float(beam["width"])):
 				beam = b
 	src.prim = false
 	if beam == null:

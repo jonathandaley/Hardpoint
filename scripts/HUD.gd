@@ -984,6 +984,8 @@ func _update_ability_label() -> void:
 		ability_label.text = "SPACE: %s  %s" % [ability.ability_name, "ON" if _player_mech.call("charging") else "READY"]
 	elif not charges.is_empty() and cd <= 0.0:  # T454: how many of its charges are ready
 		ability_label.text = "SPACE: %s  READY %d/%d" % [ability.ability_name, int(charges[0]), int(charges[2])]
+		if int(charges[0]) < int(charges[2]) and float(charges[1]) > 0.0:  # T689 (user): the spent one's recharge
+			ability_label.text += "  +1 IN %.1fs" % float(charges[1])
 	elif remaining_active > 0.0:
 		ability_label.text = "SPACE: %s  %.1fs" % [ability.ability_name, remaining_active]
 	elif cd > 0.0:

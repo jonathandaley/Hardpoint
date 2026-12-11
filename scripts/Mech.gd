@@ -1332,6 +1332,7 @@ func _maybe_forward_input() -> void:
 	if _input_source.is_ability_pressed():
 		_press_counts[1] += 1
 		Game.sync_log_event("intent", name, {"action": "ability", "slot": -1})
+		_aval_predict_press()
 	var st: int = _input_source.get_slot_toggle()
 	if st >= 0 and st < 4:
 		_press_counts[2 + st] += 1
@@ -1991,6 +1992,21 @@ func _aval_flurry_stop() -> void:
 			if is_instance_valid(f):
 				f.queue_free())
 	_aval_flurry = null
+
+## Owner client, at its own press: start the windup now, on the input tick the server will run it on (records are
+## matched by input tick, T205) -- started from the activation RPC instead, the whole leap ran half a round trip
+## late and its flight snapped back (avalanche_net: 5% of records past PRED_SNAP_M). Only when its copies of the
+## timers say ready; a press the server refuses anyway eases back through _reconcile.
+const AVAL_PRED_MS := 1500
+var _aval_pred_ms := -100000
+
+func _aval_predict_press() -> void:
+	if not _pred_live or is_dead or _aval_in >= 0.0 or _aval_fly >= 0.0:
+		return
+	for ab in _abilities:
+		if ab.trigger == 0 and ab.effect_key == "avalanche" and float(_ability_cooldowns.get("avalanche", 0.0)) <= 0.0:
+			_aval_begin()
+			_aval_pred_ms = Time.get_ticks_msec()
 
 ## From _handle_movement (the server and the owner's prediction): the windup over -> up it goes.
 func _aval_leap() -> void:
@@ -2852,7 +2868,10 @@ func _rpc_ability_activated(slot: int) -> void:
 		"field_repair":
 			_set_field_repair(true)  # T455: the ring, for everyone
 		"avalanche":
-			_aval_begin()  # T680: the swirl and crouch everywhere; the owner's prediction leaps too (_handle_movement)
+			# T680: the swirl and crouch everywhere; the owner began at its own press (_aval_predict_press) unless
+			# it couldn't tell the ability was ready -- then it starts here, a half round trip late
+			if not (_predicting() and Time.get_ticks_msec() - _aval_pred_ms < AVAL_PRED_MS):
+				_aval_begin()
 
 @rpc("authority", "reliable")
 func _rpc_ability_deactivated(slot: int) -> void:
