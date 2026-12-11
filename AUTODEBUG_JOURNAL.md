@@ -263,3 +263,6 @@ Built during the balance run, one suite after it: 289/290 (xp_curve: the level c
 
 ## 2026-12-11 -- T685 lore pass -- DONE
 User kept MG / SHOTGUN as they were and cut ARC's line to "more damage the closer it is"; the rest applied as listed. mech_descriptions probe now forbids weapon <-> mech names (red on old: SNIPER / LASER). Suite 290/290. User: "still feels artificial" -- a deeper pass only if asked.
+
+## 2026-12-11 -- user answers
+T533 distant weapon flicker: "I haven't noticed" -> NEEDS_HUMAN entry closed, no full fix. T656 coins: doubled (T697, built). Kanchenjunga: keep HP, a bit faster (round 1 restarted). Beacon bypassing on other maps -> T696.
