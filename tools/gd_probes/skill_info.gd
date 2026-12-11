@@ -28,7 +28,7 @@ func _ready() -> void:
 		if n == null or n.get_node_or_null("Info") == null:
 			bad.append("%s: no node / no \"i\"" % key)
 	# [key, words its box must hold]
-	for c in [["health", ["HEALTH", "level 3 / 12", "+6%", "LEVEL 4  +8%", "25 coins", "hit points"]],
+	for c in [["health", ["HEALTH", "level 3 / 12", "+6%", "LEVEL 4  +8%", "50 coins", "hit points"]],
 			["damage", ["level 12 / 12", "+18%", "maxed"]],
 			["contested_hold", ["NEEDS  Beacon Capture", "1 skill point", "+0.5 s"]],
 			["move_speed", ["NEEDS ONE OF  Damage, Health"]],

@@ -15,7 +15,9 @@ const _BOT_ELO_BY_DIFFICULTY: Array = [800, 1000, 1200, 1400, 1600]
 # T656 (user 2026-12-09: "coins should take longer, but not that much longer, 2-3x"; picked "maxing skills by
 # coins takes 2-3x as long as reaching the level cap by XP"): 495 a skill, 7,920 for all 16 -- ~120 matches
 # at ~67 coins a match vs ~46 to the level cap (was Fibonacci 100 ... 14,400: 37,500 a skill, ~9,000 matches).
-const _SKILL_COSTS: Array[int] = [15, 20, 25, 30, 35, 40, 50, 55, 65, 75, 85]
+# T697 (user 2026-12-11: "Double the skill coin cost, they're too cheap, I think."): x2 -- 990 a skill, ~16,800 for all
+# 18 (~250 matches at ~67 a match).
+const _SKILL_COSTS: Array[int] = [30, 40, 50, 60, 70, 80, 100, 110, 130, 150, 170]
 
 # key -> {parents: Array[String], any_parent: bool, label: String, per_level: float}
 # parents empty = root skill; any_parent=true means ONE parent unlocked suffices

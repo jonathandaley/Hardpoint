@@ -24,8 +24,8 @@ func _ready() -> void:
 	for k in Game.SKILL_TREE:
 		for lv in range(1, int(Game.SKILL_TREE[k].get("max_level", 12))):
 			full += int(Game._SKILL_COSTS[lv - 1])
-	if full < 6000 or full > 10000:
-		bad.append("maxing every skill costs %d coins, want ~2-3x the level cap's ~46 matches at ~67 a match (6,000-10,000)" % full)
+	if full < 14000 or full > 20000:  # T697: doubled
+		bad.append("maxing every skill costs %d coins, want T656's x2 (~250 matches at ~67 a match: 14,000-20,000)" % full)
 	var mx: int = Game.match_xp({"kills": 4, "captures": 3, "dealt": 2000.0, "healed": 500.0})
 	if mx != 65:
 		bad.append("match_xp(4 kills, 3 caps, 2000 dealt, 500 healed) = %d, want 65" % mx)
