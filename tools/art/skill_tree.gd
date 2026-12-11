@@ -1,7 +1,7 @@
 extends Node
 # T347 art review: the hangar's pilot tab with the skill tree, a few skills owned.
 #   xvfb-run -a -s "-screen 0 1280x720x24" ~/bin/godot --resolution 1280x720 res://tools/art/skill_tree.tscn -- <out.png> [poor] [bottom]
-#   T375: "poor" = 20 coins, 0 SP (prices in red); "bottom" scrolls to the lower rows
+#   T375: "poor" = 20 coins, 0 SP (prices in red); "bottom" scrolls to the lower rows, "mid" to the middle
 #   T550: "info=<skill>" opens that skill's info box
 func _ready() -> void:
 	Game.profile["level"] = 9
@@ -19,10 +19,10 @@ func _ready() -> void:
 	h.call("_build_progression_nodes")
 	for i in 6:
 		await get_tree().process_frame
-	if "bottom" in args:
+	if "bottom" in args or "mid" in args:  # T695: "mid" = the middle rows
 		for sc in h.find_children("*", "ScrollContainer", true, false):
 			if sc.is_visible_in_tree():
-				sc.scroll_vertical = 100000
+				sc.scroll_vertical = 100000 if "bottom" in args else 110
 		for i in 3:
 			await get_tree().process_frame
 	for a in args:

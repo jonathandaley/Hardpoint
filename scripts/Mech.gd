@@ -1752,7 +1752,7 @@ func _activate_ability(ability: Resource) -> void:
 	match ability.effect_key:
 		"jump_heal":
 			_jump_launch()
-			health = minf(health + JUMP_HEAL, max_health)
+			health = minf(health + JUMP_HEAL * (1.0 + skill("heal_power")), max_health)  # T695
 		"stealth":
 			is_stealthy = true
 			_apply_stealth_visual(true)
@@ -2317,7 +2317,7 @@ func _field_repair_tick(delta: float) -> void:
 		return
 	for m in get_tree().get_nodes_in_group("mechs"):
 		if m.get("team") == team and m.global_position.distance_to(global_position) <= FIELD_R:
-			var got: float = m.call("repair", FIELD_HPS * delta)
+			var got: float = m.call("repair", FIELD_HPS * (1.0 + skill("heal_power")) * delta)  # T695: the healer's skill
 			if m != self:
 				healed_others_total += got  # T536: XP for healing teammates (not itself)
 

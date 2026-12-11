@@ -50,7 +50,7 @@ const ELITE := {
 	"Deadlock":   {"damage": 12, "lock_speed": 12, "reload_speed": 10, "health": 6},
 	"Bastion":    {"health": 12, "shield_capacity": 12, "repair_rate": 12},
 	"Wraith":     {"damage": 10, "move_speed": 12, "ability_recharge": 12, "health": 6},
-	"Halcyon":    {"health": 12, "repair_rate": 12, "move_speed": 10},
+	"Halcyon":    {"health": 12, "repair_rate": 12, "move_speed": 10, "heal_power": 12},  # T695: the medic
 	"Nocturne":   {"damage": 12, "projectile_speed": 8, "spread_reduction": 12, "reload_speed": 8},
 	"Paragon":    {"damage": 10, "health": 10, "move_speed": 8, "reload_speed": 8, "ability_recharge": 8},
 	"Tempest":    {"damage": 10, "projectile_speed": 12, "move_speed": 12},

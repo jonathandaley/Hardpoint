@@ -31,6 +31,10 @@ const SKILL_TREE: Dictionary = {
 		"desc": "Bullet weapons scatter less (machine guns included), so more shots land at range."},
 	"repair_rate":      {"parents": ["health"],                     "any_parent": false, "label": "Repair Rate",       "per_level": 0.5,
 		"desc": "After 3 s without taking damage, your mech repairs itself at this rate."},
+	# T695 (HUMAN_FOUND 2026-12-10: "New pilot skill, increases healing of healing abilities (repair rate passive
+	# unchanged)"): JUMP+HEAL's heal and FIELD REPAIR's, x (1 + level x per_level)
+	"heal_power":       {"parents": ["repair_rate"],                "any_parent": false, "label": "Heal Power",        "per_level": 0.03,
+		"desc": "Healing abilities (jump heal, field repair) heal more. The repair after 3 s out of fire is Repair Rate's."},
 	"shield_capacity":  {"parents": ["health"],                     "any_parent": false, "label": "Shield Capacity",   "per_level": 0.05,
 		"desc": "Shields (energy or physical, on mechs that have one) soak up more damage."},
 	"move_speed":       {"parents": ["damage", "health"],           "any_parent": true,  "label": "Move Speed",        "per_level": 0.01,
