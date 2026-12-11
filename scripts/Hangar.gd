@@ -506,6 +506,9 @@ func _weapon_name_w(lbl: Label) -> float:
 		w = maxf(w, f.get_string_size(String(e["long"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 	return ceilf(w) + 2.0
 
+const NAME_FONT := 20      # T681: the mech page's name (Hangar.tscn MechName)
+const NAME_FONT_MIN := 12
+
 func _update_mech_panel() -> void:
 	var md = Game.loadout.get("mech_def")
 	if md == null:
@@ -517,6 +520,13 @@ func _update_mech_panel() -> void:
 		info = _info_button(mech_name_label, "", "MechInfo")
 	info.set_meta("info", md.description)
 	var f := mech_name_label.get_theme_font("font")
+	# T681 (user 2026-12-10: "make sure the long names fit ... kanchenjunga doesn't"): the name and its (i) stop short of
+	# the preview (offset 420 in this panel) -- the font steps down from 20 until they do (names never shortened)
+	var room := (_diorama_container.offset_left if _diorama_container != null else 420.0) - mech_name_label.offset_left - 34.0
+	var fs := NAME_FONT
+	while fs > NAME_FONT_MIN and f.get_string_size(mech_name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
+		fs -= 1
+	mech_name_label.add_theme_font_size_override("font_size", fs)
 	info.position = Vector2(f.get_string_size(mech_name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		mech_name_label.get_theme_font_size("font_size")).x + 8.0, 1.0)
 	info.size = Vector2(22, 22)
