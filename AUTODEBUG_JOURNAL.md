@@ -235,3 +235,6 @@ The "falls" were the lava kill (T485, wanted). Logged 9 in 8 matches: 3 off the 
 
 ## 2026-12-10 -- T691 + T686 -- DONE
 Recharge skill halved (max 30%), dash's quarter-strength exception gone; Slip still out-walks a maxed dashing Swift (251 vs 232 m/min). Four elites with the skill got half its levels back in style-fitting skills (value, not measured: T650 measures). ALL WEAPONS table scrolls and fits the screen; the wheel had closed it. Suite 283/283, selftest GREEN.
+
+## 2026-12-10 -- T684 TRY IT for mechs, no cutoff, Esc, exit on kill -- DONE
+Mech box lies over the hangar's 3D preview, added later in the tree: GUI picks by tree order, so the preview took TRY IT's click. Box buttons are now pressed from Hangar._input. Drills: "(ESC TO EXIT)", Esc -> hangar, run on after the last step, home 1.5 s after the target dies; ability line no longer cut at a decimal. Probe red on old code. Suite 284/284.

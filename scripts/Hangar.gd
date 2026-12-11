@@ -1134,7 +1134,13 @@ func _input(e: InputEvent) -> void:
 	if _info_box.get_global_rect().has_point(m):
 		for b in _info_box.find_children("*", "BaseButton", true, false):
 			if (b as Control).is_visible_in_tree() and (b as Control).get_global_rect().has_point(m):
-				return  # T618 (user 2026-12-03): its own buttons (TRY IT, ALL WEAPONS) take the click -- this ate them
+				# T618 (user 2026-12-03): its own buttons (TRY IT, ALL WEAPONS) take the click -- this ate them.
+				# T684 (user 2026-12-10: "the try it button works for weapons now, but not for mechs"): pressed here --
+				# GUI picks by tree order, not z_index, and the mech box (under the name label) lies over the 3D
+				# preview added after it, which took the click
+				get_viewport().set_input_as_handled()
+				(b as BaseButton).pressed.emit()
+				return
 		get_viewport().set_input_as_handled()
 	_info_box.visible = false
 

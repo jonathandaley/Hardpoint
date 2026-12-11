@@ -114,9 +114,10 @@ static func drill_weapon(cat: Dictionary) -> Dictionary:
 static func drill_mech(path: String) -> Dictionary:
 	var md: Resource = load(path)
 	var steps: Array = []
-	var m := RegEx.create_from_string("([A-Z+ ]+) \\(SPACE\\): ([^.]*)").search(String(md.get("description")))
+	# T684: the ability's first sentence (a "3.5 m" doesn't end it)
+	var m := RegEx.create_from_string("([A-Z+ ]+) \\(SPACE\\): (.*?\\.)(?:\\s|$)").search(String(md.get("description")))
 	if m != null:
-		steps.append({"text": "Press {ability_1}: %s. %s." % [m.get_string(1).strip_edges(), m.get_string(2).strip_edges()], "check": "ability"})
+		steps.append({"text": "Press {ability_1}: %s. %s" % [m.get_string(1).strip_edges(), m.get_string(2).strip_edges()], "check": "ability"})
 	steps.append({"text": "Now hit the target with %s's guns ({fire_primary})." % String(md.get("display_name")).to_upper(), "check": "hit"})
 	return {"id": "drill:" + path, "title": "TRY IT: " + String(md.get("display_name")).to_upper(), "arena": [0, 1], "dummy": true,
 		"mech": path, "guns": [], "steps": steps}
@@ -126,6 +127,7 @@ var def: Dictionary = {}
 var step := 0
 var _handoff := false  # a next chapter takes over: keep the loadout we changed
 var _done := false
+var _free_play := false  # T684: a drill past its last step -- no more checks
 var _arrived := false  # reached one of the chapter's screens (before that, the launch is still loading it)
 var _seen := {}  # per step: what its check has watched so far
 var _text: Label
@@ -137,6 +139,8 @@ func _ch() -> Dictionary:
 
 func _ready() -> void:
 	add_to_group("tutorial")
+	if chapter < 0:
+		add_to_group("drill")  # T684: Arena leaves Esc to us
 	layer = 50
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var panel := PanelContainer.new()  # bottom center, between the weapon HUD and the edge: clear of the HUD bars and the pickers
@@ -151,7 +155,8 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	panel.add_child(box)
 	var head := Label.new()
-	head.text = _ch()["title"] if chapter < 0 else "TUTORIAL %d/%d  %s" % [chapter + 1, CHAPTERS.size(), _ch()["title"]]
+	# T684 (user 2026-12-10: "there should be no timed cutoff, just a banner reading (ESC TO EXIT)")
+	head.text = _ch()["title"] + "   (ESC TO EXIT)" if chapter < 0 else "TUTORIAL %d/%d  %s" % [chapter + 1, CHAPTERS.size(), _ch()["title"]]
 	head.add_theme_font_size_override("font_size", 10)
 	head.modulate = Color(0.6, 0.75, 1.0)
 	box.add_child(head)
@@ -239,11 +244,6 @@ func _show_step() -> void:
 	for b in _buttons.get_children():
 		b.queue_free()
 	_buttons.visible = false
-	if _done and chapter < 0:
-		_text.text = "DONE. Try it again, or back to the hangar."
-		_button("AGAIN  [ENTER]", func() -> void: start_drill(def))
-		_button("HANGAR", _go_play)
-		return
 	if _done:
 		_text.text = "CHAPTER DONE."
 		if chapter + 1 < CHAPTERS.size():
@@ -261,6 +261,10 @@ func _show_step() -> void:
 const ENTER_TEXT := "Press ENTER to continue."
 
 func _input(e: InputEvent) -> void:
+	if chapter < 0 and e.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_go_play()  # T684: Esc leaves a drill
+		return
 	var k := e as InputEventKey
 	if k == null or not k.pressed or k.echo or not (k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER):
 		return
@@ -288,6 +292,9 @@ func _button(label: String, cb: Callable) -> void:
 	_buttons.visible = true
 
 func _advance() -> void:
+	if chapter < 0 and step + 1 >= (_ch()["steps"] as Array).size():
+		_free_play = true  # T684: a drill runs on after its last step, until Esc or its target dies
+		return
 	_seen = {}
 	step += 1
 	if step >= (_ch()["steps"] as Array).size():
@@ -356,7 +363,7 @@ func _process(_delta: float) -> void:
 	if a != null and _ch().get("dummy", false):
 		_park_dummies(a)
 	var check: String = _ch()["steps"][step]["check"]
-	if check != "" and call("_c_" + check):
+	if check != "" and not _free_play and call("_c_" + check):
 		_advance()
 
 ## "{action}" -> the key bound to it now ("W", "LEFT-CLICK").
@@ -528,7 +535,10 @@ func _park_dummies(a: Node) -> void:
 			m.set_physics_process(false)
 			m.global_position = (get_meta("spot") as Vector3) + Vector3.UP * 0.1
 			m.damaged.connect(func() -> void: _seen["hit"] = true)
-			m.died.connect(func() -> void: _seen["hit"] = true)
+			m.died.connect(func() -> void:
+				_seen["hit"] = true
+				if chapter < 0:  # T684: "It should exit automatically if the enemy dies" -- a beat to see it go
+					get_tree().create_timer(1.5, true).timeout.connect(_go_play))
 
 func _c_hit() -> bool:
 	return _seen.get("hit", false)

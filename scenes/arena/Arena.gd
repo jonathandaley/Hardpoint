@@ -654,7 +654,8 @@ func _input(event: InputEvent) -> void:
 			and event is InputEventKey and event.pressed and event.keycode == KEY_TAB:
 		_cycle_spectator()
 		return
-	if event.is_action_pressed("ui_cancel") and not _match_over and not _start_pick_open:  # T187
+	# T187; T684: a TRY IT drill takes Esc itself (back to the hangar: Tutorial._input)
+	if event.is_action_pressed("ui_cancel") and not _match_over and not _start_pick_open and not get_tree().has_group("drill"):
 		get_viewport().set_input_as_handled()  # PauseMenu must not see this same Esc
 		_toggle_pause()
 

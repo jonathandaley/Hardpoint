@@ -1,6 +1,6 @@
 extends Node
 # T582 probe: every catalog weapon (which = "weapons") / every hangar mech (which = "mechs") has a TRY IT
-# drill and it completes on its scripted run: the dummy is parked ahead, the player aims at it and fires
+# drill and it completes on its scripted run (T684: its last check passes; it runs on until Esc): the dummy is parked ahead, the player aims at it and fires
 # (presses the ability first on a mech drill), and the drill's checks fire. The hangar's (i) box carries TRY IT.
 
 const T := preload("res://scripts/Tutorial.gd")
@@ -58,7 +58,7 @@ func _run() -> void:
 			if dir == null:
 				_fail("%s ended itself" % d["title"])
 				return
-			if dir.get("_done"):
+			if dir.get("_free_play"):  # T684: a drill runs on past its last step (was _done)
 				ok = true
 				break
 			_act(dir, f)
