@@ -83,7 +83,7 @@ def match_rows(matches):
 def score(matches, key=lambda lv: lv["mech"]):
     """-> weights per mode, {(name, mode, aim): [score-min list of (score, minutes)]}, per-stat rates."""
     weights = {}
-    for mode in ("beacons", "deathmatch"):
+    for mode in ("beacons", "rush", "deathmatch"):  # T650 round 3: BEACON RUSH fit on its own
         rows = match_rows([m for m in matches if m["job"]["mode"] == mode])
         if len(rows) >= 10:
             weights[mode] = fit(rows)
@@ -127,7 +127,7 @@ def report(run, only=None):
     for mode, w in weights.items():
         print("weights %-10s " % mode + "  ".join("%s %+.3g" % (f, wj) for f, wj in zip(FEATS, w)))
     names = sorted({g[0] for g in lives if g[0] != "*"})
-    for mode in ("all", "beacons", "deathmatch"):
+    for mode in ("all", "beacons", "rush", "deathmatch"):
         print("\n== %s   swap = win %% fielding it 5 min in place of an average mech (50 = average); stats per min vs average (100)" % mode)
         print("%-13s %-6s %5s %-13s " % ("mech", "aim", "lives", "swap (band)") + " ".join("%8s" % f[:8] for f in FEATS))
         for name in names:
