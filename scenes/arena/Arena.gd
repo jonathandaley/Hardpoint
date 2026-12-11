@@ -2057,8 +2057,8 @@ func snapshot_entries() -> Array:
 					rl[wi] = float(ws[wi].get("_reload_timer"))
 			if not rl.is_empty():
 				e["rl"] = rl
-			if float(m.get("frost_s")) > 0.0:  # T664: the frost beam's slow, for the owner's prediction (Mech.frost)
-				e["fz"] = float(m.get("frost_s"))
+			if float(m.get("frost_lv")) > 0.0:  # T664 / T682: RIME's frost level, for the owner's prediction (Mech.frost)
+				e["fz"] = float(m.get("frost_lv"))
 			if m.get("lunging") and m.get("_charge"):  # T499: the set-off speed carries turn losses -> glow / pose
 				e["lv"] = m.get("_charge_v0")
 				e["ll"] = m.get("_charge_l0")  # T513: the charge level (ram / glow)

@@ -17,6 +17,7 @@ const _SFX_PATHS: Dictionary = {
 	"arc_loop":        "res://audio/sfx/weapons/arc_loop.ogg",
 	"mortar_fire":     "res://audio/sfx/weapons/mortar_fire.ogg",  # T458: synthesized (a deep thump)
 	"flamer_loop":     "res://audio/sfx/weapons/flamer_loop.ogg",  # T457: synthesized (noise roar + crackle)
+	"rime_loop":       "res://audio/sfx/weapons/rime_loop.ogg",  # T682: synthesized breathy hiss (tools/audio/rime_hiss.py)
 	"hit_impact":      "res://audio/sfx/weapons/hit_impact.wav",
 	# T351 hook: "pickup" plays when a pickup is taken -- add it here once the user sends the file
 	# (a missing path logs an error, an unknown key is silent)

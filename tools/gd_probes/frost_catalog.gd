@@ -1,7 +1,7 @@
 extends Node
 # T664 probe (FROST BEAM in the game's lists; user 2026-12-09 picked "Frost beam (light + heavy)" from: "Low
 # damage, slows the target while it's held on ... Nothing counters very fast lights today except hitscan
-# guns."): FROST LT / FROST HV are in Lobby.WEAPON_CATALOG (names, long names, slot sizes) as FrostBeam
+# guns."): RIME LT / RIME HV are in Lobby.WEAPON_CATALOG (names, long names, slot sizes) as FrostBeam
 # scenes of the right size; low damage (burst DPS under half the laser's of the same size) and a shorter
 # reach than the laser, the heavy out-hitting and out-reaching the light; the hangar "i" box, the TRY IT
 # drill, the HUD icon and the kit model all know it; and bots carry it only on mechs it suits (the shield
@@ -31,7 +31,7 @@ func _ready() -> void:
 	Game.fixed_bots = ""  # the random draw itself
 	var bad: Array = []
 	var guns := {}
-	for want in [["FROST LT", "FROST BEAM LT", 0, "LASER LT"], ["FROST HV", "FROST BEAM HV", 1, "LASER HV"]]:
+	for want in [["RIME LT", "RIME LIGHT", 0, "LASER LT"], ["RIME HV", "RIME HEAVY", 1, "LASER HV"]]:
 		var i := _cat(want[0])
 		if i < 0:
 			bad.append("%s missing from WEAPON_CATALOG" % want[0])
@@ -49,7 +49,7 @@ func _ready() -> void:
 		if float(w.get("range")) >= float(laser.get("range")):
 			bad.append("%s reaches %.0f m, the laser %.0f" % [want[0], w.get("range"), laser.get("range")])
 		var tip := H.weapon_tip(i)
-		var desc: String = H.WEAPON_DESC.get("FROST", "")
+		var desc: String = H.WEAPON_DESC.get("RIME", "")
 		if desc == "" or not tip.contains(desc):
 			bad.append("%s's hangar info box has no frost text:\n%s" % [want[0], tip])
 		var drill: Dictionary = load("res://scripts/Tutorial.gd").drill_weapon(e)
@@ -66,7 +66,7 @@ func _ready() -> void:
 	if guns.size() == 2:
 		for k in ["damage", "range"]:
 			if float(guns[1].get(k)) <= float(guns[0].get(k)):
-				bad.append("FROST HV %s %s not over the LT's %s" % [k, guns[1].get(k), guns[0].get(k)])
+				bad.append("RIME HV %s %s not over the LT's %s" % [k, guns[1].get(k), guns[0].get(k)])
 		var r: float = float(guns[1].get("range")) / float(guns[0].get("range"))
 		if absf(r - 150.0 / 120.0) > 0.01:  # the laser's LT / HV reach ratio
 			bad.append("HV / LT reach %.2f, the laser's is 1.25" % r)
@@ -88,5 +88,5 @@ func _ready() -> void:
 	if not bad.is_empty():
 		_fail("; ".join(bad))
 		return
-	print("[probe] frost_catalog done (LT %s, HV %s)" % [Lobby.WEAPON_CATALOG[_cat("FROST LT")]["path"].get_file(), Lobby.WEAPON_CATALOG[_cat("FROST HV")]["path"].get_file()])
+	print("[probe] frost_catalog done (LT %s, HV %s)" % [Lobby.WEAPON_CATALOG[_cat("RIME LT")]["path"].get_file(), Lobby.WEAPON_CATALOG[_cat("RIME HV")]["path"].get_file()])
 	get_tree().quit(0)

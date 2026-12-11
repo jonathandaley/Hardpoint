@@ -671,7 +671,7 @@ const WEAPON_DESC := {
 	"ARC": "Needs a lock, then throws lightning at the target -- no travel time, no miss once locked. Bred from a mining cutter.",
 	"MORTAR": "Lobs a shell high over anything in the way onto where you aim -- a ring shows where it will land. Quick light shells you walk onto the target, a slow reload, and each one hits everything near the landing. Siege crews swear by it.",  # T458
 	"INFERNO": "A cone of fire for close work: everything in front of it burns, and keeps burning for 2 s after. The tank refills while you're not firing. Foundry crews never put theirs down.",  # T457
-	"FROST": "A pale beam that finds the enemy nearest your aim and freezes its joints: little damage, but while it holds -- and half a second after -- the target walks at 60% speed. A fast light can't jink out of it. The tank refills while you're not firing. Glacier patrols carry one for the scouts.",  # T664
+	"RIME": "A freezing mist that finds the enemy nearest your aim: little damage, but frost builds in its joints the longer the spray holds -- down to 60% walking speed -- and thaws over two seconds after. A fast light can't jink out of it; a raised shield keeps the frost off. The tank refills while you're not firing.",  # T664, T682
 	"SWARM": "Needs a lock. A salvo of homing rockets; a rocket that misses loops back for another pass, and a hit sometimes splits into two that chase someone else nearby.",
 	"ORBITAL": "Fire, then click a spot on the map -- anywhere. 10 s later a strike from orbit hits everything in the ring. Whoever walks out in time is safe.",  # T541 / T547: no lock
 	"PATIENCE": "Charges while you hold it -- up to 12 s for the full hit, 300 m reach. Named for what it takes.",

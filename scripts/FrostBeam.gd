@@ -7,19 +7,26 @@ extends "res://scripts/WeaponBase.gd"
 # light stays in it. What the line from the gun meets first takes `damage` (WeaponBase._hit: a shield soaks
 # it); an enemy mech it reaches walks at Mech.FROST_SLOW_K for `slow_s` after (Mech.frost: stomp's slow
 # beside it). Nobody in the cone: the beam runs along the aim and hits what it meets (laser-style). REFILLING
-# tank. One pale cyan beam per gun while it fires (the laser's path: _rpc_beam_fx through rpc_fx, T462),
-# the laser's loop sound pitched up.
+# tank. T682 (user 2026-12-10: "Rime should look more like a foggy spray than a laser, and have a breathy sound
+# instead of copying the laser."): RIME -- a spray of pale square mist puffs from the muzzle to what it meets,
+# growing and fading as they go (one CPUParticles3D per gun: one draw call while it fires; the laser's path for
+# clients: _rpc_beam_fx through rpc_fx, T462), and its own breathy hiss loop (audio/sfx/weapons/rime_loop.ogg,
+# tools/audio/rime_hiss.py).
 
 @export var cone_deg: float = 5.0  # half-angle
-@export var slow_s: float = 0.5    # the slow stays on this long after the beam leaves
+@export var slow_s: float = 0.5    # T682: the frost holds this long after the spray leaves, then thaws (Mech.FROST_THAW_S)
+@export var build_s: float = 1.5   # T682: held this long on a mech, its frost is full
 
-const BEAM_HOLD_S := 0.2  # the beam shows this long after the last tick (rides out a lost packet)
-const BEAM_W := 0.08      # m: chunky, not a hairline
-const BEAM_COLOR := Color(0.72, 0.95, 1.0)
-const LOOP_PITCH := 1.5   # the laser's hum, higher and thinner
+const BEAM_HOLD_S := 0.2  # the spray runs this long after the last tick (rides out a lost packet)
+const SPRAY_LIFE := 0.45  # s a puff takes from the muzzle to the end
+const SPRAY_PUFF := 0.3   # m, a puff at the muzzle (x SPRAY_GROW at the end)
+const SPRAY_GROW := 7.0
+const SPRAY_COLOR := Color(0.86, 0.96, 1.0, 0.42)
 
-var _beam_pivot: Node3D
-var _beam: MeshInstance3D
+var _beam_pivot: Node3D   # T682: aimed at the end; the spray follows it
+var _spray: CPUParticles3D
+var _spray_end := Vector3.ZERO  # where this tick's spray reaches (probe beam_reach)
+var _spraying := false
 var _beam_age := 9.0
 var _loop_player: AudioStreamPlayer3D = null
 
@@ -27,24 +34,44 @@ func _ready() -> void:
 	super._ready()
 	_beam_pivot = Node3D.new()
 	add_child(_beam_pivot)
-	_beam = MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(BEAM_W, BEAM_W, 1.0)
-	_beam.mesh = box
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = BEAM_COLOR
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_beam.set_surface_override_material(0, mat)
-	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_beam.visible = false
-	_beam_pivot.add_child(_beam)
+	_spray = CPUParticles3D.new()
+	_spray.top_level = true  # world units: the gun's scale (weapon_scale x body_scale) mustn't stretch the reach
+	_spray.emitting = false
+	_spray.amount = 48
+	_spray.lifetime = SPRAY_LIFE
+	_spray.local_coords = false  # puffs stay where they were blown as the mech turns
+	_spray.direction = Vector3(0, 0, -1)
+	_spray.spread = 6.0
+	_spray.gravity = Vector3(0, 0.6, 0)  # mist lifts a little
+	var q := QuadMesh.new()
+	q.size = Vector2(SPRAY_PUFF, SPRAY_PUFF)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	q.material = m
+	_spray.mesh = q
+	var grow := Curve.new()
+	grow.add_point(Vector2(0.0, 1.0 / SPRAY_GROW))
+	grow.add_point(Vector2(1.0, 1.0))
+	_spray.scale_amount_min = SPRAY_GROW
+	_spray.scale_amount_max = SPRAY_GROW
+	_spray.scale_amount_curve = grow
+	var g := Gradient.new()
+	g.set_color(0, SPRAY_COLOR)
+	g.set_color(1, Color(SPRAY_COLOR, 0.0))
+	_spray.color_ramp = g
+	add_child(_spray)
 
 func _physics_process_impl(delta: float) -> void:
 	super._physics_process_impl(delta)
-	if _beam != null and _beam.visible:
+	if _spraying:
 		_beam_age += delta
 		if _beam_age > BEAM_HOLD_S:
-			_beam.visible = false
+			_spraying = false
+			_spray.emitting = false
 			if _loop_player != null:
 				_loop_player.stop()
 
@@ -95,7 +122,7 @@ func _do_fire() -> void:
 		var body: Object = hit.collider
 		# the mech's own body (a shield in the way soaks the slow with the damage)
 		if body.is_in_group("mechs") and body.get("team") != own_team and body.has_method("frost"):
-			body.call("frost", slow_s)
+			body.call("frost", 1.0 / (fire_rate * build_s), slow_s)
 	_beam_fx(end)
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		rpc_fx(&"_rpc_beam_fx", [end])
@@ -109,14 +136,17 @@ func _beam_fx(end: Vector3) -> void:
 	var dist := global_position.distance_to(end)
 	if dist < 0.01:
 		return
-	_beam_pivot.look_at(end, Vector3.UP if absf((end - global_position).y) < 0.99 * dist else Vector3.RIGHT)
-	# T296: in the gun's own scale (weapon_scale x body_scale), or the beam stops short / overshoots
-	var local := dist / maxf(0.01, _beam_pivot.global_transform.basis.get_scale().z)
-	_beam.position = Vector3(0.0, 0.0, -local * 0.5)
-	_beam.scale = Vector3(1.0, 1.0, local)
+	var up := Vector3.UP if absf((end - global_position).y) < 0.99 * dist else Vector3.RIGHT
+	_beam_pivot.look_at(end, up)
+	# T682: the spray from the muzzle, its puffs covering the distance in their life
+	_spray.global_transform = Transform3D(Basis.looking_at(end - global_position, up), global_position)
+	_spray.initial_velocity_min = 0.92 * dist / SPRAY_LIFE
+	_spray.initial_velocity_max = dist / SPRAY_LIFE
+	_spray_end = end
 	_beam_age = 0.0
-	if not _beam.visible:
-		_beam.visible = true
+	if not _spraying:
+		_spraying = true
+		_spray.emitting = true
 		_start_loop()
 
 @rpc("authority", "unreliable_ordered")
@@ -128,7 +158,7 @@ func _rpc_beam_fx(end: Vector3) -> void:
 func _start_loop() -> void:
 	if not can_process():
 		return  # T565: a frozen mech (match over, dead) starts no loop -- it could never stop it
-	var stream := SoundManager.get_sfx_stream("laser_loop")
+	var stream := SoundManager.get_sfx_stream("rime_loop")
 	if stream == null:
 		return
 	if _loop_player == null:
@@ -137,7 +167,6 @@ func _start_loop() -> void:
 		_loop_player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		_loop_player.unit_size = 10.0
 		_loop_player.max_distance = 80.0
-		_loop_player.pitch_scale = LOOP_PITCH
 		add_child(_loop_player)
 	if stream is AudioStreamOggVorbis:
 		(stream as AudioStreamOggVorbis).loop = true
@@ -145,4 +174,4 @@ func _start_loop() -> void:
 	_loop_player.play()
 
 func damage_text() -> String:
-	return "%s a tick  + slows to %d%% speed, %s s after" % [num(damage), roundi(Mech.FROST_SLOW_K * 100.0), num(slow_s)]
+	return "%s a tick  + frost builds to %d%% speed in %s s, thaws in %s s" % [num(damage), roundi(Mech.FROST_SLOW_K * 100.0), num(build_s), num(Mech.FROST_THAW_S)]

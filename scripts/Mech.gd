@@ -99,9 +99,9 @@ var _shake_timer: float = 0.0
 var _shake_len := _SHAKE_DURATION  # T478: this shake's length (a stomp shakes longer)
 
 var walk_speed: float:
-	# T664: stomp's slow and the frost beam's don't stack -- the stronger one wins
+	# T664: stomp's slow and RIME's don't stack -- the stronger one wins; T682: RIME's by its frost level
 	get: return base_walk_speed * _modifiers.get("walk_speed", 1.0) * terrain_speed \
-		* minf(STOMP_SLOW_K if slow_s > 0.0 else 1.0, FROST_SLOW_K if frost_s > 0.0 else 1.0)
+		* minf(STOMP_SLOW_K if slow_s > 0.0 else 1.0, lerpf(1.0, FROST_SLOW_K, frost_lv))
 var terrain_speed := 1.0  # T225: set by the map each tick (swamp water slows wading mechs)
 
 # ---- T462: respawned mechs and unreliable RPCs ----
@@ -743,9 +743,9 @@ func receive_snapshot(entry: Dictionary, local_t: float = -1.0) -> void:
 	if _charge and lunging and entry.has("lv") and not _predicting():  # T499: turn losses -> glow / crouch here
 		_charge_v0 = float(entry["lv"])
 		_charge_l0 = float(entry.get("ll", _charge_l0))  # T513: the level (glow)
-	# T664: the frost timer rides every snapshot (absent = none); the owner's prediction reads it (walk_speed)
+	# T664 / T682: the frost level rides every snapshot (absent = none); the owner's prediction reads it (walk_speed)
 	var fz = entry.get("fz", 0.0)
-	frost_s = clampf(float(fz), 0.0, FROST_MAX_S) if typeof(fz) == TYPE_FLOAT and is_finite(fz) else 0.0
+	frost_lv = clampf(float(fz), 0.0, 1.0) if typeof(fz) == TYPE_FLOAT and is_finite(fz) else 0.0
 	if entry.has("hp") and not is_dead:
 		# T474: the health rides every snapshot (newest wins, nothing waits on a resend); a death still
 		# comes reliable (_sync_death)
@@ -1911,21 +1911,34 @@ func _tick_burn(delta: float) -> void:
 # from every snapshot ("fz", Arena; absent = none), like the reload clock (T512) -- not stomp's one reliable
 # _rpc_boost: the beam refreshes it 10 times a second a target, and reliable traffic that dense queued
 # behind resends (T474). A few frost flecks rise off it on every peer (FxPool spheres: no draw call of its own).
-const FROST_SLOW_K := 0.6
-const FROST_MAX_S := 2.0         # a snapshot's frost timer is clamped to this
+# T682 (user 2026-12-10: "the frozen effect should build up over time, thaw over time, and have a maximum effect of
+# 60%, as now." + "Shields should also block rime's effects (not avalanche)."): frost is a LEVEL, 0..1 -- each RIME
+# tick adds its share (RIME LT full in ~1.8 s held, HV ~1.2 s), it holds `hold` s after the last tick, then thaws
+# to none over FROST_THAW_S; walk speed eases from 1 to FROST_SLOW_K with it. An energy shield up takes the tick
+# instead (a slab shield already does: the spray meets it first). The server's level rides the snapshots ("fz").
+const FROST_SLOW_K := 0.6        # walk speed at full frost (calibration knob)
+const FROST_THAW_S := 2.0        # full frost to none (calibration knob)
 const FROST_FLECK_TICKS := 3     # one fleck every this many physics ticks while frosted
-var frost_s := 0.0
+var frost_lv := 0.0
+var _frost_hold := 0.0
 static var _frost_rng := RandomNumberGenerator.new()  # cosmetic; keeps the global RNG untouched
 
-## Server: a frost beam tick reached this mech -- slowed for `secs` more.
-func frost(secs: float) -> void:
+## Server: a RIME tick reached this mech -- `add` more frost (capped at 1), held `hold` s before it thaws.
+func frost(add: float, hold: float) -> void:
 	if health <= 0.0 or is_dead:
 		return
-	frost_s = clampf(maxf(frost_s, secs), 0.0, FROST_MAX_S)
+	if _energy_shield != null and _energy_shield.get("_active") and float(_energy_shield.get("shield_hp")) > 0.0:
+		return  # T682: the shield takes it
+	frost_lv = minf(1.0, frost_lv + add)
+	_frost_hold = maxf(_frost_hold, hold)
 
 func _tick_frost(delta: float) -> void:
-	frost_s = maxf(frost_s - delta, 0.0)
-	if frost_s <= 0.0 and slow_s <= 0.0:  # T680 (user): avalanche's slow wears the frost beam's frozen look
+	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():  # clients: the snapshots' level
+		if _frost_hold > 0.0:
+			_frost_hold -= delta
+		else:
+			frost_lv = maxf(frost_lv - delta / FROST_THAW_S, 0.0)
+	if frost_lv <= 0.0 and slow_s <= 0.0:  # T680 (user): avalanche's slow wears the frost beam's frozen look
 		return
 	if is_dead or is_stealthy or Engine.get_physics_frames() % FROST_FLECK_TICKS != 0 or not is_visible_in_tree():
 		return

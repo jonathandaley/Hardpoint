@@ -1,19 +1,20 @@
 extends Node
 # T664 probe (FROST BEAM; user 2026-12-09 picked "Frost beam (light + heavy)" from: "Low damage, slows the
 # target while it's held on (reuses stomp's slow). Nothing counters very fast lights today except hitscan
-# guns."). On a deck, F carries a FROST LT:
+# guns."). On a deck, F carries a RIME LT:
 #  sticky: the gun's line 4 deg beside enemy N 15 m out (a laser would miss) -- the beam still finds N;
 #  held: N walks across F's front while F tracks it for 2 s -- N takes ~damage x ticks, walks at
 #    Mech.FROST_SLOW_K of its speed (measured, not just the getter), and frost flecks rise off it;
-#  after: still slowed 0.35 s after the last tick, full speed again from slow_s on (measured);
+#  T682: the frost BUILDS (~0.28 at 0.5 s, full and capped by 2 s), holds slow_s after the last tick, then THAWS
+#    over Mech.FROST_THAW_S (about half 1 s in, none after; full speed measured);
 #  R 45 m ahead (past the 40 m reach), S with the aim 10 deg beside it, W behind a wall: untouched, not slowed;
 #  stomp's slow and frost don't stack (the stronger wins); frost doesn't weaken N's own hits (stomp's does);
-#  a Hard bot with a FROST LT frosts an enemy 20 m off; the frosted player's HUD says FROSTED.
+#  a Hard bot with a RIME LT frosts an enemy 20 m off; the frosted player's HUD says FROSTED.
 
 const SlotDef := preload("res://scripts/WeaponSlotDef.gd")
 const InputSource := preload("res://scripts/InputSource.gd")
 const DECK_Y := 400.0
-const STICKY_DEG := 4.0  # inside FROST LT's 5 deg cone, past N's body at 15 m
+const STICKY_DEG := 4.0  # inside RIME LT's 5 deg cone, past N's body at 15 m
 
 class Walker extends "res://scripts/InputSource.gd":
 	func get_move_direction() -> Vector2:
@@ -124,9 +125,10 @@ func _ready() -> void:
 			bad.append("setup: %s is on N" % line[2])
 	var hp0: float = n.get("health")
 	gun.call("_do_fire")
-	if float(n.get("health")) >= hp0 or float(n.get("frost_s")) <= 0.0:
-		bad.append("the beam didn't find N 4 deg beside the aim (took %.2f, frost %.2f)" % [hp0 - float(n.get("health")), n.get("frost_s")])
-	n.set("frost_s", 0.0)
+	if float(n.get("health")) >= hp0 or float(n.get("frost_lv")) <= 0.0:
+		bad.append("the beam didn't find N 4 deg beside the aim (took %.2f, frost %.2f)" % [hp0 - float(n.get("health")), n.get("frost_lv")])
+	n.set("frost_lv", 0.0)
+	n.set("_frost_hold", 0.0)
 
 	# --- held: N walks across F's front, F tracks it for 2 s ---
 	n.rotation.y = f.rotation.y - PI * 0.5
@@ -137,22 +139,31 @@ func _ready() -> void:
 	hp0 = n.get("health")
 	var p_mid := Vector3.ZERO
 	var slowed_ws := 0.0
+	var lv_half := 0.0
 	for k in int(2.0 * wf):
 		if k == int(1.0 * wf):
 			p_mid = n.global_position
+		if k == int(0.5 * wf):
+			lv_half = float(n.get("frost_lv"))
 		cam.look_at(n.call("center_mass"))
 		gun.call("fire")
 		await get_tree().physics_frame
-		slowed_ws = maxf(slowed_ws, float(n.get("walk_speed")))
+		slowed_ws = float(n.get("walk_speed"))
 	var held_v: float = _flat(n.global_position - p_mid).length() / 1.0
+	# T682: the frost builds (RIME LT full in build_s 1.8 s): ~0.28 at 0.5 s, full by 2 s
+	var want_half := 0.5 / float(gun.get("build_s"))
+	if absf(lv_half - want_half) > 0.12:
+		bad.append("0.5 s into the spray N's frost was %.2f (want ~%.2f: it builds)" % [lv_half, want_half])
+	if absf(float(n.get("frost_lv")) - 1.0) > 0.001:
+		bad.append("2 s into the spray N's frost is %.2f (want full, capped at 1)" % float(n.get("frost_lv")))
 	var took: float = hp0 - float(n.get("health"))
 	var ticks := 2.0 * float(gun.get("fire_rate"))
 	if took < 0.8 * ticks * float(gun.get("damage")) or took > 1.2 * ticks * float(gun.get("damage")) + 0.01:
 		bad.append("N took %.2f from ~%d ticks of %.2f" % [took, int(ticks), gun.get("damage")])
 	if absf(slowed_ws - ws_n * Mech.FROST_SLOW_K) > 0.01:
 		bad.append("held, N's walk_speed peaked at %.2f (want %.2f x %.2f = %.2f)" % [slowed_ws, ws_n, Mech.FROST_SLOW_K, ws_n * Mech.FROST_SLOW_K])
-	if absf(held_v - ws_n * Mech.FROST_SLOW_K) > 0.12 * ws_n:
-		bad.append("held, N walked %.2f m/s (want ~%.2f)" % [held_v, ws_n * Mech.FROST_SLOW_K])
+	if held_v > 0.85 * ws_n or held_v < (Mech.FROST_SLOW_K - 0.08) * ws_n:
+		bad.append("held 1-2 s, N walked %.2f m/s (want between %.2f full frost and %.2f)" % [held_v, ws_n * Mech.FROST_SLOW_K, 0.85 * ws_n])
 	# --- after: slowed for slow_s more, then full speed ---
 	var flecks0: Array = []
 	for k in int(0.35 * wf):
@@ -163,16 +174,22 @@ func _ready() -> void:
 	var flecks: int = fx.spheres().filter(func(s): return not flecks0.has(s["id"]) and (s["pos"] as Vector3).distance_to(nc2) < 2.5).size()
 	if flecks == 0:
 		bad.append("no frost flecks on N while it's slowed")
-	if float(n.get("frost_s")) <= 0.0 or absf(float(n.get("walk_speed")) - ws_n * Mech.FROST_SLOW_K) > 0.01:
-		bad.append("N's slow wore off within 0.35 s of the beam (frost %.2f, walk %.2f)" % [n.get("frost_s"), n.get("walk_speed")])
-	for k in int(0.45 * wf):
+	if absf(float(n.get("walk_speed")) - ws_n * Mech.FROST_SLOW_K) > 0.01:
+		bad.append("N's frost eased within 0.35 s of the spray (frost %.2f, walk %.2f: it holds slow_s)" % [n.get("frost_lv"), n.get("walk_speed")])
+	# T682: then it thaws over Mech.FROST_THAW_S -- about half 1 s into the thaw, none by its end
+	for k in int((float(gun.get("slow_s")) - 0.35 + 1.0) * wf):
+		await get_tree().physics_frame
+	var lv_thaw := float(n.get("frost_lv"))
+	if absf(lv_thaw - (1.0 - 1.0 / Mech.FROST_THAW_S)) > 0.12:
+		bad.append("1 s into the thaw N's frost was %.2f (want ~%.2f)" % [lv_thaw, 1.0 - 1.0 / Mech.FROST_THAW_S])
+	for k in int((Mech.FROST_THAW_S - 1.0 + 0.1) * wf):
 		await get_tree().physics_frame
 	var p0 := n.global_position
 	for k in int(0.5 * wf):
 		await get_tree().physics_frame
 	var after_v: float = _flat(n.global_position - p0).length() / 0.5
-	if float(n.get("frost_s")) > 0.0 or absf(float(n.get("walk_speed")) - ws_n) > 0.01:
-		bad.append("N still slowed 0.8 s after the beam (frost %.2f, walk %.2f / %.2f)" % [n.get("frost_s"), n.get("walk_speed"), ws_n])
+	if float(n.get("frost_lv")) > 0.0 or absf(float(n.get("walk_speed")) - ws_n) > 0.01:
+		bad.append("N still frosted after the thaw (frost %.2f, walk %.2f / %.2f)" % [n.get("frost_lv"), n.get("walk_speed"), ws_n])
 	if absf(after_v - ws_n) > 0.12 * ws_n:
 		bad.append("after the slow, N walked %.2f m/s (want ~%.2f)" % [after_v, ws_n])
 	_set_input(n, InputSource.new())
@@ -208,12 +225,12 @@ func _ready() -> void:
 			gun.call("fire")
 			await get_tree().physics_frame
 	for pair in [[r, "R 45 m (past the 40 m reach)"], [sd, "S 10 deg beside the aim"], [w, "W behind a wall"]]:
-		if float(pair[0].get("health")) < hp[pair[0]] or float(pair[0].get("frost_s")) > 0.0:
-			bad.append("%s took %.2f / frost %.2f" % [pair[1], hp[pair[0]] - float(pair[0].get("health")), pair[0].get("frost_s")])
+		if float(pair[0].get("health")) < hp[pair[0]] or float(pair[0].get("frost_lv")) > 0.0:
+			bad.append("%s took %.2f / frost %.2f" % [pair[1], hp[pair[0]] - float(pair[0].get("health")), pair[0].get("frost_lv")])
 
 	# --- stomp + frost: the stronger slow, not both; frost doesn't weaken N's hits ---
 	n.set("slow_s", 0.0)
-	n.set("frost_s", 1.5)
+	n.set("frost_lv", 1.0)
 	var wn: Node = (n.call("get_weapons") as Array)[0]
 	var dmg: float = float(wn.get("damage"))
 	var f0: float = f.get("health")
@@ -225,18 +242,18 @@ func _ready() -> void:
 		bad.append("stomped + frosted N walks %.2f (want the stronger slow: %.2f)" % [n.get("walk_speed"), ws_n * minf(Mech.STOMP_SLOW_K, Mech.FROST_SLOW_K)])
 	n.set("slow_s", 0.0)
 
-	# --- bot: a Hard bot B with a FROST LT and an enemy 20 m off -- it holds the beam on it ---
+	# --- bot: a Hard bot B with a RIME LT and an enemy 20 m off -- it holds the beam on it ---
 	b.call("configure_weapons", [slot])
 	_place(b, Vector3(100, DECK_Y + 0.5, 150))
 	_place(n, Vector3(100, DECK_Y + 0.5, 130))
-	n.set("frost_s", 0.0)
+	n.set("frost_lv", 0.0)
 	b_ai.set("difficulty", 3)
 	b.call("set_input_source", b_ai)
 	var b_at := -1.0
 	var n_hp: float = n.get("health")
 	for k in int(4.0 * wf):
 		await get_tree().physics_frame
-		if float(n.get("frost_s")) > 0.0 and float(n.get("health")) < n_hp:
+		if float(n.get("frost_lv")) > 0.0 and float(n.get("health")) < n_hp:
 			b_at = k / wf
 			break
 	_set_input(b, InputSource.new())
@@ -244,7 +261,8 @@ func _ready() -> void:
 		bad.append("the bot never frosted an enemy 20 m off in 4 s")
 
 	# --- the frosted player's HUD ---
-	me.set("frost_s", 1.5)
+	me.set("frost_lv", 1.0)
+	me.set("_frost_hold", 5.0)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var lbl := arena.get("hud").find_child("Frosted", true, false) as Label

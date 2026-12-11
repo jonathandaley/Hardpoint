@@ -101,7 +101,7 @@ func _on_died(victim: Node) -> void:
 		# T679: a kill set up -- it died slowed (frost / avalanche) by a teammate of its killer
 		var sl = _slower.get(victim)
 		if sl != null and is_instance_valid(sl) and sl != killer and _st.has(sl) and int(sl.get("team")) == int(killer.get("team")) \
-				and (float(victim.get("frost_s")) > 0.0 or float(victim.get("slow_s")) > 0.0):
+				and (float(victim.get("frost_lv")) > 0.0 or float(victim.get("slow_s")) > 0.0):
 			_st[sl]["setups"] += 1
 	_slower.erase(victim)
 	for att in _st[victim]["hurt"]:

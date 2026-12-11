@@ -12,7 +12,7 @@
 | RIFLE HEAVY | H | 12 | 2.7 | 34 | 6 | 100 | 12 / +0.5 per s |  |  |
 | LASER CANNON HV | H | 2 | 8 | 17 | 5 | 150 | 30 / +2.5 per s |  |  |
 | ARC WEAPON HV | H | 1 | 8 | 11 | 5 | 90 | 56 / 10.0s reload | lock | x2.5 within 10 m, x1 from 54 m |
-| FROST BEAM HV | H | 0.8 | 10 | 8 | 4 | 50 | 60 / +4.5 per s |  | cone 12 deg; slows to x0.6 speed while held + 0.5 s after |
+| RIME HEAVY | H | 0.8 | 10 | 8 | 4 | 50 | 60 / +4.5 per s |  | cone 12 deg; frost builds to x0.6 speed in 1.2 s held, holds 0.5 s, thaws in 2.0 s |
 | SHOTGUN LIGHT | L | 90 | 1.5 | 135 | 45 | 40 | 8 / +0.5 per s |  | 20 pellets: 90 point blank -> 15 at max range |
 | MISSILE LAUNCHER LT | L | 10 | 9 | 90 | 16 | 30 | 12 / +1.6 per s |  | direct 6 + splash 4 (r 6 m) |
 | INFERNO LIGHT | L | 3 | 10 | 35 | 14 | 14 | 40 / +3 per s |  | cone 22 deg; + burn 5 dps for 2 s after |
@@ -22,4 +22,4 @@
 | ARC WEAPON LT | L | 0.77 | 10 | 8 | 4 | 90 | 70 / 8.0s reload | lock | x2.5 within 10 m, x1 from 54 m |
 | LASER CANNON LT | L | 0.9 | 10 | 9 | 3 | 120 | 40 / +3 per s |  |  |
 | ROCKET LAUNCHER LT | L | 30 | 0.25 | 8 | 2 | 180 | 1 / 10.0s reload | lock |  |
-| FROST BEAM LT | L | 0.4 | 10 | 4 | 2 | 40 | 50 / +4 per s |  | cone 10 deg; slows to x0.6 speed while held + 0.5 s after |
+| RIME LIGHT | L | 0.4 | 10 | 4 | 2 | 40 | 50 / +4 per s |  | cone 10 deg; frost builds to x0.6 speed in 1.8 s held, holds 0.5 s, thaws in 2.0 s |

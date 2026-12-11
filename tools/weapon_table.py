@@ -70,7 +70,9 @@ for name, path, long_, slot in cat:
         note = 'cone %.0f deg; + burn %.0f dps for %.0f s after' % (f(d, 'cone_deg', 11.0) * 2, bd, f(d, 'burn_s', 2.0))
     elif cls == 'FrostBeam':  # T664
         slow = f(script_defaults('scripts/Mech.gd'), 'const:FROST_SLOW_K', 0.6)
-        note = 'cone %.0f deg; slows to x%.1f speed while held + %.1f s after' % (f(d, 'cone_deg', 5.0) * 2, slow, f(d, 'slow_s', 0.5))
+        thaw = f(script_defaults('scripts/Mech.gd'), 'const:FROST_THAW_S', 2.0)  # T682: frost builds, holds, thaws
+        note = 'cone %.0f deg; frost builds to x%.1f speed in %.1f s held, holds %.1f s, thaws in %.1f s' % (
+            f(d, 'cone_deg', 5.0) * 2, slow, f(d, 'build_s', 1.5), f(d, 'slow_s', 0.5), thaw)
     elif cls == 'Mortar':
         per_shot = dmg + f(d, 'splash_damage', 50.0)
         note = 'direct %.0f + splash %.0f (r %.0f m); lobbed' % (dmg, f(d, 'splash_damage', 50.0), f(d, 'splash_radius', 5.0))

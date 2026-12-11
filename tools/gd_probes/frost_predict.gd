@@ -93,10 +93,10 @@ func _ready() -> void:
 	var s_end_k := -1
 	var p_after := Vector3.ZERO
 	var held_v := 0.0
-	var total := int(2.2 * wf)
+	var total := int(4.0 * wf)  # T682: 0.5 s held + FROST_THAW_S 2 s after the last tick
 	for k in total:
 		if k < int(1.0 * wf) and k % 6 == 0:
-			s.call("frost", 0.5)
+			s.call("frost", 1.0, 0.5)  # T682: full at once (the build-up: probe frost_beam)
 			last_frost_k = k
 		if k % 3 == 0:
 			var e := _entry(arena, s)
@@ -108,26 +108,26 @@ func _ready() -> void:
 			held_v = Vector3(c.global_position.x - p_mid.x, 0.0, c.global_position.z - p_mid.z).length() / 0.6
 			if absf(held_v - ws_c * Mech.FROST_SLOW_K) > 0.12 * ws_c:
 				bad.append("fed S's frosted snapshots, C walked %.2f m/s (want ~%.2f x %.2f)" % [held_v, ws_c, Mech.FROST_SLOW_K])
-		if s_end_k < 0 and k >= int(1.0 * wf) and float(s.get("frost_s")) <= 0.0:
+		if s_end_k < 0 and k >= int(1.0 * wf) and float(s.get("frost_lv")) <= 0.0:
 			s_end_k = k
-		if c_end_k < 0 and k >= int(1.0 * wf) and float(c.get("frost_s")) <= 0.0:
+		if c_end_k < 0 and k >= int(1.0 * wf) and float(c.get("frost_lv")) <= 0.0:
 			c_end_k = k
-		if k == int(1.7 * wf):
+		if k == int(3.5 * wf):
 			p_after = c.global_position
 		await get_tree().physics_frame
-	var after_v: float = Vector3(c.global_position.x - p_after.x, 0.0, c.global_position.z - p_after.z).length() / ((total - int(1.7 * wf)) / wf)
-	if fz_seen < 0.4:
-		bad.append("S's snapshot carried frost %.2f (want ~0.5)" % fz_seen)
+	var after_v: float = Vector3(c.global_position.x - p_after.x, 0.0, c.global_position.z - p_after.z).length() / ((total - int(3.5 * wf)) / wf)
+	if fz_seen < 0.99:
+		bad.append("S's snapshot carried frost %.2f (want the level, 1)" % fz_seen)
 	if s_end_k < 0 or c_end_k < 0:
 		bad.append("the slow never ended (S at tick %d, C at %d)" % [s_end_k, c_end_k])
-	elif absf(c_end_k - s_end_k) > 4 or (c_end_k - last_frost_k) < int(0.4 * wf):
+	elif absf(c_end_k - s_end_k) > 4 or (c_end_k - last_frost_k) < int(2.2 * wf):
 		bad.append("C's slow ended %d ticks after the last frost (S's: %d) -- want S's, within a snapshot" % [c_end_k - last_frost_k, s_end_k - last_frost_k])
 	if absf(after_v - ws_c) > 0.12 * ws_c:
 		bad.append("after the slow, C walked %.2f m/s (want ~%.2f)" % [after_v, ws_c])
 	for v in [NAN, 1.0e9, "x", -3.0]:
 		c.call("receive_snapshot", {"fz": v})
-		var got: float = c.get("frost_s")
-		if not is_finite(got) or got < 0.0 or got > Mech.FROST_MAX_S:
+		var got: float = c.get("frost_lv")
+		if not is_finite(got) or got < 0.0 or got > 1.0:
 			bad.append("a hostile frost timer %s left %s" % [v, got])
 	if not bad.is_empty():
 		_fail("; ".join(bad))

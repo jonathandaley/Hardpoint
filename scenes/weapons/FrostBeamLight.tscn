@@ -22,6 +22,7 @@ impact_sound_enabled = false
 muzzle_color = Color(0.72, 0.95, 1.0, 1)
 cone_deg = 5.0
 slow_s = 0.5
+build_s = 1.8
 
 [node name="Body" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0, -0.2)

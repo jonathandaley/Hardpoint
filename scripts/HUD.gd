@@ -927,8 +927,9 @@ func _update_boost_status() -> void:
 	st.text = "FROZEN -%d%% DMG %ds" % [roundi((1.0 - Mech.STOMP_WEAKEN_K) * 100.0), ceili(stomped)]  # fits the minimap's width
 	any = any or st.visible
 	var fr := boost_status.get_node("Frosted") as Label
-	fr.visible = alive and "frost_s" in _player_mech and float(_player_mech.get("frost_s")) > 0.0
-	fr.text = "FROSTED -%d%% SPEED" % roundi((1.0 - Mech.FROST_SLOW_K) * 100.0)
+	fr.visible = alive and "frost_lv" in _player_mech and float(_player_mech.get("frost_lv")) > 0.0
+	if fr.visible:  # T682: as deep as the frost is
+		fr.text = "FROSTED -%d%% SPEED" % maxi(1, roundi((1.0 - Mech.FROST_SLOW_K) * float(_player_mech.get("frost_lv")) * 100.0))
 	any = any or fr.visible
 	if not any or minimap == null or not minimap.visible:
 		boost_status.visible = false

@@ -58,8 +58,9 @@ func _ready() -> void:
 				var cam: Camera3D = me.get("camera")
 				cam.look_at(foe.call("center_mass"))
 				w.call("_do_fire")
-				var beam: MeshInstance3D = w.get("_beam")
-				end_drawn = beam.global_transform * Vector3(0, 0, -0.5)
+				# T682: the spray -- its fastest puff covers this far in its life, along its own forward
+				var sp: CPUParticles3D = w.get("_spray")
+				end_drawn = sp.global_position - sp.global_transform.basis.z.normalized() * sp.initial_velocity_max * sp.lifetime
 				var q := PhysicsRayQueryParameters3D.create(w.global_position, foe.call("center_mass"))
 				q.exclude = me.get_exclude_rids()
 				var h := me.get_world_3d().direct_space_state.intersect_ray(q)

@@ -97,7 +97,7 @@ const DRILL_HOW := {
 	"LASER": "Hold {fire_primary} and keep the beam on the target.",
 	"ARC": "Hold the crosshair on the target until it locks, then fire {fire_primary}: the lightning can't miss.",
 	"INFERNO": "Walk close and hold {fire_primary}: the cone sets the target burning.",
-	"FROST": "Hold {fire_primary} with the target near the crosshair: the beam finds it and slows it while it holds.",  # T664
+	"RIME": "Hold {fire_primary} with the target near the crosshair: the spray finds it, and the longer it holds, the slower the target walks.",  # T664, T682
 	"MORTAR": "Roll the mouse wheel to put the landing ring on the target, then fire {fire_primary}. It lobs over walls.",
 	"ORBITAL": "Fire {fire_primary}: the map opens -- click the target on it. The strike lands 10 s later and hits everything in the ring.",
 	"SWARM": "Lock the target, then fire {fire_primary}: the rockets home in and loop back if they miss.",
