@@ -247,3 +247,16 @@ hold_s, dmg_holders, shield_blk, wall_enemy / wall_friendly, traded, setups -- l
 
 ## 2026-12-11 -- T678 bot respawn pick by the beacon picture -- DONE
 Toughest mech when an owned beacon is under attack, fastest when behind or the open beacons are far, else in order (and always in death matches). Probe covers all four + DM. Suite run beside the balance run failed 4 on CPU contention (load 17 / 12 cores: Badlands nav bake, avalanche_net snaps), all green alone. No more suites beside balance runs.
+
+## 2026-12-11 -- T679 contribution score -- DONE (full run read)
+1000 / 1000 matches clean. Beacons: fast mechs carry it (Slip / Swift / Seeker ~100, Everest / Denali ~3); deathmatch flips (Vesuvius 96, Denali 93, Swift 1). Low in both: Taurus 14 / 19, Kestrel 27 / 33, Everest 28 / 25. Report docs/review/T679/contrib_1000.txt. T650 / T652 now unblocked.
+
+## 2026-12-11 -- batch T681 / T682 / T683 part 1 / T692 / T693 / T694 / T695 -- DONE
+Built during the balance run, one suite after it: 289/290 (xp_curve: the level cap is the skill count, T695 made it 18 -- probe updated, green). Net sweep 99/100: dedicated_server@bad prediction_recon p95 0.67 > 0.60, 3/3 reruns PASS (flake, as before). Selftest GREEN. Commits split per task by hunk (Hangar / Mech / Arena carried three tasks each).
+- T681 long names: hangar name font 20 -> 12 until it fits.
+- T682 RIME: mist spray + hiss; frost level builds / holds 0.5 s / thaws 2 s, 60% floor; energy shield blocks.
+- T683 part 1: "fired" events carry the scope zoom; aim_calibrate splits scoped aim. Waits on a scoped recording (NEEDS_HUMAN).
+- T692 missiles: one MultiMesh of small missiles under fancy. Every HomingProjectile gets the look -- ROCKET, and the AerialStrike family (ORBITAL / SWARM) too.
+- T693 Quarry: passing-beacon enemy check 30 m -> 15 m; center neutral 64% -> 51%.
+- T694: last death rides the pod.
+- T695 HEAL POWER: +3% / level to jump heal and field repair; level cap 18.
