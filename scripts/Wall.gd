@@ -13,6 +13,12 @@ const ARMOR_TILE := "res://assets/hardpoint/textures/eiger-armor.png"
 
 ## s left: T674 the wall's own timer on every peer (its owner's death drops it sooner).
 var life := 0.0
+var owner_mech: Node = null  # T679: the Eiger whose wall it is (its wall_blocks count)
+
+## T679 balance log: a hitscan shot / projectile from `shooter_team` stopped here (beams aren't counted).
+func note_block(shooter_team: int) -> void:
+	if owner_mech != null and is_instance_valid(owner_mech):
+		owner_mech.wall_blocks[1 if shooter_team == int(owner_mech.get("team")) else 0] += 1
 var _rise: Tween = null  # T675: a sink that starts mid-rise stops it
 
 static var _slab_mat: StandardMaterial3D = null

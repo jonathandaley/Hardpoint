@@ -241,3 +241,6 @@ Mech box lies over the hangar's 3D preview, added later in the tree: GUI picks b
 
 ## 2026-12-10 -- T688 SMARTER ELITES toggle removed -- DONE
 Cost re-measured: +0.5 ms a physics tick in a 6 v 6 Elite match (9.30 -> 9.82 ms avg, 3 runs each). Setting gone; Elite always plays smarter (focus, beacon judgement, re-path x2). bot_plus probe red on old code. Suite 284/284, selftest GREEN.
+
+## 2026-12-11 -- T679 part 2: the rest of the contribution fields
+hold_s, dmg_holders, shield_blk, wall_enemy / wall_friendly, traded, setups -- logged and fitted. 8-match check populates every field; wall probe asserts the block counts. Suite 284/284. Full 1000-match run started from a frozen worktree (main tree free meanwhile).

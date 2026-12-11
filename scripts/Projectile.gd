@@ -151,6 +151,8 @@ func _physics_process_impl(delta: float) -> void:
 		result = source_weapon.near_miss_hit(get_tree(), global_position, global_position + step, result, team, near_miss)
 
 	if result:
+		if result.collider.has_method("note_block"):
+			result.collider.note_block(team)  # T679: a WALL stopped it
 		if result.collider.has_method("take_damage"):
 			var target_team: int = result.collider.get("team") if "team" in result.collider else -1
 			if target_team != team:

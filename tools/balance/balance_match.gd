@@ -27,6 +27,9 @@ var _map_name := "?"
 var _pairs: Dictionary = {}  # "att|vic" setups -> [damage, kills]
 var _still: Dictionary = {}  # mech -> [census samples alive, of them not moving, last pos]
 var _lock: Dictionary = {}  # T339: lock-weapon mech -> [samples a lock was possible, of them locked]
+const TRADE_S := 5.0  # T679: a death is traded when its killer dies within this
+var _deaths: Array = []  # T679: [victim, killer, tick]
+var _slower: Dictionary = {}  # T679: mech -> the enemy that last slowed it
 var _st: Dictionary = {}  # T589: mech -> {shots, hits, abil, beacon_s, caps, assists, band: [4], hurt: {att: t}}
 var _cool: Dictionary = {}  # weapon -> cooling last frame (a shot = its cooldown starting)
 var _abil_was: Dictionary = {}  # mech -> {ability key: busy at the last census}
@@ -74,12 +77,33 @@ func _on_damage(amount: float, source: Node, victim: Node) -> void:
 		var bd: Array = _st[att]["band"]
 		bd[_band((att as Node3D).global_position.distance_to((victim as Node3D).global_position))] += amount
 		_st[victim]["hurt"][att] = _t
+		# T679: damage on an enemy holding a beacon (on it, among its capturers)
+		for b in get_tree().get_nodes_in_group("beacons"):
+			if ((b.get("_capturers") as Dictionary).get(int(victim.get("team")), []) as Array).has(victim):
+				_st[att]["dmg_holders"] += amount
+				break
+		# T679: who slowed it last -- RIME's frost or an AVALANCHE landing (the slow_s it leaves)
+		if source != null and (source == att or (source.get_script() != null and String(source.get_script().resource_path).contains("Frost"))):
+			_slower[victim] = att
 	# T679: what ANCHOR kept off it (the hit would have been amount / ANCHOR_DAMAGE_IN unplanted)
 	if _st.has(victim) and float((victim.get("_ability_active_timers") as Dictionary).get("anchor", 0.0)) > 0.0:
 		_st[victim]["soaked"] += amount * (1.0 / MechS.ANCHOR_DAMAGE_IN - 1.0)
 
 func _on_died(victim: Node) -> void:
 	var killer: Node = victim.get("last_attacker")
+	if killer != null and is_instance_valid(killer) and _st.has(victim):
+		# T679: a traded death -- its killer died to its team within TRADE_S
+		for r in _deaths:
+			if r[1] == victim and _t - int(r[2]) <= int(TRADE_S * 60.0) and is_instance_valid(r[0]) and _st.has(r[0]) \
+					and int(r[0].get("team")) == int(killer.get("team")):
+				_st[r[0]]["traded"] += 1
+		_deaths.append([victim, killer, _t])
+		# T679: a kill set up -- it died slowed (frost / avalanche) by a teammate of its killer
+		var sl = _slower.get(victim)
+		if sl != null and is_instance_valid(sl) and sl != killer and _st.has(sl) and int(sl.get("team")) == int(killer.get("team")) \
+				and (float(victim.get("frost_s")) > 0.0 or float(victim.get("slow_s")) > 0.0):
+			_st[sl]["setups"] += 1
+	_slower.erase(victim)
 	for att in _st[victim]["hurt"]:
 		if att != killer and is_instance_valid(att) and _st.has(att) and _t - int(_st[victim]["hurt"][att]) <= int(ASSIST_S * 60.0):
 			_st[att]["assists"] += 1
@@ -189,6 +213,10 @@ func _ready() -> void:
 				"target_s": s["target_s"], "ready_s": s["ready_s"], "fire_s": s["fire_s"], "claim_s": s["claim_s"], "close_s": s["close_s"],  # T651
 				"attn_s": s["attn_s"], "attn_n": s["attn_n"], "drawn_n": s["drawn_n"], "contest_s": s["contest_s"],  # T679
 				"stomp_n": int(m.get("stomp_hits")), "soaked": snappedf(s["soaked"], 0.1),  # T680: stomp_n = enemies its AVALANCHE landings caught
+				# T679: taken = health lost; shield_blk = what its shields took on top ("taken X, of which shield blocked Y")
+				"hold_s": s["hold_s"], "dmg_holders": snappedf(s["dmg_holders"], 0.1), "shield_blk": snappedf(float(m.get("shield_blocked_total")), 0.1),
+				"wall_enemy": int(m.get("wall_blocks")[0]), "wall_friendly": int(m.get("wall_blocks")[1]),
+				"traded": s["traded"], "setups": s["setups"],
 				"band": (s["band"] as Array).map(func(x): return snappedf(x, 0.1))}))
 	for key in _pairs:
 		var ab: PackedStringArray = String(key).split("|")
@@ -257,7 +285,8 @@ func _census(arena: Node, t: int) -> void:
 				_st[m] = {"shots": 0, "hits": 0, "abil": 0, "beacon_s": 0.0, "caps": 0, "assists": 0, "band": [0.0, 0.0, 0.0, 0.0], "hurt": {},
 					"near_ally_s": 0.0, "press_allies": 0, "press_hurt": 0,  # T601
 					"target_s": 0.0, "ready_s": 0.0, "fire_s": 0.0, "claim_s": 0.0, "close_s": 0.0,  # T651
-					"attn_s": 0.0, "attn_n": 0.0, "drawn_n": 0.0, "contest_s": 0.0, "stomp_n": 0, "soaked": 0.0}  # T679
+					"attn_s": 0.0, "attn_n": 0.0, "drawn_n": 0.0, "contest_s": 0.0, "stomp_n": 0, "soaked": 0.0,  # T679
+					"hold_s": 0.0, "dmg_holders": 0.0, "traded": 0, "setups": 0}
 				for w in m.get_weapons():
 					w.hit_confirmed.connect(_on_hit.bind(m))
 				var src: Node = m.get("_input_source")
@@ -299,6 +328,8 @@ func _census(arena: Node, t: int) -> void:
 				for b in beacons:
 					if ((b.get("_capturers") as Dictionary).get(team, []) as Array).has(m):
 						_st[m]["beacon_s"] += 0.5
+						if int(b.get("owner_team")) == team:
+							_st[m]["hold_s"] += 0.5  # T679: on one its team owns (holding, not taking)
 						if not ((b.get("_capturers") as Dictionary).get(1 - team, []) as Array).is_empty():
 							_st[m]["contest_s"] += 0.5  # T679: holding it against an enemy on it
 				# T679: attention drawn -- enemy bots with this mech as their target, and those firing at it

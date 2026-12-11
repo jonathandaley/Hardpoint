@@ -182,6 +182,8 @@ var _last_cue_tick := -CUE_GAP
 ## damageable on another team takes `amount` and the shooter gets its hit marker. The one
 ## place the team check lives for RaycastGun, LaserCannon, ArcWeapon and Patience (B27).
 func _hit(result: Dictionary, amount: float) -> void:
+	if not result.is_empty() and result.collider.has_method("note_block"):
+		result.collider.note_block(int(owner_mech.get("team")))  # T679: a WALL stopped it
 	if result.is_empty() or not result.collider.has_method("take_damage"):
 		return
 	var target_team: int = result.collider.get("team") if "team" in result.collider else -1

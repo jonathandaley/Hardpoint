@@ -18,11 +18,12 @@ from collections import defaultdict
 sys.path.insert(0, "tools/balance")
 
 FEATS = ["dealt", "taken", "kills", "assists", "died", "caps", "beacon_s", "contest_s", "healed", "attn_n", "drawn_n",
-         "stomp_n", "soaked"]
+         "stomp_n", "soaked", "hold_s", "dmg_holders", "shield_blk", "wall_enemy", "wall_friendly", "traded", "setups"]
 # the sign each weight may take (0: either): with ~100 matches a mode, a free fit read kills and contested time as
 # losing (losing sides fight on their own beacons more) -- correlation, not what a kill is worth
 SIGN = {"dealt": 1, "taken": 0, "kills": 1, "assists": 1, "died": -1, "caps": 1, "beacon_s": 1, "contest_s": 1, "healed": 1,
-        "attn_n": 1, "drawn_n": 1, "stomp_n": 1, "soaked": 1}
+        "attn_n": 1, "drawn_n": 1, "stomp_n": 1, "soaked": 1, "hold_s": 1, "dmg_holders": 1, "shield_blk": 0,
+        "wall_enemy": 1, "wall_friendly": -1, "traded": 1, "setups": 1}
 FALL_DMG = 1e9  # Mech.FALL_KILL_Y: a mech out of the world takes 1e9 -- it lost its health, not a billion
 SWAP_MIN = 5.0
 L2 = 0.05

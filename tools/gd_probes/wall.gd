@@ -182,10 +182,15 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	if ai.call("_los_to", s, e):
 		bad.append("a bot still sees E from S through the wall")
+	var blk0: Array = (e.get("wall_blocks") as Array).duplicate()
 	var thru: Dictionary = await _shots(s, e)
 	for k in thru:
 		if float(thru[k]) > 0.0:
 			bad.append("%s went through the wall (%.2f damage)" % [k, thru[k]])
+	# T679 balance log: E's wall counts what it stopped -- S's (an enemy's) shots, E's own (friendly)
+	var blk: Array = e.get("wall_blocks")
+	if int(blk[0]) - int(blk0[0]) < 1 or int(blk[1]) - int(blk0[1]) < 1:
+		bad.append("E's wall_blocks went %s -> %s over S's shots and E's own (want both up)" % [str(blk0), str(blk)])
 	# W walks straight at E from 8 m (S stands behind it): it stops at the wall's far face
 	w.global_position = e.global_position + fwd * 8.0 + across * 1.0
 	w.set("velocity", Vector3.ZERO)

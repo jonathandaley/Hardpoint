@@ -29,6 +29,8 @@ signal damage_event(amount: float, source: Node)  # T243: who hit whom, for the 
 var owner_peer_id: int = 0
 var health: float = 0.0
 var damage_taken_total: float = 0.0
+var shield_blocked_total := 0.0  # T679 balance log: what its shields (energy or slab) took off its hits
+var wall_blocks := [0, 0]        # T679 balance log: shots its WALLs stopped [enemy, friendly]
 var damage_dealt_total: float = 0.0  # T168: to enemies, credited on the authoritative peer
 var roster_idx: int = -1  # T168: MP roster entry this mech belongs to (squad respawns share it)
 var last_attacker: Node = null  # T169: enemy mech that last hurt us (bots retaliate); server-side
@@ -614,6 +616,7 @@ func _apply_damage(amount: float, source: Node3D = null) -> void:
 	var actual := amount
 	if _energy_shield != null:
 		var overflow: float = _energy_shield.call("absorb", amount)
+		shield_blocked_total += amount - maxf(0.0, overflow)
 		if overflow < amount:
 			_do_shield_flash()
 			if multiplayer.has_multiplayer_peer():
@@ -2153,6 +2156,7 @@ func _rpc_wall(at: Vector3, yaw: float, h: float, secs: float) -> void:
 	get_parent().add_child(w, true)  # T674: a second wall gets its own name
 	w.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
 	w.setup(Vector3(WALL_W, h, WALL_T), secs, Game.team_color(team))
+	w.owner_mech = self
 	walls.append(w)
 
 func _prune_walls() -> void:
