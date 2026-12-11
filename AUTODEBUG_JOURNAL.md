@@ -229,3 +229,6 @@ STOMP -> a leap that lands as the stomp. Windup 0.3 s with a flake swirl, Pegasu
 
 ## 2026-12-10 -- T689 + T687 (+ T680 prediction fix) -- DONE
 Charges: HUD shows the spent charge's recharge ("+1 IN") for wall and dash; Eiger text drops "(a corner)". Fancy effects default on. The first batch suite caught avalanche_net failing prediction_recon (3/4 reruns: owner's leap began on the activation RPC, half a round trip late -> 5 m snaps) and patience_beam reading the fancy tracer's thin core. Fixed both: windup predicted at the owner's own press; probe takes the widest own beam. Suite 281/281, net 100/100, selftest GREEN.
+
+## 2026-12-10 -- T690 Caldera lava deaths -- DONE
+The "falls" were the lava kill (T485, wanted). Logged 9 in 8 matches: 3 off the unrailed island edge, 4 through a slot beside each causeway end at the column ring, 2 jumping the ring. Island railed, slot closed by one more column, bots don't leap / dash toward a hazard. Rerun: 1 death in 8. Probe red on old code. Suite 280/281 (rejoin_reassign_gap p95 0.18 m flake, 3/3 reruns pass).

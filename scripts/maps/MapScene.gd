@@ -13,6 +13,13 @@ var nav_agent_radius := 0.75 # T488: the navmesh's wall margin (Arena bake); a m
 func build() -> void:
 	pass
 
+## T690: ground that kills (Caldera's lava): bots don't jump / dash / leap onto it.
+func hazard_at(_x: float, _z: float) -> bool:
+	return false
+
+func _enter_tree() -> void:
+	add_to_group("map_scene")
+
 ## World positions of `team`'s spawn points (y = ground_y there).
 func spawn_points(_team: int) -> Array:
 	return []

@@ -46,6 +46,9 @@ static func in_lava(x: float, z: float) -> bool:
 	var r := Vector2(x, z).length()
 	return r < LAKE_R and r > ISLAND_R and absf(z) > CAUSE_W * 0.5
 
+func hazard_at(x: float, z: float) -> bool:
+	return in_lava(x, z)
+
 func ground_y(x: float, z: float) -> float:
 	var ax := absf(x)  # mirrored across x = 0
 	var r := Vector2(x, z).length()
@@ -174,12 +177,19 @@ func build() -> void:
 		_box(Vector3(span, 2.4, CAUSE_W), Vector3(cx, CAUSE_TOP - 1.2, 0), basalt_top)
 		for sz in [-1.0, 1.0]:
 			_box(Vector3(span - 2.0, 1.3, 0.8), Vector3(cx, 0.65, sz * (CAUSE_W * 0.5 - 0.4)), basalt)
+	# T690: the island railed too, like the causeways (3 of 9 lava deaths walked off its edge); open on the
+	# x faces where the causeways come in (their rails run on 2 m into the island)
+	for s in [-1.0, 1.0]:
+		_box(Vector3(ISLAND_R * 2.0, 1.3, 0.8), Vector3(0, 0.65, s * (ISLAND_R - 0.4)), basalt)
+		for sz in [-1.0, 1.0]:
+			var seg := ISLAND_R - 0.8 - (CAUSE_W * 0.5 - 0.8)
+			_box(Vector3(0.8, 1.3, seg), Vector3(s * (ISLAND_R - 0.4), 0.65, sz * (CAUSE_W * 0.5 - 0.8 + seg * 0.5)), basalt)
 	# the column ring around the lava (gaps where the causeways come in)
 	var n := int(TAU * LAKE_R / 2.4)
 	for i in n:
 		var a := TAU * i / n
 		var p := Vector2(cos(a), sin(a)) * LAKE_R
-		if absf(p.y) < CAUSE_W * 0.5 + 1.2:
+		if absf(p.y) < CAUSE_W * 0.5 + 0.5:  # T690: was + 1.2 -- a 2.3 m slot beside each causeway end into the lava (4 of 9 deaths)
 			continue
 		var h := 2.6 + 1.6 * absf(sin(a * 7.0)) + rng.randf_range(0.0, 0.8)
 		_column(p, LAVA_Y - 0.4, h + 1.4, 1.45, basalt, 1.2)
@@ -354,4 +364,7 @@ func _physics_process(_delta: float) -> void:
 	for m in get_tree().get_nodes_in_group("mechs"):
 		var p: Vector3 = (m as Node3D).global_position
 		if p.y < LAVA_Y - 0.05 and in_lava(p.x, p.z) and not m.get("is_dead") and float(m.get("health")) > 0.0:
+			# T690: where they go in (balance logs: ~1 lava death a match)
+			print("[lava] %s pos (%.1f, %.1f, %.1f) r %.1f vel (%.1f, %.1f, %.1f)" % [m.name, p.x, p.y, p.z,
+				Vector2(p.x, p.z).length(), m.velocity.x, m.velocity.y, m.velocity.z])
 			m.call("_apply_damage", 1.0e9)

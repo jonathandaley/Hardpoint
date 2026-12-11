@@ -1415,6 +1415,30 @@ func _use_abilities(bot_mech: Node3D, fighting: bool, own_hp_pct: float, has_tar
 						and Engine.get_physics_frames() - _last_dash_frame > DASH_GAP_TICKS
 				if _ability_press:
 					_last_dash_frame = Engine.get_physics_frames()
+		if _ability_press and key in ["jump_heal", "dash", "avalanche"]:
+			var dir: Vector3 = (_aval_at - bot_mech.global_position) if key == "avalanche" else bot_mech.velocity
+			if lands_in_hazard(bot_mech, Vector2(dir.x, dir.z), LEAP_CHECK_M):
+				_ability_press = false
+				_aval_at = Vector3.INF
+
+## T690: a leap, dash or jump heading over ground that kills (Caldera's lava, MapScene.hazard_at) -- along `dir`
+## (none: straight up, lands here) every 2 m out to `reach`. 2 of 9 lava deaths jumped the column ring.
+const LEAP_CHECK_M := 16.0  # m: past the farthest (AVALANCHE's ~14 m; Pegasus ~11; a dash)
+
+static func lands_in_hazard(bot_mech: Node3D, dir: Vector2, reach: float) -> bool:
+	var map: Node = bot_mech.get_tree().get_first_node_in_group("map_scene")
+	if map == null:
+		return false
+	var p := Vector2(bot_mech.global_position.x, bot_mech.global_position.z)
+	if dir.length() < 0.5:
+		return map.hazard_at(p.x, p.y)
+	var d := dir.normalized()
+	var s := 2.0
+	while s <= reach:
+		if map.hazard_at(p.x + d.x * s, p.y + d.y * s):
+			return true
+		s += 2.0
+	return false
 
 ## T680 (user: "This should help fix the closing-the-distance issue"): AVALANCHE at the nearest enemy no farther
 ## off than the leap's carry plus 3/4 of the stomp's reach. Through the windup the bot steers at it -- or stands
