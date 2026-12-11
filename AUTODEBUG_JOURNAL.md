@@ -266,3 +266,6 @@ User kept MG / SHOTGUN as they were and cut ARC's line to "more damage the close
 
 ## 2026-12-11 -- user answers
 T533 distant weapon flicker: "I haven't noticed" -> NEEDS_HUMAN entry closed, no full fix. T656 coins: doubled (T697, built). Kanchenjunga: keep HP, a bit faster (round 1 restarted). Beacon bypassing on other maps -> T696.
+
+## 2026-12-11 -- T650 / T652 round 1, T697
+Round 1 (500 paired jobs): Kanchenjunga walk 1.1 kept (swap 61 / 61, beacons doubled, stomp reach 40%). Taurus 800 HP: no move (11 / 14) -- HP has failed three times; round 2 tries 1000 to test the lever. T697 coins x2 done. Suite 289/290, bot_spread flake (3/3 reruns pass).
