@@ -30,13 +30,13 @@ func _ready() -> void:
 		var map: Node = arena.get("_map")
 		var name := f.get_basename()
 		var shapes := map.find_children("*", "CollisionShape3D", true, false).size()
-		var fog := map.find_children("FogEdge_*", "MeshInstance3D", false, false).size()
+		var fog := map.find_children("FogEdge*", "MeshInstance3D", false, false).size()
 		var before := _surfaces(map)
 		map.merge_static_meshes()
 		var after := _surfaces(map)
 		if map.find_children("*", "CollisionShape3D", true, false).size() != shapes:
 			_fail("%s: collision shapes changed" % name)
-		if map.find_children("FogEdge_*", "MeshInstance3D", false, false).size() != fog:
+		if map.find_children("FogEdge*", "MeshInstance3D", false, false).size() != fog:
 			_fail("%s: fog curtains were merged away" % name)
 		if int(map.get("merged_count")) == 0 or after >= before:
 			_fail("%s: nothing merged (%d -> %d surfaces)" % [name, before, after])

@@ -23,27 +23,38 @@ func _ready() -> void:
 		for i in 3:
 			await get_tree().process_frame
 		var map: Node = arena.get("_map")
-		var curtains: Array = map.find_children("FogEdge_*", "MeshInstance3D", false, false) if map != null else []
-		var sides := {}
-		var opaque := 0
-		for c in curtains:
-			var tint: Color = (c as MeshInstance3D).material_override.get_shader_parameter("tint")
-			sides[String(c.name).get_slice("_", 2)] = true
-			if tint.a >= 0.99:
-				opaque += 1
-		var half: float = float(map.get("edge_half")) if map != null else 0.0
-		var ctr: Vector2 = map.get("center") if map != null and map.get("center") is Vector2 else Vector2.ZERO
-		for c in curtains:
-			var at := Vector2((c as Node3D).position.x, (c as Node3D).position.z) - ctr
-			if maxf(absf(at.x), absf(at.y)) < half - 0.01:
-				_fail("%s: fog curtain %s stands %.1f m inside the wall (the play area)" % [mname, c.name, half - maxf(absf(at.x), absf(at.y))])
-				break
-		if sides.size() < 4 or opaque < 4:
-			_fail("%s: fog curtains on %d sides, %d opaque (want 4 and 4)" % [mname, sides.size(), opaque])
-		var env: Environment = (arena.get_node("WorldEnvironment") as WorldEnvironment).environment
-		if env.fog_enabled and not curtains.is_empty():
-			var t: Color = (curtains[0] as MeshInstance3D).material_override.get_shader_parameter("tint")
-			if not Color(t.r, t.g, t.b).is_equal_approx(Color(env.fog_light_color.r, env.fog_light_color.g, env.fog_light_color.b)):
+		# T698: one mesh (FogEdges), each curtain a quad; its opacity in the vertex color
+		var mi: MeshInstance3D = map.get_node_or_null("FogEdges") if map != null else null
+		if map != null and map.find_children("FogEdge_*", "MeshInstance3D", false, false).size() > 0:
+			_fail("%s: curtains still drawn one by one" % mname)
+		if mi == null or mi.mesh == null:
+			_fail("%s: no fog curtains" % mname)
+		else:
+			var arr: Array = mi.mesh.surface_get_arrays(0)
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var cs: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+			var half: float = float(map.get("edge_half"))
+			var ctr: Vector2 = map.get("center") if map.get("center") is Vector2 else Vector2.ZERO
+			var sides := {}
+			var opaque := 0
+			for q in vs.size() / 6:
+				var a := Vector2.ZERO
+				for k in 6:
+					a += Vector2(vs[q * 6 + k].x, vs[q * 6 + k].z) / 6.0
+				a -= ctr
+				if maxf(absf(a.x), absf(a.y)) < half - 0.01:
+					_fail("%s: fog curtain %d stands %.1f m inside the wall (the play area)" % [mname, q, half - maxf(absf(a.x), absf(a.y))])
+					break
+				sides["%d,%d" % [signi(roundi(a.x / maxf(absf(a.x), absf(a.y)))), signi(roundi(a.y / maxf(absf(a.x), absf(a.y))))]] = true
+				if cs[q * 6].a >= 0.99:
+					opaque += 1
+			if sides.size() < 4 or opaque < 4 or vs.size() != 6 * 4 * MapScene.FOG_LAYERS.size():
+				_fail("%s: fog curtains on %d sides, %d opaque, %d quads (want 4, 4, %d)" % [mname, sides.size(), opaque, vs.size() / 6, 4 * MapScene.FOG_LAYERS.size()])
+			if cs[0].a < 0.99:
+				_fail("%s: the opaque (outermost) curtain isn't written first, so nearer ones won't blend over it" % mname)
+			var env: Environment = (arena.get_node("WorldEnvironment") as WorldEnvironment).environment
+			var t: Color = (mi.material_override as ShaderMaterial).get_shader_parameter("tint")
+			if env.fog_enabled and not Color(t.r, t.g, t.b).is_equal_approx(Color(env.fog_light_color.r, env.fog_light_color.g, env.fog_light_color.b)):
 				_fail("%s: curtains %s, the map's fog %s" % [mname, t, env.fog_light_color])
 		arena.queue_free()
 		for i in 3:

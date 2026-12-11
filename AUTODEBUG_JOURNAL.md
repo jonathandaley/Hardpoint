@@ -269,3 +269,6 @@ T533 distant weapon flicker: "I haven't noticed" -> NEEDS_HUMAN entry closed, no
 
 ## 2026-12-11 -- T650 / T652 round 1, T697
 Round 1 (500 paired jobs): Kanchenjunga walk 1.1 kept (swap 61 / 61, beacons doubled, stomp reach 40%). Taurus 800 HP: no move (11 / 14) -- HP has failed three times; round 2 tries 1000 to test the lever. T697 coins x2 done. Suite 289/290, bot_spread flake (3/3 reruns pass).
+
+## 2026-12-11 -- T696 measured, T698 DONE
+T696: 44 matches over every map -- no misfiring beacon gate after T693; the mid-fight gate is the one bypass (15-53% near centers). Asked the user whether fighting bots should step on. T698: draws 230-310 median in a 5 v 5; fog curtains and blob shadows now one draw each; mechs (~35 each) stay. Suite 290/290.

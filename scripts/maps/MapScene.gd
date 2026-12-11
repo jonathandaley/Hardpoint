@@ -280,7 +280,7 @@ void fragment() {
 	float d = texture(depth_tex, SCREEN_UV).r;
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
 	float behind = (-v.z / v.w) - (-VERTEX.z);  // scene depth past this curtain
-	ALPHA = tint.a * (1.0 - smoothstep(fade.x, fade.y, wy)) * clamp(behind / soft, 0.0, 1.0);
+	ALPHA = COLOR.a * (1.0 - smoothstep(fade.x, fade.y, wy)) * clamp(behind / soft, 0.0, 1.0);  // T698: each curtain's opacity
 }
 """
 
@@ -294,28 +294,38 @@ func add_fog_edges() -> void:
 		col = env.fog_light_color
 	elif env != null and env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
 		col = (env.sky.sky_material as ProceduralSkyMaterial).sky_horizon_color
-	var sh := Shader.new()
-	sh.code = _FOG_SHADER
-	for layer in FOG_LAYERS:
+	# T698: one mesh, one draw (was 16 quads, 4 materials): each curtain's opacity rides its vertex color; the
+	# outermost are written first, so inside one draw the nearer ones blend over them as before
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var h := FOG_FADE.y + 20.0
+	var layers := FOG_LAYERS.duplicate()
+	layers.reverse()
+	for layer in layers:
 		var d: float = layer[0]
-		var mat := ShaderMaterial.new()
-		mat.shader = sh
-		mat.set_shader_parameter("tint", Color(col.r, col.g, col.b, layer[1]))
-		mat.set_shader_parameter("fade", FOG_FADE)
-		var span := (edge_half + d) * 2.0
+		var r := edge_half + d
+		st.set_color(Color(col.r, col.g, col.b, layer[1]))
 		for side in 4:
-			var mi := MeshInstance3D.new()
-			mi.name = "FogEdge_%d_%d" % [int(d), side]
-			var q := QuadMesh.new()
-			q.size = Vector2(span, FOG_FADE.y + 20.0)
-			mi.mesh = q
-			mi.material_override = mat
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var a := side * PI * 0.5
 			var out := Vector3(sin(a), 0.0, cos(a))
-			mi.position = Vector3(center.x, (FOG_FADE.y + 20.0) * 0.5 - 20.0, center.y) + out * (edge_half + d)
-			mi.rotation.y = a
-			add_child(mi)
+			var along := Vector3(cos(a), 0.0, -sin(a)) * r
+			var c := Vector3(center.x, 0.0, center.y) + out * r
+			var lo := Vector3.UP * -20.0
+			var hi := Vector3.UP * (h - 20.0)
+			for v in [c - along + lo, c + along + lo, c + along + hi, c - along + lo, c + along + hi, c - along + hi]:
+				st.add_vertex(v)
+	var mat := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = _FOG_SHADER
+	mat.shader = sh
+	mat.set_shader_parameter("tint", Color(col.r, col.g, col.b, 1.0))
+	mat.set_shader_parameter("fade", FOG_FADE)
+	var mi := MeshInstance3D.new()
+	mi.name = "FogEdges"
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 func make_boundary(half: float, height := 40.0) -> void:
 	edge_half = half  # T405: fog curtains go along these walls

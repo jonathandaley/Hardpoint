@@ -10,14 +10,54 @@ const FADE_H := 8.0     # m of height over which the disc shrinks/fades to its m
 var radius := 1.0
 
 static var _mat: StandardMaterial3D
+# T698 (user 2026-12-11: "check for easy draw call wins again"): every disc is one instance of a shared
+# MultiMesh -- one draw for all mechs (was one each). This node still keeps the disc's transform, visible and
+# transparency (what the probes read); it just has no mesh of its own.
+const MAX_DISCS := 64
+static var _mmi: MultiMeshInstance3D
+static var _slots: Array = []
+var _slot := -1
 
 func _ready() -> void:
 	top_level = true
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var q := QuadMesh.new()
-	q.orientation = PlaneMesh.FACE_Y
-	mesh = q
-	material_override = _material()
+	if _mmi == null or not is_instance_valid(_mmi):
+		var q := QuadMesh.new()
+		q.orientation = PlaneMesh.FACE_Y
+		q.material = _material()
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = q
+		mm.instance_count = MAX_DISCS
+		mm.visible_instance_count = 0
+		_mmi = MultiMeshInstance3D.new()
+		_mmi.multimesh = mm
+		_mmi.top_level = true
+		_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_mmi.custom_aabb = AABB(Vector3(-5000, -1000, -5000), Vector3(10000, 2000, 10000))  # never culled as a whole
+		get_parent().get_parent().add_child.call_deferred(_mmi)
+		_slots.clear()
+	_slot = _slots.find(null)
+	if _slot < 0 and _slots.size() < MAX_DISCS:
+		_slot = _slots.size()
+		_slots.append(null)
+	if _slot >= 0:
+		_slots[_slot] = self
+		_mmi.multimesh.visible_instance_count = maxi(_mmi.multimesh.visible_instance_count, _slot + 1)
+
+func _exit_tree() -> void:
+	_put(false)
+	if _slot >= 0 and _slot < _slots.size() and _slots[_slot] == self:
+		_slots[_slot] = null
+
+## Writes this disc into its MultiMesh instance (shown = its transform and fade; hidden = scaled to nothing).
+func _put(shown: bool) -> void:
+	if _slot < 0 or _mmi == null or not is_instance_valid(_mmi):
+		return
+	var mm := _mmi.multimesh
+	mm.set_instance_transform(_slot, global_transform if shown else Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+	mm.set_instance_color(_slot, Color(1, 1, 1, 1.0 - transparency))
 
 static func _material() -> StandardMaterial3D:
 	if _mat == null:
@@ -35,12 +75,14 @@ static func _material() -> StandardMaterial3D:
 		_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_mat.albedo_texture = tex
+		_mat.vertex_color_use_as_albedo = true  # T698: the instance color's alpha is the fade
 	return _mat
 
 func _process(_delta: float) -> void:
 	var m := get_parent() as Node3D
 	if m == null or not m.visible or m.get("is_stealthy"):
 		visible = false
+		_put(false)
 		return
 	var from := m.global_position + Vector3.UP * 0.5
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * (MAX_DROP + 0.5), 1)
@@ -48,6 +90,7 @@ func _process(_delta: float) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty():
 		visible = false
+		_put(false)
 		return
 	var n: Vector3 = hit.normal
 	var x := n.cross(Vector3.FORWARD) if absf(n.dot(Vector3.FORWARD)) < 0.99 else Vector3.RIGHT
@@ -57,3 +100,4 @@ func _process(_delta: float) -> void:
 	var d := 2.0 * radius * k
 	global_transform = Transform3D(Basis(x * d, n, x.cross(n) * d), hit.position + n * 0.04)
 	transparency = 1.0 - k
+	_put(true)
