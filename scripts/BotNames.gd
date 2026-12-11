@@ -40,19 +40,22 @@ const NAMES := [
 # T335: ELITE bots -- a short list of good gamertags, each a pilot with a fixed build (skill ->
 # level 1..12, Game.SKILL_TREE) that comes with the name every match: the upgrades are what make
 # Elite > Hard (T282). 12 names cover a full 6v6 of bots.
+# T691 (user 2026-12-10: ABILITY RECHARGE halved, "see if any elites need more skills now that it's worse"): each
+# pilot with it got half its recharge levels back where its style points -- Sable damage +6, Wraith health 6,
+# Paragon damage / health +2, Corsair damage +2 and health 3.
 const ELITE := {
 	"Inexorable": {"health": 12, "move_speed": 12, "beacon_capture": 12, "contested_hold": 12},
 	"Vantablack": {"damage": 12, "projectile_speed": 12, "spread_reduction": 12, "health": 6},
-	"Sable":      {"ability_recharge": 12, "reload_speed": 12, "lock_speed": 12, "damage": 6},
+	"Sable":      {"ability_recharge": 12, "reload_speed": 12, "lock_speed": 12, "damage": 12},
 	"Deadlock":   {"damage": 12, "lock_speed": 12, "reload_speed": 10, "health": 6},
 	"Bastion":    {"health": 12, "shield_capacity": 12, "repair_rate": 12},
-	"Wraith":     {"damage": 10, "move_speed": 12, "ability_recharge": 12},
+	"Wraith":     {"damage": 10, "move_speed": 12, "ability_recharge": 12, "health": 6},
 	"Halcyon":    {"health": 12, "repair_rate": 12, "move_speed": 10},
 	"Nocturne":   {"damage": 12, "projectile_speed": 8, "spread_reduction": 12, "reload_speed": 8},
-	"Paragon":    {"damage": 8, "health": 8, "move_speed": 8, "reload_speed": 8, "ability_recharge": 8},
+	"Paragon":    {"damage": 10, "health": 10, "move_speed": 8, "reload_speed": 8, "ability_recharge": 8},
 	"Tempest":    {"damage": 10, "projectile_speed": 12, "move_speed": 12},
 	"Obsidian":   {"health": 12, "shield_capacity": 12, "damage": 8},
-	"Corsair":    {"damage": 10, "reload_speed": 12, "ability_recharge": 10},
+	"Corsair":    {"damage": 12, "reload_speed": 12, "ability_recharge": 10, "health": 3},
 }
 
 # T350 (HUMAN_FOUND 2026-11-08: "Elites definitely should have preset hangars ... modified AI with

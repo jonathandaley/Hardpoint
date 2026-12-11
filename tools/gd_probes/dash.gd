@@ -238,7 +238,7 @@ func _ready() -> void:
 		m.set("pilot_skills", r[4])
 		m.call("configure_abilities", [Dash] if r[5] else [])
 		if r[5]:  # steady state: both charges just spent
-			var c := float(Dash.cooldown) * (1.0 - float(m.call("skill", "ability_recharge")) * Dash.recharge_skill_k)
+			var c := float(Dash.cooldown) * (1.0 - float(m.call("skill", "ability_recharge")))
 			(m.get("_ability_charges") as Dictionary)["dash"] = [0, c, Dash.charges, c]
 			(m.get("_ability_cooldowns") as Dictionary)["dash"] = c
 		_place(m, Vector3(-600 + 400 * i, DECK_Y + 100.5, 0))

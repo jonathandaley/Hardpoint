@@ -1777,7 +1777,7 @@ func _activate_ability(ability: Resource) -> void:
 
 ## The recharge after a use (or after a duration ability ends), the pilot's skill off (T332).
 func ability_cooldown(ability: Resource) -> float:
-	return ability.cooldown * maxf(0.0, 1.0 - skill("ability_recharge") * ability.recharge_skill_k)  # T332, T454
+	return ability.cooldown * maxf(0.0, 1.0 - skill("ability_recharge"))  # T332; T691: every ability alike (dash's 1/4 gone)
 
 ## T454: one charge recharging at a time, the next right after; the cooldown shows 0 while any is
 ## left. Server, and (T468) a client's HUD copies.

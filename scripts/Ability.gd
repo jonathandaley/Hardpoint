@@ -14,6 +14,3 @@ const TRIGGER_PASSIVE: int = 1
 ## at a time (`cooldown` each), starting the moment one is spent, the next straight after.
 ## ponytail: instant abilities only (a duration ability's cooldown starts in _deactivate_ability).
 @export var charges: int = 1
-## T454: how much of the pilot's ABILITY RECHARGE skill applies (DASH 0.25: max -15%, so a fully
-## skilled Swift stays slower than a fully skilled Slip over distance; user: "slower than slip").
-@export var recharge_skill_k: float = 1.0

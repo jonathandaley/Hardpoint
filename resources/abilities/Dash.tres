@@ -9,4 +9,3 @@ trigger = 0
 effect_key = "dash"
 cooldown = 5.0
 charges = 2
-recharge_skill_k = 0.25

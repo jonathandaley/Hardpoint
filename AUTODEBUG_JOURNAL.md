@@ -232,3 +232,6 @@ Charges: HUD shows the spent charge's recharge ("+1 IN") for wall and dash; Eige
 
 ## 2026-12-10 -- T690 Caldera lava deaths -- DONE
 The "falls" were the lava kill (T485, wanted). Logged 9 in 8 matches: 3 off the unrailed island edge, 4 through a slot beside each causeway end at the column ring, 2 jumping the ring. Island railed, slot closed by one more column, bots don't leap / dash toward a hazard. Rerun: 1 death in 8. Probe red on old code. Suite 280/281 (rejoin_reassign_gap p95 0.18 m flake, 3/3 reruns pass).
+
+## 2026-12-10 -- T691 + T686 -- DONE
+Recharge skill halved (max 30%), dash's quarter-strength exception gone; Slip still out-walks a maxed dashing Swift (251 vs 232 m/min). Four elites with the skill got half its levels back in style-fitting skills (value, not measured: T650 measures). ALL WEAPONS table scrolls and fits the screen; the wheel had closed it. Suite 283/283, selftest GREEN.

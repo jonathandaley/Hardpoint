@@ -39,8 +39,8 @@ const SKILL_TREE: Dictionary = {
 		"desc": "Beacons turn to your team faster while you stand in them."},
 	"contested_hold":   {"parents": ["beacon_capture"],             "any_parent": false, "label": "Contested Hold",    "per_level": 0.5,
 		"desc": "When enemies step into a beacon you are holding, it stays put for this long before it starts to turn."},
-	"ability_recharge": {"parents": ["damage", "health"],           "any_parent": true,  "label": "Ability Recharge",  "per_level": 0.05,
-		"desc": "Abilities come back sooner (dash gains a quarter as much)."},
+	"ability_recharge": {"parents": ["damage", "health"],           "any_parent": true,  "label": "Ability Recharge",  "per_level": 0.025,  # T691 (user): was 0.05
+		"desc": "Abilities come back sooner."},
 	"powerup_duration": {"parents": ["ability_recharge"],           "any_parent": false, "label": "Powerup Duration",  "per_level": 0.05,
 		"desc": "Pickup boosts (damage, speed and the rest) last longer than their 10 s."},
 	"coin_pickup":      {"parents": ["ability_recharge"],           "any_parent": false, "label": "Coin Pickup",       "per_level": 0.03,

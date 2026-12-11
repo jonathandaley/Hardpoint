@@ -1078,7 +1078,13 @@ func _open_weapon_table() -> void:
 	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 1)
-	_weapon_table.add_child(grid)
+	# T686 (user 2026-12-10: "the \"all weapons\" list isn't scrollable."): taller than the 640 x 360 screen -- it
+	# scrolls (wheel / bar), sized to fit
+	var scroll := ScrollContainer.new()
+	scroll.name = "Scroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_weapon_table.add_child(scroll)
+	scroll.add_child(grid)
 	var cell := func(t: String, dim := false) -> void:
 		var l := Label.new()
 		l.text = t
@@ -1101,12 +1107,19 @@ func _open_weapon_table() -> void:
 			cell.call(str(int(s["mag"])))
 			cell.call("yes" if s["lock"] else "")
 	add_child(_weapon_table)
+	var gs := grid.get_combined_minimum_size()
+	scroll.custom_minimum_size = Vector2(gs.x + 14.0, minf(gs.y, get_viewport_rect().size.y - 24.0))
 	_weapon_table.reset_size()
 	_weapon_table.position = ((get_viewport_rect().size - _weapon_table.size) * 0.5).round()
 
 func _input(e: InputEvent) -> void:
 	if _weapon_table != null and is_instance_valid(_weapon_table) and _weapon_table.visible:
-		if (e is InputEventMouseButton and e.pressed) or e.is_action_pressed("ui_cancel"):
+		var mb := e as InputEventMouseButton
+		if mb != null and mb.pressed and (mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN,
+				MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT] \
+				or (_weapon_table.get_node("Scroll") as ScrollContainer).get_v_scroll_bar().get_global_rect().has_point(mb.position)):
+			return  # T686: the wheel and the scrollbar scroll it (any press closed it)
+		if (mb != null and mb.pressed) or e.is_action_pressed("ui_cancel"):
 			_weapon_table.queue_free()
 			_weapon_table = null
 			get_viewport().set_input_as_handled()
