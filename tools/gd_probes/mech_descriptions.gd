@@ -26,6 +26,21 @@ func _ready() -> void:
 		if d.count(". ") + d.count(".\n") < 1 or d.length() < 120:
 			bad.append("%s: one short line, no lore (%d chars)" % [name, d.length()])
 	var Hangar: Script = load("res://scripts/Hangar.gd")
+	# T685 (user 2026-12-10: "Descriptions should not reference any specific weapon/mech combos"): no weapon
+	# text names a mech, no mech text names a weapon (any mech mounts any gun that fits)
+	var mech_names: Array = []
+	for path in Lobby.ROSTER:
+		mech_names.append(String(load(path).display_name))
+	var wdesc: Dictionary = Hangar.get_script_constant_map()["WEAPON_DESC"]
+	for w in wdesc:
+		for m in mech_names:
+			if String(wdesc[w]).contains(m):
+				bad.append("weapon %s names mech %s" % [w, m])
+	for path in Lobby.ROSTER:
+		var md2: Resource = load(path)
+		for w in wdesc:
+			if String(md2.description).contains(String(w)):
+				bad.append("mech %s names weapon %s" % [md2.display_name, w])
 	for i in Lobby.WEAPON_CATALOG.size():
 		var tip: String = Hangar.call("weapon_tip", i)
 		var parts := tip.split("\n\n")
