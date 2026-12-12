@@ -27,7 +27,13 @@ func _ready() -> void:
 	var out := Vector3(signf(p.x) if absf(p.x) > 1.0 else 1.0, 0.0, 0.0)
 	cam.global_position = p + Vector3.UP * 6.0 - out * 10.0
 	cam.look_at(p + out * 40.0 + Vector3.UP * 2.0)
-	if "edge" in args:  # the map's +x edge from 25 m inside, the fog curtains filling the view
+	if "beacon" in args:  # T705: the nearest beacon from 14 m, a little above
+		var bs := get_tree().get_nodes_in_group("beacons")
+		bs.sort_custom(func(a, b): return a.global_position.distance_to(me.global_position) < b.global_position.distance_to(me.global_position))
+		var bp: Vector3 = bs[0].global_position
+		cam.global_position = bp + Vector3(11.0, 5.0, 9.0)
+		cam.look_at(bp + Vector3.UP * 4.0)
+	elif "edge" in args:  # the map's +x edge from 25 m inside, the fog curtains filling the view
 		var mp: Node = arena.get("_map")
 		var c: Vector2 = mp.get("center") if mp.get("center") is Vector2 else Vector2.ZERO
 		var e: float = float(mp.get("edge_half"))

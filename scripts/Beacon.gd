@@ -23,22 +23,14 @@ const BEAM_HEIGHT := 30.0
 const CIRCLE_RADIUS := 6.0  # T314 (HUMAN_FOUND 2026-11-05: takeover ring "double in diameter"); = the CaptureZone radius
 const RING_Y := 0.25  # T229: clears every map's beacon pads (probe beacon_ring)
 
-@onready var _cap_mesh: MeshInstance3D = $Visual/Cap
-var _cap_mat: StandardMaterial3D
 var _beam_mat: StandardMaterial3D
 var _circle_mat: StandardMaterial3D
-var _lamp_mat: StandardMaterial3D
-static var _plinth_mat: StandardMaterial3D
 
 func _ready() -> void:
 	add_to_group("beacons")
-	var existing: Material = _cap_mesh.get_surface_override_material(0)
-	if existing == null:
-		existing = _cap_mesh.mesh.surface_get_material(0)
-	_cap_mat = (existing.duplicate() if existing != null else StandardMaterial3D.new()) as StandardMaterial3D
-	_cap_mesh.set_surface_override_material(0, _cap_mat)
-
-	# Sky beam - tall emissive column rising from beacon
+	# T705 (user 2026-12-11: "The beacons look kind of silly; make the vertical be just a pole with no
+	# ornamentation."): the one vertical is this team-colored pole from the ground up (the gray stub, cap,
+	# plinth and top lamp of T450 are gone)
 	_beam_mat = StandardMaterial3D.new()
 	_beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_beam_mat.emission_enabled = true
@@ -67,57 +59,9 @@ func _ready() -> void:
 	circle_mi.position = Vector3(0.0, RING_Y, 0.0)
 	$Visual.add_child(circle_mi)
 
-	# T450 (user 2026-11-17: yes to "a plinth at the base and a team-coloured light at the top"):
-	# a dark octagonal plinth round the pole's foot, and a bright lamp where the beam ends that
-	# takes the beacon's color in _update_visuals (no new network state: it follows `state`).
-	# Visual only; +2 draws a beacon (scripted, so not merged).
-	if _plinth_mat == null:
-		_plinth_mat = StandardMaterial3D.new()
-		_plinth_mat.albedo_color = Color(0.22, 0.23, 0.25)
-		_plinth_mat.metallic = 0.6
-		_plinth_mat.roughness = 0.5
-	var pm := CylinderMesh.new()
-	pm.top_radius = 0.9
-	pm.bottom_radius = 1.3
-	pm.height = 0.6
-	pm.radial_segments = 8
-	pm.rings = 1
-	var plinth := MeshInstance3D.new()
-	plinth.mesh = pm
-	plinth.set_surface_override_material(0, _plinth_mat)
-	plinth.position.y = 0.3
-	$Visual.add_child(plinth)
-	_lamp_mat = StandardMaterial3D.new()
-	_lamp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_lamp_mat.emission_enabled = true
-	_lamp_mat.disable_fog = true  # reads from across the map, Swamp's murk included
-	var lm := SphereMesh.new()
-	lm.radius = 0.75
-	lm.height = 1.5
-	lm.radial_segments = 8
-	lm.rings = 4
-	var lamp := MeshInstance3D.new()
-	lamp.mesh = lm
-	lamp.set_surface_override_material(0, _lamp_mat)
-	lamp.position.y = BEAM_HEIGHT
-	$Visual.add_child(lamp)
-	_fit_lamp.call_deferred(lamp)
-
 	$CaptureZone.body_entered.connect(_on_body_entered)
 	$CaptureZone.body_exited.connect(_on_body_exited)
 	_update_visuals()
-
-## T451 (Corvette survey): indoors the lamp sat above the 10 m ceiling, out of sight. Once physics
-## is up, a ray from the pole's top to the beam's top finds any roof and hangs the lamp under it.
-func _fit_lamp(lamp: MeshInstance3D) -> void:
-	await get_tree().physics_frame
-	if not is_inside_tree():
-		return
-	var from := global_position + Vector3.UP * 4.0
-	var q := PhysicsRayQueryParameters3D.create(from, global_position + Vector3.UP * BEAM_HEIGHT, 1)
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	if not hit.is_empty():
-		lamp.global_position.y = (hit["position"] as Vector3).y - 1.0
 
 func _process(delta: float) -> void:
 	# T40: capture logic runs server-only; clients receive state via _sync_state RPC.
@@ -245,7 +189,6 @@ func _update_visuals() -> void:
 			col = Game.team_color(1)
 		State.CONTESTED:
 			col = Color(1.0, 0.85, 0.0)
-	_cap_mat.albedo_color = col
 	if _beam_mat != null:
 		_beam_mat.albedo_color = col
 		_beam_mat.emission = col
@@ -254,12 +197,6 @@ func _update_visuals() -> void:
 		_circle_mat.albedo_color = col
 		_circle_mat.emission = col
 		_circle_mat.emission_energy_multiplier = 1.2
-	if _lamp_mat != null:  # T450: brighter than the beam; neutral a pale white so it still reads
-		var lc := col.lightened(0.35) if state == State.NEUTRAL else col
-		_lamp_mat.albedo_color = lc
-		_lamp_mat.emission = lc
-		_lamp_mat.emission_energy_multiplier = 2.5
-
 # T105: periodic progress sync so clients see capture bar move in real-time (V33).
 @rpc("authority", "unreliable_ordered")
 func _sync_progress(progress: float, capturing_team: int) -> void:
