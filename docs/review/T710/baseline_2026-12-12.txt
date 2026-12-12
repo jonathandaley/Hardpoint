@@ -1,0 +1,12 @@
+
+-- all metrics --
+title -> hangar 1451 ms
+loadout_clicks       2.0     (limit 3.0)
+start_clicks         5.0     (limit 6.0) incl. PLAY
+start_s              4.1 s   (limit 20.0) map MathTemple
+move_frames          1.0 fr  (limit 6.0) [1, 1, 1, 1, 1]
+cam_jitter_mm       16.3 mm  (limit 25.0) worst 77.5
+fire_frames          1.0 fr  (limit 4.0) [1, 1, 1, 1, 1]
+frames 328, median 133.3 ms, max 148.1 ms
+frame_p99_x          1.1 x   (limit 2.0) p99 146.0 ms
+hitches              0.0     (limit 30.0) over 400 ms
