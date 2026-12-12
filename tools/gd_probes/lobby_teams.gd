@@ -86,7 +86,12 @@ func _ready() -> void:
 		var me := multiplayer.get_unique_id()
 		if int(Game.mp_lobby["peers"].get(me, {}).get("team_pref", -1)) != 1:
 			bad.append("TEAM: B left the host's wish at %s" % str(Game.mp_lobby["peers"].get(me, {}).get("team_pref")))
-		(l.find_child("BotSlotsBtn", true, false) as Button).pressed.emit()
+		# T730 (HUMAN_FOUND: "Put the 'Bot Slots' button on the other side of the teams size picker"): after the picker
+		var bsb := l.find_child("BotSlotsBtn", true, false) as Button
+		var tss := l.find_child("TeamSizeSpin", true, false) as Control
+		if tss != null and bsb.get_parent() == tss.get_parent() and bsb.get_index() < tss.get_index():
+			bad.append("BOT SLOTS sits before the TEAM SIZE picker (reads as its label)")
+		bsb.pressed.emit()
 		await get_tree().process_frame
 		if l.find_child("Diff_1_0", true, false) == null:
 			bad.append("BOT SLOTS shows no slot rows")

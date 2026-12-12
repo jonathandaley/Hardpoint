@@ -21,7 +21,6 @@ var _match_over: bool = false
 # lengths (T338); multiplayer playtests may still move it.
 var deathmatch := false
 var _countdown_music := false  # T719
-const COUNTDOWN_MUSIC_S := 61.5  # the 60 s track ends on the time limit (after the 1.5 s crossfade)
 const DM_TIME_S := 900.0
 # T434 beacon rush (user 2026-11-16): beacons mode, plus a team spawns at any beacon it holds.
 # Spawn indices: the map's home points first, then every beacon in map order (same on every peer,
@@ -625,7 +624,7 @@ func _process(_delta: float) -> void:
 	_check_host_silence()  # T214
 	# T719: deathmatch's last minute gets its own track (the HUD clock's sum; elapsed is synced to clients)
 	if deathmatch and not _countdown_music and match_node != null and match_node.time_limit > 0.0 \
-			and match_node.time_limit - match_node.elapsed <= COUNTDOWN_MUSIC_S and match_node.elapsed > 1.0:
+			and match_node.time_limit - match_node.elapsed <= SoundManager.music_length("countdown") and match_node.elapsed > 1.0:
 		_countdown_music = true
 		SoundManager.play_music("countdown", false)
 	_refresh_spawn_picker()  # T677

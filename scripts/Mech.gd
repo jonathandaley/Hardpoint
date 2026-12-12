@@ -313,6 +313,9 @@ func _tilt_guns() -> void:
 	var inv := torso.global_transform.basis.orthonormalized().inverse()
 	for hp in torso.get_children():
 		if hp is Node3D and String(hp.name).begins_with("Hardpoint"):
+			if hp.get_children().any(func(c: Node) -> bool: return c is OrbitalStrike):
+				(hp as Node3D).rotation.x = 0.0  # T733 (HUMAN_FOUND: "Orbital strike shouldn't tilt with aim."): it aims on the map
+				continue
 			var d: Vector3 = inv * (aim - (hp as Node3D).global_position)
 			(hp as Node3D).rotation.x = clampf(atan2(d.y, maxf(-d.z, 0.5)), -gun_tilt_max, gun_tilt_max)
 

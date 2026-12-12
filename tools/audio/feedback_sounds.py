@@ -1,5 +1,5 @@
-"""T717: two short feedback sounds, synthesized (stand-ins until the user's own sound files, handoff s7).
-  hit_tick.wav    -- 30 ms quiet tick: a 3.2 kHz ping with a 2 ms attack and a fast decay, a little noise.
+"""T717: a short feedback sound, synthesized (a stand-in until the user's own sound files, handoff s7).
+  (T727: the hit tick is gone -- the user found it annoying; a hit plays the impact thump.)
   reload_done.wav -- 140 ms clunk: a low thud (95 Hz, falling) under a metallic click-lock (two
                      inharmonic partials, 2.1 / 3.4 kHz) 25 ms later.
 Both start at once (no leading silence: a late sound feels laggy).
@@ -22,13 +22,6 @@ def env(t, attack, decay):
     return min(1.0, t / attack) * math.exp(-t / decay)
 
 
-def tick():
-    r = random.Random(717)
-    n = int(0.030 * RATE)
-    return [env(i / RATE, 0.002, 0.006) * (math.sin(2 * math.pi * 3200 * i / RATE) + 0.25 * r.uniform(-1, 1))
-            for i in range(n)]
-
-
 def clunk():
     r = random.Random(7171)
     n = int(0.140 * RATE)
@@ -45,8 +38,7 @@ def clunk():
 
 
 if __name__ == "__main__":
-    t, c = tick(), clunk()
-    assert len(t) == int(0.030 * RATE) and abs(t[1]) > 0 and abs(c[1]) > 0  # sound from the first samples
-    write(os.path.join(ROOT, "ui", "hit_tick.wav"), t, 0.5)
+    c = clunk()
+    assert abs(c[1]) > 0  # sound from the first samples
     write(os.path.join(ROOT, "mech", "reload_done.wav"), c, 0.8)
-    print("wrote hit_tick.wav (%d ms), reload_done.wav (%d ms)" % (len(t) * 1000 // RATE, len(c) * 1000 // RATE))
+    print("wrote reload_done.wav (%d ms)" % (len(c) * 1000 // RATE))

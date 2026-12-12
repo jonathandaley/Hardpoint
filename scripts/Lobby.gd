@@ -180,8 +180,7 @@ func _build_team_pick() -> void:
 		b.name = "BotSlotsBtn"
 		b.text = "BOT SLOTS"
 		b.add_theme_font_size_override("font_size", 12)
-		$HostControls/TeamSizeRow.add_child(b)
-		$HostControls/TeamSizeRow.move_child(b, 1)
+		$HostControls/TeamSizeRow.add_child(b)  # T730: after the TEAM SIZE picker (between them it read as its label)
 		b.pressed.connect(_open_bot_slots)
 		# T507 (user: "Should be able to pick different numbers of bots per side in multiplayer."): with
 		# Bot Fill off, the host sets each side's bot count (as the SP picker's ALLY / ENEMY BOTS, T251)

@@ -35,7 +35,6 @@ const _SFX_PATHS: Dictionary = {
 	"footstep_heavy_1": "res://audio/sfx/mech/footstep_heavy_1.wav",
 	"footstep_heavy_2": "res://audio/sfx/mech/footstep_heavy_2.wav",
 	"ui_click":        "res://audio/sfx/ui/click.wav",
-	"hit_tick":        "res://audio/sfx/ui/hit_tick.wav",  # T717: synthesized (tools/audio/feedback_sounds.py)
 	"reload_done":     "res://audio/sfx/mech/reload_done.wav",  # T717: synthesized
 }
 
@@ -174,6 +173,12 @@ func music_danger() -> void:
 		_pings.pop_front()
 	if _pings.size() >= DANGER_SHOTS or combat_mix > 0.0 or _music_t - _last_danger_t < COMBAT_HOLD_S:
 		_last_danger_t = _music_t
+
+## T735 (HUMAN_FOUND: "Deathmatch countdown music stopped 1-2 seconds before the finish."): a track's length,
+## so the countdown starts exactly that long before the buzzer (it plays from its first sample while it fades in).
+func music_length(key: String) -> float:
+	var s := _music_stream(key, false)
+	return s.get_length() if s != null else 0.0
 
 func current_music() -> String:
 	return _music_main.stream.resource_path.get_file().get_basename() if _music_main != null else ""

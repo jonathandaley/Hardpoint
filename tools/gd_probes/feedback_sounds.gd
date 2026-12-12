@@ -1,6 +1,6 @@
 extends Node
 # T717 probe (handoff s7: a quiet rate-limited hit tick and a reload-complete clunk, each with a
-# Settings toggle): HUD.register_hit plays "hit_tick" once for a burst inside HIT_TICK_GAP_MS and
+# Settings toggle): HUD.register_hit plays the impact thump "hit_impact" (T727; was a "hit_tick") once for a burst inside HIT_TICK_GAP_MS and
 # again after it; a FIXED-magazine weapon's reload end emits reload_done, which the HUD turns into
 # "reload_done"; both stay silent with their setting OFF; the settings survive save / load; both
 # sounds start on their first sample (no leading silence).
@@ -34,21 +34,23 @@ func _ready() -> void:
 	hud.register_hit()
 	hud.register_hit()
 	await get_tree().process_frame
-	if _count("hit_tick") != 1:
-		_fail("a 3-hit burst played %d ticks (want 1)" % _count("hit_tick"))
+	if FileAccess.file_exists("res://audio/sfx/ui/hit_tick.wav"):
+		_fail("the T717 hit tick file is still there (T727: the thump replaced it)")
+	if _count("hit_impact") != 1:
+		_fail("a 3-hit burst played %d ticks (want 1)" % _count("hit_impact"))
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < int(hud.HIT_TICK_GAP_MS) + 15:
 		await get_tree().process_frame
 	hud.register_hit()
 	await get_tree().process_frame
-	if _count("hit_tick") != 2:
-		_fail("a hit after the gap didn't tick (%d)" % _count("hit_tick"))
+	if _count("hit_impact") != 2:
+		_fail("a hit after the gap didn't tick (%d)" % _count("hit_impact"))
 	Game.settings["hit_sound"] = false
 	await get_tree().create_timer(0.1).timeout
-	var before := _count("hit_tick")
+	var before := _count("hit_impact")
 	hud.register_hit()
 	await get_tree().process_frame
-	if _count("hit_tick") != before:
+	if _count("hit_impact") != before:
 		_fail("HIT SOUND OFF still ticked")
 	# reload: the weapon's reload end -> the HUD's clunk
 	var w: Node = (load("res://scenes/weapons/PatienceHeavy.tscn") as PackedScene).instantiate()  # FIXED magazine, 3.5 s reload
@@ -79,10 +81,10 @@ func _ready() -> void:
 	if Game.settings["hit_sound"] or Game.settings["reload_sound"]:
 		_fail("the toggles didn't survive save / load")
 	# no leading silence
-	for p in ["res://audio/sfx/ui/hit_tick.wav", "res://audio/sfx/mech/reload_done.wav"]:
+	for p in ["res://audio/sfx/mech/reload_done.wav"]:
 		var s := load(p) as AudioStreamWAV
 		var d := s.data
 		if d.size() < 8 or (d.decode_s16(2) == 0 and d.decode_s16(4) == 0):
 			_fail("%s starts silent" % p.get_file())
-	print("[probe] feedback_sounds done (ticks %d, clunk via reload_done)" % _count("hit_tick"))
+	print("[probe] feedback_sounds done (ticks %d, clunk via reload_done)" % _count("hit_impact"))
 	get_tree().quit(0)

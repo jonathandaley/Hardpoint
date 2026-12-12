@@ -118,6 +118,14 @@ func _ready() -> void:
 	SoundManager.play_music("hangar")
 	if SoundManager._music_main != hp:
 		_fail("asking for the playing track again restarted it")
+	# T735 (HUMAN_FOUND: "Deathmatch countdown music stopped 1-2 seconds before the finish."): Arena starts it
+	# music_length("countdown") before the buzzer -- the whole track, which plays from its first sample
+	var cl: float = SoundManager.music_length("countdown")
+	if absf(cl - 60.0) > 0.5:
+		_fail("the countdown track is %.1f s (want ~60)" % cl)
+	var arena_src: String = (load("res://scenes/arena/Arena.gd") as GDScript).source_code
+	if not arena_src.contains("music_length(\"countdown\")"):
+		_fail("Arena doesn't time the countdown by the track's own length")
 	print("[probe] music_layers done (in %.1f s, hold %.0f s, out %.1f s, max step %.4f / frame)" % [
 		SoundManager.COMBAT_IN_S, SoundManager.COMBAT_HOLD_S, SoundManager.COMBAT_OUT_S, worst])
 	get_tree().quit(0)
