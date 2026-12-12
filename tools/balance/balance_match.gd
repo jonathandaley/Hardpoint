@@ -295,7 +295,8 @@ func _census(arena: Node, t: int) -> void:
 			if not m.is_dead and _born.has(m):  # stall share: alive, < 0.15 m since the last census
 				var st: Array = _still.get(m, [0, 0, m.global_position])
 				# T651: a planted ANCHOR stands still on purpose -- not a stall (v3_r4 read Denali 27% "stuck")
-				var planted: bool = float((m.get("_ability_active_timers") as Dictionary).get("anchor", 0.0)) > 0.0
+				# T707: since T703 the toggle plant is `anchored`; the timer only runs in the 3 s wear-off
+				var planted: bool = bool(m.get("anchored")) or float((m.get("_ability_active_timers") as Dictionary).get("anchor", 0.0)) > 0.0
 				if not planted:
 					st[0] += 1
 				if not planted and (m.global_position - (st[2] as Vector3)).length() < 0.15:

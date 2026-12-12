@@ -1,0 +1,88 @@
+T650 round 4 (2026-12-12): r3's 750 jobs (paired seeds) on f4c4b20 = T706 (bot Denalis let go of the anchor). swap elite/human, 50 = average.
+
+
+== all build/balance/v3_r6/base500  build/balance/v3_r6/r3  build/balance/v3_r6/r4
+Cesh                47/50       43/80       41/68
+Denali              72/59       41/24       37/20
+Eiger               54/48       47/31       39/28
+Everest             27/27       24/11       28/12
+Heron               57/59       23/25       22/29
+Hippogriff          55/59       57/59       51/58
+Hornet              41/40       52/55       59/62
+Kanchenjunga        57/56       39/41       38/40
+Kestrel             28/36       39/37       44/39
+Pegasus             64/34       60/65       56/68
+Seeker              62/66       89/86       90/88
+Slip                65/74       96/97       97/97
+Swift               27/62       65/93       79/95
+Taurus              13/18       45/51       51/56
+Vesuvius            76/71       55/31       43/29
+
+== beacons build/balance/v3_r6/base500  build/balance/v3_r6/r3  build/balance/v3_r6/r4
+Cesh                96/94       56/88       57/85
+Denali                8/4         2/1         3/1
+Eiger               34/26       40/13       30/21
+Everest               4/3         4/1         6/1
+Heron               15/10         7/6        8/15
+Hippogriff          74/74       78/87       60/73
+Hornet              95/77       87/77       92/71
+Kanchenjunga        15/17        15/9       15/13
+Kestrel             56/47       71/67       73/56
+Pegasus             98/71       84/86       75/66
+Seeker              95/98       96/96       94/98
+Slip              100/100     100/100     100/100
+Swift               97/99      92/100       98/99
+Taurus              20/26       71/73       86/88
+Vesuvius             10/8        19/4        10/3
+
+== deathmatch build/balance/v3_r6/base500  build/balance/v3_r6/r3  build/balance/v3_r6/r4
+Cesh                 4/14        4/16        6/13
+Denali              95/90       95/93       96/91
+Eiger               68/63       57/61       56/45
+Everest             61/64       86/61       89/74
+Heron               86/88       65/76       60/77
+Hippogriff          35/38       26/44       37/45
+Hornet               9/16       13/16        7/11
+Kanchenjunga        83/80       66/76       60/71
+Kestrel             13/33       22/31       26/43
+Pegasus             19/23       20/20       18/30
+Seeker               22/9       14/23       17/18
+Slip                  2/4         1/2         1/4
+Swift                 1/4         2/4         1/7
+Taurus               9/11       12/13        10/7
+Vesuvius            98/96       94/90       92/92
+
+== rush (r3 -> r4)
+Cesh elite 87|76
+Cesh human 95|84
+Denali elite 7|3
+Denali human 4|2
+Eiger elite 31|25
+Eiger human 20|19
+Everest elite 3|3
+Everest human 3|2
+Heron elite 9|8
+Heron human 8|7
+Hippogriff elite 68|63
+Hippogriff human 64|77
+Hornet elite 74|88
+Hornet human 75|92
+Kanchenjunga elite 28|36
+Kanchenjunga human 26|25
+Kestrel elite 46|48
+Kestrel human 42|49
+Pegasus elite 73|80
+Pegasus human 73|91
+Seeker elite 97|99
+Seeker human 97|98
+Slip elite 100|100
+Slip human 100|100
+Swift elite 96|99
+Swift human 99|99
+Taurus elite 77|83
+Taurus human 83|90
+Vesuvius elite 17|9
+Vesuvius human 7|4
+  |
+
+bot_check r4: Denali STUCK median stall 41% (r3 50%) -- a census artifact: balance_match counted only the anchor timer as planted, which since T703 runs only in the wear-off. T707 counts 'anchored' too: 8 rerun Denali jobs, stall 17-59% -> median 2-3% (one life 50%).
