@@ -618,6 +618,7 @@ func _apply_damage(amount: float, source: Node3D = null) -> void:
 		return
 	if anchored:  # T430: planted, it shrugs off half
 		amount *= ANCHOR_DAMAGE_IN
+	amount *= charge_damage_in()
 	var actual := amount
 	if _energy_shield != null:
 		var overflow: float = _energy_shield.call("absorb", amount)
@@ -2393,6 +2394,11 @@ const CHARGE_VERTICAL_K := 0.35  # calibration knob
 var _charge_pitch_prev := 0.0
 const RAM_FLOOR := 60.0      # at a fresh charge -- calibration knob
 const RAM_MAX := 250.0       # at a full level -- calibration knob
+# T702 (user 2026-12-11: "for Taurus, give it incoming damage reduction that scales with the charge level like its
+# ram damage."): while the charge runs (through the pull-up), damage in is cut by CHARGE_DR_FLOOR..CHARGE_DR_MAX
+# by the same level as the ram (a fresh charge 10%, a full one 60%; anchored Denali: 80%)
+const CHARGE_DR_FLOOR := 0.1  # calibration knob
+const CHARGE_DR_MAX := 0.6    # calibration knob
 const LUNGE_GLOW_K := 2.5    # extra glow at full speed (x the palette's energy)
 var lunging := false  # the charge / dash clock runs
 var bounty := 0  # T364 (server): coins this mech is worth on top of its base -- half of what it killed this life
@@ -2415,6 +2421,12 @@ func _charge_speed(t: float) -> float:
 	if _lunge_hit:
 		return 0.0
 	return maxf(0.0, minf(CHARGE_TOP, _charge_v0 + CHARGE_ACCEL * _charge_end_t) - CHARGE_DECEL * (t - _charge_end_t))
+
+## T702: the share of incoming damage a charging Taurus still takes (1 when not charging).
+func charge_damage_in() -> float:
+	if not (lunging and _charge):
+		return 1.0
+	return 1.0 - lerpf(CHARGE_DR_FLOOR, CHARGE_DR_MAX, charge_level(lunge_t))
 
 ## T513: the charge level at clock t (frozen at the pull-up / impact).
 func charge_level(t: float) -> float:
