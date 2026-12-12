@@ -28,5 +28,10 @@ func take_damage(amount: float, _source: Node3D = null) -> void:
 
 func _break() -> void:
 	$CollisionShape3D.disabled = true
+	if visible:  # T714: the kit shield buckles into plates (cosmetic, every peer runs _break)
+		var m := get_parent()
+		while m != null and not m.is_in_group("mechs"):
+			m = m.get_parent()
+		VFX.shield_plates(self, (m as Node3D).global_position if m is Node3D else global_position - global_basis.z)
 	visible = false
 	shield_broken.emit()

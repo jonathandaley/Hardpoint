@@ -287,3 +287,6 @@ T717 (hit tick + reload clunk, toggles): suite 297/297. T719 music: the user's E
 
 ## 2026-12-12 -- T712 DONE (footsteps)
 The old footstep.wav was 5 s of noise that nothing played. Now each foot plant (BipedLegs.stepped) plays a synthesized per-class step with floor pitch / level and a subtle heavy shake. The probe first walked Denali for 3 s and saw 1 plant: Denali walks 0.85 m/s (a plant every ~1.6 s), so the walks got longer and the step threshold dropped to 0.25 m/s so a slowed heavy still steps. Suite 299/299. The user asked whether I can make decent sounds: simple ones yes, textured ones (shield break, wall grind, explosions) better from Eleven SFX or CC0 libraries -- proposal sent, no answer yet.
+
+## 2026-12-12 -- T714 DONE (Everest shield plates); T611 active
+The shield break drops 6 jagged plates (one MultiMesh, the kit material) that bounce and settle flat for the match. Four renders to get there: the fallback steel was pale (kit albedo is a white-tinted texture), the hand-built prism was wound backwards (hollow), smooth normals made pebbles. Suite 298/300: menu_flow lobby-ready timeout (3/3 rerun green); bot_spread 2.97 > 2.8 and again 2.93 on a rerun -- T611's third strike, now active. User reported Rime's weapon text overflowing the screen -> T723 (next, promised).

@@ -215,6 +215,19 @@ func _rpc_death_explosion(pos: Vector3) -> void:
 # T263: spent casings -- one shared pool per arena (scripts/Casings.gd), made on first use;
 # cosmetic, local on every peer; none on a dedicated server (nothing renders there).
 var _casings: Node = null
+var _plates: Node = null  # T714
+
+## T714: a breaking physical shield (Everest) drops jagged plates -- cosmetic, local on every peer.
+func shield_plates(shield: Node3D, from: Vector3) -> void:
+	var scene := get_tree().current_scene
+	if scene == null or Game.dedicated or not is_instance_valid(shield) or not shield.is_inside_tree():
+		return
+	if not is_instance_valid(_plates) or _plates.get_parent() != scene:
+		_plates = load("res://scripts/ShieldPlates.gd").new()
+		_plates.cap = 48 if bool(Game.settings.get("casings_long", true)) else 12
+		scene.add_child(_plates)
+	_plates.shatter(shield, from)
+
 
 func casing(weapon: Node3D, shell := false) -> void:
 	var scene := get_tree().current_scene
