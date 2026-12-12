@@ -2959,7 +2959,8 @@ func _rpc_ability_deactivated(slot: int) -> void:
 # one of 3 variations with a small random pitch, the floor (MapScene.floor_at, T709) shifting pitch and level,
 # and a subtle camera shake on the local player from heavy steps close by. Client-local; a stealthed mech is
 # silent. Stand-in sounds; the servo whir waits on the user's files.
-const STEP_SOUND := {"light": [1.0, -9.0, 0.0], "medium": [1.0, -6.0, 0.0], "heavy": [1.0, -3.0, 0.004]}  # pitch, dB, shake rad
+const STEP_SOUND := {"light": [1.0, -14.0, 0.0],  # T726: quieter (they step often)
+	 "medium": [1.0, -6.0, 0.0], "heavy": [1.0, -3.0, 0.004]}  # pitch, dB, shake rad
 const FLOOR_STEP := {"metal": [1.12, 2.0], "concrete": [1.04, 0.0], "rock": [1.0, 0.0], "dirt": [0.95, -1.5],
 	"sand": [0.9, -4.0], "snow": [0.88, -4.0], "mud": [0.82, -2.0], "ice": [1.15, 0.0], "water": [0.75, 0.0]}
 const STEP_HEAR_M := 40.0

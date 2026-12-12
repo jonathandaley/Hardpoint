@@ -190,7 +190,9 @@ func marker_lift(g: Vector3) -> float:
 
 func _process(_delta: float) -> void:
 	var src: Node = owner_mech.get("_input_source") if owner_mech != null else null
-	var mine: bool = src != null and src.has_method("is_human_input") and src.is_human_input() \
+	# T724 (HUMAN_FOUND: "Other people can see the mortar arrow, should only be the shooter."): THIS machine's
+	# player only -- a remote human's NetworkInputSource is a human input too, so the host drew theirs
+	var mine: bool = src is PlayerInputSource \
 			and not owner_mech.get("is_dead") and is_visible_in_tree() and shows_marker()
 	if not mine:
 		if _marker != null:

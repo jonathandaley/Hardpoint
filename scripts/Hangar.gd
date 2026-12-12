@@ -1007,9 +1007,11 @@ func _on_info_pressed(b: Button) -> void:
 	_place_skill_box()
 
 ## T550: a skill's box stays on screen -- under its node, or above it near the bottom. Again on every
-## resize: the wrapped text's height settles a layout pass or two after it opens.
+## resize: the wrapped text's height settles a layout pass or two after it opens. T723 (user: "Rime's
+## description runs over the edge of the screen."): every info box, not just skills' -- a weapon's opened
+## under its row and ran off the bottom from the lower slots (it keeps its own x, the mech name's).
 func _place_skill_box() -> void:
-	if _info_box == null or not is_instance_valid(_info_from) or not _info_from.has_meta("skill"):
+	if _info_box == null or not is_instance_valid(_info_from) or not _info_box.visible:
 		return
 	if not _info_box.resized.is_connected(_place_skill_box):
 		_info_box.resized.connect(_place_skill_box)
@@ -1017,7 +1019,8 @@ func _place_skill_box() -> void:
 	var r := (_info_from.get_parent() as Control).get_global_rect()
 	var sz := _info_box.size
 	var y := r.end.y + 2.0 if r.end.y + 2.0 + sz.y <= vp.y - 4.0 else maxf(4.0, r.position.y - sz.y - 2.0)
-	_info_box.global_position = Vector2(clampf(r.position.x, 4.0, vp.x - sz.x - 4.0), clampf(y, 4.0, vp.y - sz.y - 4.0))
+	var x := r.position.x if _info_from.has_meta("skill") else _info_box.global_position.x
+	_info_box.global_position = Vector2(clampf(x, 4.0, vp.x - sz.x - 4.0), clampf(y, 4.0, vp.y - sz.y - 4.0))
 
 ## T537: the text the info box shows, as one string (the stat rows, a blank line, the description) --
 ## what weapon_tip / a mech's description reads (probes hangar_weapon_info, mech_descriptions).

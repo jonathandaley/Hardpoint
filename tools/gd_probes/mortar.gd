@@ -196,6 +196,19 @@ func _ready() -> void:
 	var shows: Array = b.call("get_weapons").filter(func(w): return w is Mortar).map(func(w): return w.shows_marker())
 	if shows != [true, false]:
 		bad.append("two mortars: shows_marker %s, want [true, false] (one marker)" % [shows])
+	# T724 (HUMAN_FOUND: "Other people can see the mortar arrow, should only be the shooter."): on a host, a
+	# remote human's mech (NetworkInputSource) draws no arrow; only this machine's own player's (PlayerInputSource)
+	var first: Mortar = b.call("get_weapons").filter(func(w): return w is Mortar)[0]
+	for case in [["remote human", preload("res://scripts/NetworkInputSource.gd"), false], ["local player", PlayerInputSource, true]]:
+		var src: Node = (case[1] as Script).new()
+		add_child(src)
+		b.call("set_input_source", src)
+		for k in 2:
+			await get_tree().process_frame
+		var drawn: bool = first.get("_marker") != null and (first.get("_marker") as Node3D).visible
+		if drawn != case[2]:
+			bad.append("a %s's mortar arrow drawn=%s (want %s)" % [case[0], drawn, case[2]])
+	Game.set_mouse_captured(false)
 	# T585 (HUMAN_FOUND: "Mortar arrow is great, but it's off-center from the crosshair"): a pilot's mortars
 	# all land on the torso's center line (the crosshair's), not each off to its own hardpoint's side
 	_inert(b)

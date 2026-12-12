@@ -9,10 +9,12 @@ import math, os, random, struct, wave
 
 RATE = 22050
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "audio", "sfx", "mech")
-CLASSES = {  # thud Hz, thud decay s, click level, length s, tail level
-    "light": (150, 0.035, 0.45, 0.16, 0.0),
-    "medium": (95, 0.06, 0.35, 0.26, 0.15),
-    "heavy": (55, 0.11, 0.25, 0.50, 0.35),
+CLASSES = {  # thud Hz, thud decay s, click level, length s, tail level, scuff level
+    # T726 (HUMAN_FOUND: "Footsteps noise is terrible for small mechs."): the light step lost its bright click
+    # (a light steps often: a 2 kHz tick every plant grated) -- a soft muffled scuff + a small thud instead
+    "light": (120, 0.03, 0.0, 0.14, 0.0, 0.8),
+    "medium": (95, 0.06, 0.15, 0.26, 0.15, 0.4),
+    "heavy": (55, 0.11, 0.2, 0.50, 0.35, 0.2),
 }
 
 
@@ -21,11 +23,11 @@ def env(t, attack, decay):
 
 
 def step(cls, var):
-    f0, dec, click, length, tail = CLASSES[cls]
+    f0, dec, click, length, tail, scuff = CLASSES[cls]
     r = random.Random("%s%d" % (cls, var))  # (str seeds are stable; hash() is salted per run)
     f0 *= r.uniform(0.92, 1.08)
     cf = r.uniform(1800, 2600)
-    out, ph, lp = [], 0.0, 0.0
+    out, ph, lp, sc = [], 0.0, 0.0, 0.0
     for i in range(int(length * RATE)):
         t = i / RATE
         ph += 2 * math.pi * f0 * (1.0 - 0.35 * min(1.0, t / dec)) / RATE
@@ -33,6 +35,8 @@ def step(cls, var):
         x = env(t, 0.002, dec) * math.sin(ph)
         x += click * env(t, 0.0008, 0.010) * (math.sin(2 * math.pi * cf * t) + 0.5 * r.uniform(-1, 1))
         x += tail * env(t, 0.01, length * 0.4) * lp * 4.0
+        sc += 0.15 * (r.uniform(-1, 1) - sc)  # muffled noise: a pad on dirt, not a ping
+        x += scuff * env(t, 0.003, 0.025) * sc * 3.0
         out.append(x)
     return out
 

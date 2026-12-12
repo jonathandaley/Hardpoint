@@ -290,3 +290,6 @@ The old footstep.wav was 5 s of noise that nothing played. Now each foot plant (
 
 ## 2026-12-12 -- T714 DONE (Everest shield plates); T611 active
 The shield break drops 6 jagged plates (one MultiMesh, the kit material) that bounce and settle flat for the match. Four renders to get there: the fallback steel was pale (kit albedo is a white-tinted texture), the hand-built prism was wound backwards (hollow), smooth normals made pebbles. Suite 298/300: menu_flow lobby-ready timeout (3/3 rerun green); bot_spread 2.97 > 2.8 and again 2.93 on a rerun -- T611's third strike, now active. User reported Rime's weapon text overflowing the screen -> T723 (next, promised).
+
+## 2026-12-12 -- T723, T724, T726 DONE (batch)
+T723: weapon info boxes weren't kept on screen (only skills were); every box is now. Rime's numbers and text agree. T724: the host drew remote humans' mortar arrows (NetworkInputSource is "human input"); now PlayerInputSource only. T726: softer, quieter light steps (no click). Suite 300/301, the miss bot_spread again (T611, next). User asked about uneven teams: already there (SP ally/enemy bot counts; MP Bot Fill off -> per-side bots).
