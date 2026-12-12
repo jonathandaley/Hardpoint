@@ -60,6 +60,11 @@ func _ready() -> void:
 	if ai.call("_passing_beacon", bot_m, false) != near:
 		bad.append("an enemy 22 m from the beacon called the grab off (want only one within %s m)" % str(ai.get("PASS_FOE_M")))
 	(foes[0] as Node3D).global_position = bot_m.global_position + Vector3(200, 0, 0)
+	# T696: mid-fight with a clear shot it still takes it (it keeps dodging inside the ring)
+	ai.set("_has_clear_shot", true)
+	if ai.call("_passing_beacon", bot_m, true) != near:
+		bad.append("a Medium bot in a fight (clear shot) passes a neutral beacon 3 m off")
+	ai.set("_has_clear_shot", false)
 	# in play: it walks over and holds it until it turns
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 15000 and int(near.get("owner_team")) != team:
@@ -67,6 +72,45 @@ func _ready() -> void:
 	if int(near.get("owner_team")) != team:
 		bad.append("the Medium bot didn't capture the beacon in passing in 15 s (bot %.1f m from it)" % [
 			Vector2(bot_m.global_position.x - near.global_position.x, bot_m.global_position.z - near.global_position.z).length()])
+	# T696 in play: a fight 25 m off (out of PASS_FOE_M) -- it takes the beacon, keeps moving, stays in the ring
+	near.set("owner_team", -1)
+	near.global_position = bot_m.global_position + Vector3(0, 0, 300)
+	var foe: Node3D = foes[0]
+	foe.global_position = bot_m.global_position + Vector3(3, 0, -31)
+	foe.set_physics_process(false)
+	t0 = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 6000 and not ai.get("_has_clear_shot"):  # engaged first
+		await get_tree().physics_frame
+	near.global_position = bot_m.global_position + Vector3(3, 0, -6)
+	var fight_ticks := 0
+	var ticks := 0
+	var in_ring := false
+	var max_out := 0.0
+	var walked := 0.0
+	var last := bot_m.global_position
+	t0 = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 12000 and int(near.get("owner_team")) != team:  # until it's taken (then it moves on)
+		await get_tree().physics_frame
+		ticks += 1
+		if ai.get("_has_clear_shot"):
+			fight_ticks += 1
+		var fl := Vector2(bot_m.global_position.x - near.global_position.x, bot_m.global_position.z - near.global_position.z).length()
+		if fl < 4.0:
+			in_ring = true
+		if in_ring:
+			max_out = maxf(max_out, fl)
+			walked += Vector2(bot_m.global_position.x - last.x, bot_m.global_position.z - last.z).length()
+		last = bot_m.global_position
+	if fight_ticks < ticks / 4:
+		bad.append("setup: the bot had a clear shot only %d of %d ticks" % [fight_ticks, ticks])
+	elif int(near.get("owner_team")) != team:
+		bad.append("fighting, the bot didn't take the beacon 6 m off in 12 s (closest %.1f m)" % max_out)
+	elif max_out > 7.0:
+		bad.append("fighting on the beacon it wandered %.1f m out (the ring is 6 m)" % max_out)
+	elif walked < 2.0:
+		bad.append("fighting on the beacon it stood still (%.1f m moved): no dodging" % walked)
+	else:
+		print("[probe] ai_passing_beacon fight: took it in %.1f s, moved %.1f m, furthest %.1f m, clear shot %d / %d ticks" % [(Time.get_ticks_msec() - t0) / 1000.0, walked, max_out, fight_ticks, ticks])
 	if not bad.is_empty():
 		_fail("; ".join(bad))
 		return

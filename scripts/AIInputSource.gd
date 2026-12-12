@@ -402,16 +402,21 @@ static func _reach(t: float, v: float, a: float) -> float:
 
 ## T579 (user 2026-11-28: "make the smarter tiers grab beacons in passing when they're doing something else."):
 ## a Medium+ (tactics) bot steps onto a beacon not its team's within PASS_M -- not the one it heads for anyway,
-## no enemy within PLUS_NEAR_M of it, not mid-fight with a clear shot -- and holds it (PASS_HOLD_M) till it turns.
+## no enemy within PASS_FOE_M of it (T693) -- and holds it (PASS_HOLD_M) till it turns; mid-fight too (T696).
 const PASS_M := 10.0
 const PASS_HOLD_M := 2.5
 # T693 (user 2026-12-10: "Quarry ... the middle beacon isn't taken, even when passing by."): an enemy within
 # PLUS_NEAR_M (30 m) of the beacon called the grab off -- on Quarry that's the whole pit and its benches, so the
 # center sat neutral ~64% of a match (the corners 15-30%). Only an enemy this close does now.
 const PASS_FOE_M := 15.0
+# T696 (user 2026-12-11: "Beacons are big enough that dodging within their perimeter is not hard. They can still
+# dodge, just stay within the bounds, as a general rule."): a fight no longer calls the grab off (it was the one
+# bypass left on every map: 15-53% of the bot-seconds near a center beacon). Fighting inside the ring keeps its
+# own moves (strafe, dodge); past PASS_FIGHT_M from the middle (the ring is 6 m) it is steered back in.
+const PASS_FIGHT_M := 4.5
 
 func _passing_beacon(bot_mech: Node3D, has_target: bool) -> Node3D:
-	if not _preset()["tactics"] or (has_target and _has_clear_shot):
+	if not _preset()["tactics"]:
 		return null
 	for b in _beacons:
 		if not is_instance_valid(b) or b == _claimed_beacon or int(b.get("owner_team")) == _own_team:
@@ -923,8 +928,11 @@ func _physics_process_impl(delta: float) -> void:
 			var pb := _passing_beacon(bot_mech, has_target)
 			if pb != null:
 				var to_b := pb.global_position - bot_mech.global_position
-				_move_dir = _steer_to(bot_mech, pb.global_position) if Vector2(to_b.x, to_b.z).length() > PASS_HOLD_M \
-						else Vector2.ZERO
+				var fl := Vector2(to_b.x, to_b.z).length()
+				if has_target and _has_clear_shot and fl < PASS_FIGHT_M:
+					pass  # T696: fighting in the ring -- its own moves stand while it stays inside
+				else:
+					_move_dir = _steer_to(bot_mech, pb.global_position) if fl > PASS_HOLD_M else Vector2.ZERO
 
 	# Decay stuck-zone avoidance cooldown.
 	if _avoid_timer > 0.0:
