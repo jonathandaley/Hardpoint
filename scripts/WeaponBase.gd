@@ -4,6 +4,7 @@ extends Node3D
 # Override _do_fire() in subclasses.
 
 signal hit_confirmed   # emitted when a shot lands on a valid target
+signal reload_done     # T717: a FIXED magazine is full again (the local player's HUD plays the clunk)
 
 enum MagazineType { FIXED, REFILLING }
 
@@ -104,6 +105,7 @@ func _physics_process_impl(delta: float) -> void:
 						ammo = max_ammo
 					if reload_done_sound_key != "":
 						SoundManager.play_sfx(reload_done_sound_key, global_position)
+					reload_done.emit()
 		MagazineType.REFILLING:
 			if not _client and ammo < max_ammo:
 				_refill_accum += refill_rate * delta

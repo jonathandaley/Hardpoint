@@ -26,6 +26,8 @@ const _SFX_PATHS: Dictionary = {
 	"damage_hit":      "res://audio/sfx/mech/damage_hit.wav",
 	"footstep":        "res://audio/sfx/mech/footstep.wav",
 	"ui_click":        "res://audio/sfx/ui/click.wav",
+	"hit_tick":        "res://audio/sfx/ui/hit_tick.wav",  # T717: synthesized (tools/audio/feedback_sounds.py)
+	"reload_done":     "res://audio/sfx/mech/reload_done.wav",  # T717: synthesized
 }
 
 const _MUSIC_PATHS: Dictionary = {

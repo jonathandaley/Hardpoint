@@ -120,6 +120,8 @@ var settings: Dictionary = {
 	"fancy_effects": true,  # T523: GRAPHICS > FANCY EFFECTS; T687 (user 2026-12-10: "All graphics should default to fancy.") on
 	"render_scale": 1.0,  # T428: the match's 3D view at 1.0 / 0.75 / 0.5 of the window (GRAPHICS > RESOLUTION)
 	"record_matches": false,  # T389: the T157 session recorder on a player's machine (Settings, for bug reports)
+	"hit_sound": true,  # T717: AUDIO > HIT SOUND (a quiet tick when your shot lands)
+	"reload_sound": true,  # T717: AUDIO > RELOAD SOUND (a clunk when your magazine is full again)
 }
 
 # M0.1: central seeded RNG for all gameplay randomness (weapon spread, etc.).
@@ -332,6 +334,8 @@ func _load_settings() -> void:
 	settings["casings_long"]      = cfg.get_value("settings", "casings_long",      settings["casings_long"])
 	settings["fancy_effects"]     = cfg.get_value("settings", "fancy_effects",     settings["fancy_effects"])
 	settings["record_matches"]    = cfg.get_value("settings", "record_matches",    settings["record_matches"])
+	settings["hit_sound"]         = cfg.get_value("settings", "hit_sound",         settings["hit_sound"])
+	settings["reload_sound"]      = cfg.get_value("settings", "reload_sound",      settings["reload_sound"])
 	settings["render_scale"]      = clampf(float(cfg.get_value("settings", "render_scale", settings["render_scale"])), 0.5, 1.0)
 	shoulder = 0.0 if settings["view"] == "center" else 1.0  # T252
 	apply_volumes()
@@ -470,6 +474,8 @@ func save_settings() -> void:
 	cfg.set_value("settings", "casings_long",      settings.get("casings_long",      true))
 	cfg.set_value("settings", "fancy_effects",     settings.get("fancy_effects",     true))
 	cfg.set_value("settings", "record_matches",    settings.get("record_matches",    false))
+	cfg.set_value("settings", "hit_sound",         settings.get("hit_sound",         true))
+	cfg.set_value("settings", "reload_sound",      settings.get("reload_sound",      true))
 	cfg.set_value("settings", "render_scale",      settings.get("render_scale",      1.0))
 	cfg.save(_SETTINGS_PATH)
 

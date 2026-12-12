@@ -395,6 +395,7 @@ func _setup_players_mp() -> void:
 		for weapon in player_mech.get_weapons():
 			if weapon.has_signal("hit_confirmed"):
 				weapon.hit_confirmed.connect(hud.register_hit)
+			weapon.reload_done.connect(hud.register_reload)  # T717
 		player_mech.damaged.connect(hud.show_damage)
 		_open_start_pick.call_deferred()
 	elif not multiplayer.is_server() and Game.late_join == null:
@@ -1020,6 +1021,7 @@ func _setup_late_player(st: Dictionary) -> void:
 			for weapon in mine.get_weapons():
 				if weapon.has_signal("hit_confirmed"):
 					weapon.hit_confirmed.connect(hud.register_hit)
+				weapon.reload_done.connect(hud.register_reload)  # T717
 		else:
 			_late_spectate(t)
 			if lives > 0:
@@ -1338,6 +1340,7 @@ func _rpc_spawn_next_mech(peer_id: int, slot_idx: int, team: int, spawn: int) ->
 		for weapon in new_mech.get_weapons():
 			if weapon.has_signal("hit_confirmed"):
 				weapon.hit_confirmed.connect(hud.register_hit)
+			weapon.reload_done.connect(hud.register_reload)  # T717
 		# Reconnect spectated-mech died tracking without switching to spec cam.
 		if _spectated_mech != null and is_instance_valid(_spectated_mech):
 			if _spectated_mech.died.is_connected(_on_spectated_mech_died):

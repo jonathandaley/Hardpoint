@@ -421,6 +421,19 @@ func show_damage() -> void:
 
 func register_hit() -> void:
 	crosshair.register_hit()
+	# T717 (handoff s7): a short quiet tick, at most one per HIT_TICK_GAP_MS so a burst blends into one
+	var now := Time.get_ticks_msec()
+	if Game.settings.get("hit_sound", true) and now - _last_hit_tick_ms >= HIT_TICK_GAP_MS:
+		_last_hit_tick_ms = now
+		SoundManager.play_sfx_2d("hit_tick", -12.0)
+
+const HIT_TICK_GAP_MS := 70
+var _last_hit_tick_ms := -1000
+
+## T717: the local player's magazine is full again.
+func register_reload() -> void:
+	if Game.settings.get("reload_sound", true):
+		SoundManager.play_sfx_2d("reload_done", -6.0)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
