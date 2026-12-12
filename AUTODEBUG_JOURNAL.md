@@ -293,3 +293,6 @@ The shield break drops 6 jagged plates (one MultiMesh, the kit material) that bo
 
 ## 2026-12-12 -- T723, T724, T726 DONE (batch)
 T723: weapon info boxes weren't kept on screen (only skills were); every box is now. Rime's numbers and text agree. T724: the host drew remote humans' mortar arrows (NetworkInputSource is "human input"); now PlayerInputSource only. T726: softer, quieter light steps (no click). Suite 300/301, the miss bot_spread again (T611, next). User asked about uneven teams: already there (SP ally/enemy bot counts; MP Bot Fill off -> per-side bots).
+
+## 2026-12-12 -- T611 bot_spread DONE
+Suite history: team 0 (4 bots) always 2.00, team 1 (5 bots) bimodal 2.00 or 2.6-3.1 since 12-11. Instrumented runs: 3-4 bots on one NEUTRAL beacon while 1-2 enemy beacons sat guarded by 2-3 foes; per-beacon score inputs showed PLUS_OUTNUMBERED (-8) beating the crowd penalty. Not the bookkeeping (9 distinct intents). Cap: a third claimant with two nearer teammates looks elsewhere. 6/6 at 2.00-2.03; limit 2.8 -> 2.3. Suite 301/301, selftest green. The crash watch stays.

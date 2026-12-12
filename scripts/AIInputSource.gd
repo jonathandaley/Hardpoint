@@ -25,6 +25,7 @@ const CLOSE_RANGE   := 15.0  # T190: an enemy inside this takes priority over th
 const CLOSE_BONUS   := 40.0  # T190: tapers to 0 at CLOSE_RANGE; inside ~10 m beats focus + sight
 const OUTNUMBER_RADIUS := 30.0  # T189: friends vs foes this close decide push or fall back
 const CLAIM_STICKY := 3.0       # T189: score bonus for the beacon we already head for
+const MAX_ON_BEACON := 2         # T611: bots one beacon draws; a third goes elsewhere
 const CHASE_DIST    := 80.0  # T172: follow a target that broke line of sight
 
 # T172. aim_jitter = radians of slow aim drift; turn_scale x TURN_SPEED = max turn rate;
@@ -646,6 +647,11 @@ func _pick_target_beacon(bot_mech: Node3D) -> Node:
 		# T189: count the OTHER bots on it -- our own claim used to count against us, so a
 		# bot flip-flopped between beacons; a small bonus keeps a claim unless clearly beaten.
 		var others: int = Game.ai_director_intent_count(b, _own_team) - int(b == _claimed_beacon)
+		# T611: two bots hold a beacon; a third (two teammates already nearer it) looks elsewhere. Elite's
+		# PLUS_OUTNUMBERED (-8 at a guarded enemy beacon) outweighed the crowd penalty, so 3-4 bots piled onto
+		# one free beacon (bot_spread 2.9-3.1); spare bots now push an enemy beacon or hunt (null = hunt).
+		if others >= MAX_ON_BEACON and Game.ai_director_closer_claimers(b, _own_team, from, get_parent()) >= MAX_ON_BEACON:
+			continue
 		var crowd_penalty := maxf(0.0, float(others - 1)) * 5.0
 		var score: float = priority - dist * 0.05 - crowd_penalty + (CLAIM_STICKY if b == _claimed_beacon else 0.0)
 		if _plus():  # T520(e) beacon judgement

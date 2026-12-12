@@ -1205,3 +1205,18 @@ func ai_director_intent_count(beacon: Node, team: int) -> int:
 	for bot in stale:
 		_bot_intents.erase(bot)
 	return count
+
+## T611: how many OTHER live bots of `team` headed for `beacon` are nearer it than `pos`.
+func ai_director_closer_claimers(beacon: Node, team: int, pos: Vector3, me: Node) -> int:
+	var n := 0
+	var bp: Vector3 = (beacon as Node3D).global_position
+	var mine := pos.distance_to(bp)
+	for bot in _bot_intents:
+		if bot == me or not is_instance_valid(bot):
+			continue
+		var entry: Dictionary = _bot_intents[bot]
+		var body = bot.get("pawn") if bot.get("pawn") != null else bot  # intents are keyed by the BotPlayer
+		if entry.get("beacon") == beacon and entry.get("team") == team and body is Node3D \
+				and is_instance_valid(body) and (body as Node3D).global_position.distance_to(bp) < mine:
+			n += 1
+	return n
