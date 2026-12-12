@@ -1,0 +1,18 @@
+Music generated with Eleven Music (ElevenLabs). Non-commercial use only.
+Not covered by the project's MIT license.
+
+  theme.ogg        "Steel Legion Rising"     (from its loud entry at 25.3 s)
+  hangar_loop.ogg  "Ascendant Awaiting"
+  match_loop.ogg   "Iron Symphony"
+  combat_loop.ogg  "Iron Titans Unleashed"
+  countdown.ogg    "Final Countdown Strike"
+
+Credit: music created in collaboration with ElevenLabs (Eleven Music).
+
+If Hardpoint is ever sold or monetized in any way (sales, ads, donations, Patreon, paid
+extras), this music can't come along: free-plan tracks never become commercial, even after a
+plan upgrade, and even paid self-serve plans exclude games that are monetized and on more than
+one platform. Regenerate the soundtrack under a commercial license and recheck the ElevenLabs
+terms first.
+
+The source WAVs live in audio/import/ (git-ignored); tools/audio/music_prep.py rebuilds these files.

@@ -78,6 +78,7 @@ var _prog_nodes_container: Control = null
 
 func _ready() -> void:
 	Game.set_mouse_captured(false)
+	SoundManager.play_music("hangar")  # T719 (carries on into the lobby)
 	weapon_slot_label.visible = false
 	_opaque_tooltips()
 	var pilot_name: String = Game.profile.get("pilot_name", "Pilot")

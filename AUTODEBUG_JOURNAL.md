@@ -281,3 +281,6 @@ Round 3 (750, first BEACON RUSH; docs/review/T650/round3.txt): Taurus beacons 20
 
 ## 2026-12-12 -- round 4 read, T707 DONE
 Round 4 (r3's 750 paired, on T706; docs/review/T650/round4.txt): Denali beacons 2/1 -> 3/1, rush 7/4 -> 3/2, deathmatch 96/91 -- the anchor-release fix moved nothing measurable. bot_check still said STUCK (41%), but that was the census: balance_match counted only the anchor timer as planted, which since T703 runs only in the wear-off. T707 counts `anchored`: 8 rerun Denali jobs 17-59% -> median 2-3%. Tool-only change, no suite entry loads it -> no suite. Open design questions (NEEDS_HUMAN): Denali / Everest / heavies in beacon modes, Taurus deathmatch.
+
+## 2026-12-12 -- T717, T719, T721, T722 DONE
+T717 (hit tick + reload clunk, toggles): suite 297/297. T719 music: the user's Eleven Music tracks (non-commercial; LICENSE-MUSIC says so and why a monetized game must replace them). The user tried it from a separate worktree while T717's suite ran, liked the fades, asked that the combat loop need 3 shots (now 3 danger pings in 5 s). T721 + T722 rode the same suite: 297/298, the miss was music_layers' own setup (add_child while the root was busy, only under the suite runner; a real title launch is clean) -> await a frame, green alone; no full rerun for a probe-only fix.

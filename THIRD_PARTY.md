@@ -14,3 +14,7 @@ keep their own terms:
   no attribution required; its licence does not allow passing the sounds on as a sound
   library of their own). Which pack each file came from wasn't recorded. These sounds are
   NOT covered by the MIT licence: use them inside Hardpoint, not as a sound collection.
+- **Music** (`audio/music/`): generated with Eleven Music (ElevenLabs), **non-commercial use only**,
+  credited "created in collaboration with ElevenLabs"; see [`audio/music/LICENSE-MUSIC`](audio/music/LICENSE-MUSIC).
+  NOT covered by the MIT licence. If the game is ever monetized, this music has to be replaced
+  first (the license file says why).

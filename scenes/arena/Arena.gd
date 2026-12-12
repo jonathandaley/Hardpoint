@@ -20,6 +20,8 @@ var _match_over: bool = false
 # with more mechs left wins, equal = draw. 15:00 is the user's pick from the measured bot match
 # lengths (T338); multiplayer playtests may still move it.
 var deathmatch := false
+var _countdown_music := false  # T719
+const COUNTDOWN_MUSIC_S := 61.5  # the 60 s track ends on the time limit (after the 1.5 s crossfade)
 const DM_TIME_S := 900.0
 # T434 beacon rush (user 2026-11-16): beacons mode, plus a team spawns at any beacon it holds.
 # Spawn indices: the map's home points first, then every beacon in map order (same on every peer,
@@ -126,7 +128,7 @@ func _ready() -> void:
 		_movement_logger = load("res://autoloads/MovementLogger.gd").new()
 		add_child(_movement_logger)
 		_movement_logger.start_session()
-	SoundManager.play_music("arena")
+	SoundManager.play_music("match", true, "combat")  # T719: the combat loop rides along, silent till shots
 	print("[Arena] Match started. Score to drain: %d" % match_node.score_limit)
 
 
@@ -621,6 +623,11 @@ func _cycle_spectator() -> void:
 
 func _process(_delta: float) -> void:
 	_check_host_silence()  # T214
+	# T719: deathmatch's last minute gets its own track (the HUD clock's sum; elapsed is synced to clients)
+	if deathmatch and not _countdown_music and match_node != null and match_node.time_limit > 0.0 \
+			and match_node.time_limit - match_node.elapsed <= COUNTDOWN_MUSIC_S and match_node.elapsed > 1.0:
+		_countdown_music = true
+		SoundManager.play_music("countdown", false)
 	_refresh_spawn_picker()  # T677
 	if _ride_left > 0.0:
 		_ride_step(_delta)

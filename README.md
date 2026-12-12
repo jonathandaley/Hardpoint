@@ -90,4 +90,5 @@ releases and the code's layout are in [`docs/DEVELOPING.md`](docs/DEVELOPING.md)
 ## License
 
 Code and art: MIT ([`LICENSE`](LICENSE)). The engine, font and sound effects keep their own terms
-([`THIRD_PARTY.md`](THIRD_PARTY.md)).
+([`THIRD_PARTY.md`](THIRD_PARTY.md)). The music is NOT MIT: it was generated with Eleven Music (created in
+collaboration with ElevenLabs) and is for non-commercial use only ([`audio/music/LICENSE-MUSIC`](audio/music/LICENSE-MUSIC)).

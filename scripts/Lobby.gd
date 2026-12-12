@@ -84,6 +84,7 @@ var _equal_check: CheckBox = null  # T657: host only
 
 func _ready() -> void:
 	Game.set_mouse_captured(false)
+	SoundManager.play_music("hangar")  # T719
 	Game.lobby_updated.connect(_on_lobby_updated)
 	Game.mp_peer_connected.connect(_on_peer_connected)
 	Game.mp_peer_disconnected.connect(_on_peer_disconnected)

@@ -55,7 +55,7 @@ offset_left = 4.0
 offset_top = 2.0
 offset_right = 104.0
 offset_bottom = 24.0
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 13
 text = "MECH"
 
 [node name="PilotTab" type="Button" parent="Tabs"]
@@ -63,7 +63,7 @@ offset_left = 108.0
 offset_top = 2.0
 offset_right = 208.0
 offset_bottom = 24.0
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 13
 text = "PILOT"
 
 [node name="TabDivider" type="ColorRect" parent="."]
@@ -228,7 +228,7 @@ offset_left = 520.0
 offset_top = 34.0
 offset_right = 636.0
 offset_bottom = 56.0
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 13
 text = "PRESETS"
 
 [node name="PresetPanel" type="Control" parent="."]
@@ -299,13 +299,13 @@ anchor_bottom = 1.0
 [node name="Dim" type="ColorRect" parent="FindMatchPanel"]
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0, 0, 0, 0.7)
+color = Color(0, 0, 0, 0.85)
 
 [node name="Choices" type="VBoxContainer" parent="FindMatchPanel"]
 offset_left = 220.0
-offset_top = 92.0
+offset_top = 60.0
 offset_right = 420.0
-offset_bottom = 340.0
+offset_bottom = 308.0
 theme_override_constants/separation = 6
 
 [node name="Heading" type="Label" parent="FindMatchPanel/Choices"]

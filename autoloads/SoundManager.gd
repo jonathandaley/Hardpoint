@@ -30,12 +30,15 @@ const _SFX_PATHS: Dictionary = {
 	"reload_done":     "res://audio/sfx/mech/reload_done.wav",  # T717: synthesized
 }
 
-const _MUSIC_PATHS: Dictionary = {
-	"arena": "res://audio/music/arena_loop.ogg",
+const _MUSIC_PATHS: Dictionary = {  # T719: tools/audio/music_prep.py makes them
+	"theme": "res://audio/music/theme.ogg",
+	"hangar": "res://audio/music/hangar_loop.ogg",
+	"match": "res://audio/music/match_loop.ogg",
+	"combat": "res://audio/music/combat_loop.ogg",
+	"countdown": "res://audio/music/countdown.ogg",
 }
 
 var _streams: Dictionary = {}
-var _music_player: AudioStreamPlayer = null
 
 # Buses (Master / UI / SFX / Ambience / Music): Game.apply_volumes (T433) makes and sets them.
 
@@ -55,6 +58,8 @@ func play_sfx(key: String, pos: Vector3 = Vector3.ZERO, broadcast: bool = false)
 	var cam := get_viewport().get_camera_3d()
 	if Game.dedicated or (cam != null and cam.global_position.distance_to(pos) > SFX_MAX_M):
 		return
+	if _music_combat != null and cam != null and key in DANGER_KEYS and cam.global_position.distance_to(pos) <= DANGER_NEAR_M:
+		music_danger()  # T719
 	var player := AudioStreamPlayer3D.new()
 	player.stream = stream
 	player.bus = "SFX"
@@ -96,35 +101,136 @@ func _rpc_play_sfx_2d(key: String, volume_db: float) -> void:
 		return
 	play_sfx_2d(key, volume_db)
 
-func play_music(key: String, loop: bool = true) -> void:
-	if not _MUSIC_PATHS.has(key):
+# T719 (user 2026-12-12, Eleven Music tracks, non-commercial: audio/music/LICENSE-MUSIC): one context
+# track at a time (title theme, hangar loop, match loop, deathmatch countdown), cross-faded over
+# MUSIC_XFADE_S when the context changes. In a match the combat loop runs alongside the match loop,
+# silent until there's danger near the listener -- a shot or impact sound within DANGER_NEAR_M, or the
+# player holding a fire button -- then it takes over (equal-power crossfade) over COMBAT_IN_S, holds
+# COMBAT_HOLD_S after the last danger and gives way again over COMBAT_OUT_S (user: "Make sure it's
+# gradual enough that it isn't jarring"). All client-local: no network traffic.
+const MUSIC_DB := -6.0          # under the SFX: footsteps and gunfire stay audible (the Music slider scales it)
+const MUSIC_XFADE_S := 1.5
+const COMBAT_IN_S := 5.0
+const COMBAT_HOLD_S := 12.0
+const COMBAT_OUT_S := 8.0
+const DANGER_NEAR_M := 25.0      # from the camera (~6 m behind the mech)
+const DANGER_SHOTS := 3          # user 2026-12-12: "it should take more than one shot to start the combat loop, 3?"
+const DANGER_WINDOW_S := 5.0     # ... within this long; once it's in, any one shot holds it
+const DANGER_GAP_S := 0.25       # pings closer than this are one shot (held fire, a shotgun's pellets)
+const DANGER_KEYS := ["rifle_fire", "shotgun_fire", "machinegun_fire", "sniper_fire", "missile_launch",
+	"rocket_launch", "aerial_strike", "patience_shot", "mortar_fire", "hit_impact", "missile_explosion",
+	"damage_hit", "mech_death"]
+
+var _music_main: AudioStreamPlayer = null
+var _music_gain := 0.0           # the main track's own fade-in, 0..1
+var _music_combat: AudioStreamPlayer = null
+var combat_mix := 0.0            # 0 = match loop only .. 1 = combat loop only
+var _music_t := 0.0             # seconds of _process since start (a clock a probe can step)
+var _last_danger_t := -1000.0
+var _last_ping_t := -1000.0
+var _pings: Array = []           # recent danger pings (seconds of _music_t)
+var _music_fading: Array = []    # [player, linear gain] fading out
+
+func play_music(key: String, loop: bool = true, combat_key := "") -> void:
+	var stream := _music_stream(key, loop)
+	if stream == null:
 		return
+	if _music_main != null and _music_main.stream == stream and _music_main.playing:
+		return
+	_fade_out_music()
+	_music_main = _music_player_for(stream)
+	_music_gain = 0.0
+	if combat_key != "":
+		var cs := _music_stream(combat_key, true)
+		if cs != null:
+			_music_combat = _music_player_for(cs)
+	combat_mix = 0.0
+	_last_danger_t = -1000.0
+	_pings.clear()
+	_apply_music_volumes()
+
+func stop_music() -> void:
+	_fade_out_music()
+
+## Danger near the listener: DANGER_SHOTS of them inside DANGER_WINDOW_S bring the combat loop in;
+## while it's in (or holding) one is enough to hold it.
+func music_danger() -> void:
+	if _music_t - _last_ping_t < DANGER_GAP_S:
+		return
+	_last_ping_t = _music_t
+	_pings.append(_music_t)
+	while _pings[0] < _music_t - DANGER_WINDOW_S:
+		_pings.pop_front()
+	if _pings.size() >= DANGER_SHOTS or combat_mix > 0.0 or _music_t - _last_danger_t < COMBAT_HOLD_S:
+		_last_danger_t = _music_t
+
+func current_music() -> String:
+	return _music_main.stream.resource_path.get_file().get_basename() if _music_main != null else ""
+
+func _music_stream(key: String, loop: bool) -> AudioStream:
+	if not _MUSIC_PATHS.has(key):
+		return null
 	var path: String = _MUSIC_PATHS[key]
 	var stream: AudioStream = _streams.get(key)
 	if stream == null:
-		# The music assets are not authored yet; skip the load so the engine does
-		# not log "Resource file not found" on every arena load. Re-enables itself
-		# automatically once the .ogg exists.
 		if not ResourceLoader.exists(path, "AudioStream"):
-			return
+			return null
 		stream = ResourceLoader.load(path, "AudioStream") as AudioStream
 		if stream == null:
-			return
+			return null
 		_streams[key] = stream
 	if stream is AudioStreamOggVorbis:
 		(stream as AudioStreamOggVorbis).loop = loop
-	if _music_player == null:
-		_music_player = AudioStreamPlayer.new()
-		_music_player.bus = "Music"
-		add_child(_music_player)
-	if _music_player.stream == stream and _music_player.playing:
-		return
-	_music_player.stream = stream
-	_music_player.play()
+	return stream
 
-func stop_music() -> void:
-	if _music_player != null:
-		_music_player.stop()
+func _music_player_for(stream: AudioStream) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.bus = "Music"
+	p.stream = stream
+	p.volume_db = -80.0
+	add_child(p)
+	p.play()
+	return p
+
+func _fade_out_music() -> void:
+	var cos_k := cos(combat_mix * PI * 0.5)
+	var sin_k := sin(combat_mix * PI * 0.5)
+	if _music_main != null:
+		_music_fading.append([_music_main, _music_gain * (cos_k if _music_combat != null else 1.0)])
+	if _music_combat != null:
+		_music_fading.append([_music_combat, _music_gain * sin_k])
+	_music_main = null
+	_music_combat = null
+
+func _apply_music_volumes() -> void:
+	if _music_main == null:
+		return
+	if _music_combat == null:
+		_music_main.volume_db = MUSIC_DB + linear_to_db(maxf(_music_gain, 0.0001))
+		return
+	_music_main.volume_db = MUSIC_DB + linear_to_db(maxf(_music_gain * cos(combat_mix * PI * 0.5), 0.0001))
+	_music_combat.volume_db = MUSIC_DB + linear_to_db(maxf(_music_gain * sin(combat_mix * PI * 0.5), 0.0001))
+
+func _process(delta: float) -> void:
+	_music_t += delta
+	for f in _music_fading.duplicate():
+		f[1] -= delta / MUSIC_XFADE_S
+		if f[1] <= 0.0 or not is_instance_valid(f[0]):
+			if is_instance_valid(f[0]):
+				(f[0] as Node).queue_free()
+			_music_fading.erase(f)
+		else:
+			(f[0] as AudioStreamPlayer).volume_db = MUSIC_DB + linear_to_db(f[1])
+	if _music_main == null:
+		return
+	_music_gain = minf(1.0, _music_gain + delta / MUSIC_XFADE_S)
+	if _music_combat != null:
+		if Input.is_action_pressed("fire_primary") or Input.is_action_pressed("fire_secondary"):
+			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:  # in play, not clicking a menu
+				music_danger()
+		var hot := _music_t - _last_danger_t < COMBAT_HOLD_S
+		combat_mix = minf(1.0, combat_mix + delta / COMBAT_IN_S) if hot else maxf(0.0, combat_mix - delta / COMBAT_OUT_S)
+	_apply_music_volumes()
 
 func get_sfx_stream(key: String) -> AudioStream:
 	return _load_sfx(key)

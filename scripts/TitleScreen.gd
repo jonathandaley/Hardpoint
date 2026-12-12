@@ -8,6 +8,7 @@ extends Control
 
 func _ready() -> void:
 	Game.set_mouse_captured(false)
+	SoundManager.play_music("theme")  # T719
 
 func _on_play_pressed() -> void:
 	# T581: a first run is offered the tutorial (its index has SKIP -> the callsign)
