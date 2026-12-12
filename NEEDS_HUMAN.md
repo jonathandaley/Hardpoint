@@ -27,3 +27,5 @@ Delete an entry once you've answered it (or answer inline and the agent will act
 
 
 - 2026-12-11 | T683 scoped aim | The aim tool now tells scoped shots from unscoped ones, but every recording so far is unscoped. Play a match or two with RECORD MATCHES on (Settings) and use the sniper's scope a fair bit; I'll fit the bots' scoped aim from it. | Settings > RECORD MATCHES | a recording
+
+- 2026-12-12 | T650 balance, rounds 3-4 | Bots after your changes (swap 50 = average, elite / human): heavies stay weak wherever beacons matter -- beacons: Denali 3/1, Everest 6/1, Vesuvius 10/3, Kanchenjunga 15/13; BEACON RUSH ranks the same (fast mechs 76-100, Denali 3/2, Everest 3/2, Vesuvius 9/4), so rush doesn't favor heavies for bots. Deathmatch is the mirror (Denali 96/91, Vesuvius 92/92, Everest 89/74; Taurus still 10/7 there, 86/88 in beacons). Your call: accept heavies as deathmatch mechs, or a lever for them in beacon modes (e.g. capture faster with more of your team in the ring, or a heavy-only objective bonus)? I won't change balance until you say. | docs/review/T650/round4.txt | a design choice
