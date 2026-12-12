@@ -416,6 +416,10 @@ const PASS_FOE_M := 15.0
 const PASS_FIGHT_M := 4.5
 # T703: a planted (toggle) anchor is let go when the target is this far past the guns' reach (or gone)
 const ANCHOR_LEAVE_K := 1.15
+const ANCHOR_BLIND_S := 2.0  # T706: planted this long with no clear shot -> let go
+const ANCHOR_HOLD_S := 6.0   # T706: beacon modes -- the longest plant (the old 6 s timed anchor)
+var _anchor_s := 0.0
+var _anchor_blind_s := 0.0
 
 func _passing_beacon(bot_mech: Node3D, has_target: bool) -> Node3D:
 	if not _preset()["tactics"]:
@@ -1399,6 +1403,10 @@ func _use_abilities(bot_mech: Node3D, fighting: bool, own_hp_pct: float, has_tar
 		dist := INF, fire_range := 0.0) -> void:
 	var cds: Dictionary = bot_mech.get("_ability_cooldowns")
 	var active: Dictionary = bot_mech.get("_ability_active_timers")
+	var dt := bot_mech.get_physics_process_delta_time()  # T706: planted clocks run through the press lockout too
+	var anchored_now: bool = bool(bot_mech.get("anchored"))
+	_anchor_s = _anchor_s + dt if anchored_now else 0.0
+	_anchor_blind_s = _anchor_blind_s + dt if anchored_now and not _has_clear_shot else 0.0
 	for ab in bot_mech.get("_abilities"):
 		var key: String = ab.effect_key
 		if cds.get(key, 0.0) > 0.0 or active.get(key, 0.0) > 0.0:
@@ -1413,11 +1421,14 @@ func _use_abilities(bot_mech: Node3D, fighting: bool, own_hp_pct: float, has_tar
 				_ability_press = charge_wanted(bot_mech, has_target, dist)
 			"anchor":  # T430: plant when trading shots in range with a clear line; T703 (a toggle): a press flips
 				# it, so press only to change state -- unplant once the target is gone or well out of reach
+				# T706 (round 3: planted bots stalled ~50% of their lives, beacons swap 8 -> 2): also let go after
+				# ANCHOR_BLIND_S with no clear shot, and in beacon modes after ANCHOR_HOLD_S planted (the old timed plant)
 				var planted: bool = bool(bot_mech.get("anchored"))
 				if not planted:
 					_ability_press = has_target and _has_clear_shot and dist <= fire_range
 				else:
-					_ability_press = not has_target or dist > fire_range * ANCHOR_LEAVE_K
+					_ability_press = not has_target or dist > fire_range * ANCHOR_LEAVE_K or _anchor_blind_s > ANCHOR_BLIND_S \
+						or (not _beacons.is_empty() and _anchor_s > ANCHOR_HOLD_S)
 			"avalanche":  # T680: an enemy it would land on -- steered at through the windup (get_move_direction)
 				var at := avalanche_target(bot_mech)
 				_ability_press = at.is_finite()
