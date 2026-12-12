@@ -37,6 +37,79 @@ func spawn_points(team: int) -> Array:
 func minimap_outline() -> PackedVector2Array:
 	return PackedVector2Array([Vector2(-HALF, -HALF), Vector2(HALF, -HALF), Vector2(HALF, HALF), Vector2(-HALF, HALF)])
 
+## T720 (user 2026-12-12: "The ice on the lake on glacier just reads as blue coloring, not ice"):
+## the lake gets its own glossy sheet a few cm over the flat floor (visual only: the terrain
+## collider stays the floor), with a ragged edge so snow lies along the shore, and a chunky-pixel
+## face: dark clear ice, lighter frosted patches, white cracks. One draw call.
+const ICE_TEXEL_M := 0.35
+const ICE_PX := 384  # 134 m square: the whole lake, no tiling
+const ICE_DARK := Color("#3f7598")
+const ICE_MID := Color("#6aa3c8")
+const ICE_FROST := Color("#a7cde4")
+const ICE_CRACK := Color("#e4f2fa")
+
+func _ice_sheet() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 720
+	var span := ICE_PX * ICE_TEXEL_M
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rim := PackedVector2Array()
+	var n := 96
+	for i in n:  # ragged shore: 0.80-0.90 of the half-axes, pulled in to where the floor is flat
+		var a := TAU * i / n
+		var e := 0.85 + 0.035 * sin(a * 7.0 + 1.3) + 0.015 * sin(a * 19.0) + rng.randf_range(-0.012, 0.012)
+		var d := Vector2(cos(a) * LAKE.x, sin(a) * LAKE.y)
+		while e > 0.3 and not _flat_lake(d * e, d.normalized() * 3.0):  # the ravines bite into the lake's ends
+			e -= 0.01
+		rim.append(d * e)
+	var y := LAKE_Y + 0.04
+	st.set_normal(Vector3.UP)
+	for i in n:
+		for q in [Vector2.ZERO, rim[i], rim[(i + 1) % n]]:  # this order faces up (the other is culled)
+			st.set_uv(Vector2(q.x / span + 0.5, q.y / span + 0.5))
+			st.add_vertex(Vector3(q.x, y, q.y))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(_ice_image(rng))
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	m.roughness = 0.12
+	m.specular = 0.8
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+## The floor is flat lake at p and 3 m (one and a half 2 m terrain cells) further out.
+func _flat_lake(p: Vector2, out: Vector2) -> bool:
+	for q in [p, p + out * 0.5, p + out]:
+		if absf(ground_y(q.x, q.y) - LAKE_Y) > 0.01:
+			return false
+	return true
+
+func _ice_image(rng: RandomNumberGenerator) -> Image:
+	var img := Image.create(ICE_PX, ICE_PX, false, Image.FORMAT_RGB8)
+	var fn := FastNoiseLite.new()
+	fn.seed = 720
+	fn.frequency = 0.045
+	for j in ICE_PX:
+		for i in ICE_PX:
+			var v := fn.get_noise_2d(i, j)
+			img.set_pixel(i, j, ICE_FROST if v > 0.45 else (ICE_MID if v > 0.15 else ICE_DARK))  # mostly clear
+	for c in 110:  # cracks: long, nearly straight 1-px lines, each forking once
+		var p := Vector2(rng.randf_range(0, ICE_PX), rng.randf_range(0, ICE_PX))
+		var dir := Vector2.from_angle(rng.randf() * TAU)
+		var fork := rng.randi_range(20, 60)
+		for s in rng.randi_range(40, 160):
+			dir = dir.rotated(rng.randf_range(-0.12, 0.12))
+			p += dir
+			if p.x < 0 or p.y < 0 or p.x >= ICE_PX or p.y >= ICE_PX:
+				break
+			img.set_pixel(int(p.x), int(p.y), ICE_CRACK)
+			if s == fork:
+				dir = dir.rotated(rng.randf_range(0.6, 1.2) * (1.0 if rng.randf() < 0.5 else -1.0))
+	return img
+
 ## 0 outside the lake .. 1 well inside it.
 static func lake_k(x: float, z: float) -> float:
 	var e := Vector2(x / LAKE.x, z / LAKE.y).length()
@@ -93,7 +166,8 @@ func build() -> void:
 	make_terrain(HALF, 2.0, func(x: float, z: float, y: float) -> Color:
 		var k := lake_k(x, z)
 		var snow := SNOW.lerp(SNOW_SHADE, clampf(-y * 0.12 + 0.8 * ravine_k(x, z), 0.0, 0.85))
-		return snow.lerp(ICE, k), 459, false, SNOW_SHADES)
+		return snow.lerp(SNOW_SHADE, k * 0.45), 459, false, SNOW_SHADES)  # T720: the ice is its own sheet now
+	_ice_sheet()
 	make_boundary(HALF)
 	_sky()
 	var rng := RandomNumberGenerator.new()
