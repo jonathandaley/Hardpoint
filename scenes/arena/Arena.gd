@@ -267,7 +267,7 @@ func _spawn_one_mech(mech_def, team: int, idx: int, count: int, weapon_paths: Ar
 	blob.set_script(_BlobShadow)
 	blob.radius = 1.1 * mech_def.body_scale
 	m.add_child(blob)
-	m.configure_legs(mech_def.leg_hip_sweep, mech_def.leg_bob_magnitude, mech_def.leg_cycle_rate)
+	m.configure_legs(mech_def.leg_hip_sweep, mech_def.leg_bob_magnitude, mech_def.leg_cycle_rate, mech_def.class_tag)
 	m.configure_shield(mech_def.has_shields, mech_def.shield_max_hp)
 	m.gun_tilt_max = mech_def.gun_tilt_max  # T569
 	m.configure_energy_shield(mech_def.has_energy_shield, mech_def.energy_shield_max_hp,

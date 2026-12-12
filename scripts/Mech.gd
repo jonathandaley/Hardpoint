@@ -474,7 +474,10 @@ func configure_weapons(slots: Array) -> void:
 	_build_weapon_list()
 	_body_meshes = torso.find_children("*", "MeshInstance3D", true, false)
 
-func configure_legs(hip_sweep: float, bob_magnitude: float, cycle_rate: float) -> void:
+func configure_legs(hip_sweep: float, bob_magnitude: float, cycle_rate: float, weight := "Medium") -> void:
+	step_weight = weight.to_lower() if weight.to_lower() in STEP_SOUND else "medium"
+	if legs.has_signal("stepped") and not legs.is_connected("stepped", _on_step):
+		legs.connect("stepped", _on_step)
 	legs.set("hip_sweep_amount", hip_sweep)
 	legs.set("bob_magnitude", bob_magnitude)
 	legs.set("cycle_rate", cycle_rate)
@@ -2951,3 +2954,35 @@ func _rpc_ability_deactivated(slot: int) -> void:
 			_set_field_repair(false)
 		"anchor":
 			anchored = false
+
+# T712 (handoff s7): footsteps on each foot plant (BipedLegs.stepped) -- per weight class (MechDef.class_tag),
+# one of 3 variations with a small random pitch, the floor (MapScene.floor_at, T709) shifting pitch and level,
+# and a subtle camera shake on the local player from heavy steps close by. Client-local; a stealthed mech is
+# silent. Stand-in sounds; the servo whir waits on the user's files.
+const STEP_SOUND := {"light": [1.0, -9.0, 0.0], "medium": [1.0, -6.0, 0.0], "heavy": [1.0, -3.0, 0.004]}  # pitch, dB, shake rad
+const FLOOR_STEP := {"metal": [1.12, 2.0], "concrete": [1.04, 0.0], "rock": [1.0, 0.0], "dirt": [0.95, -1.5],
+	"sand": [0.9, -4.0], "snow": [0.88, -4.0], "mud": [0.82, -2.0], "ice": [1.15, 0.0], "water": [0.75, 0.0]}
+const STEP_HEAR_M := 40.0
+const STEP_SHAKE_M := 20.0
+var step_weight := "medium"
+
+func _on_step(_side: int) -> void:
+	if Game.dedicated or is_stealthy:
+		return
+	var cam := get_viewport().get_camera_3d()
+	var d := cam.global_position.distance_to(global_position) if cam != null else 0.0
+	if d > STEP_HEAR_M:
+		return
+	var w: Array = STEP_SOUND[step_weight]
+	var map := get_tree().get_first_node_in_group("map_scene")
+	var ex: Array[RID] = []
+	ex.assign(get_exclude_rids())
+	var f: Array = FLOOR_STEP.get(map.floor_at(global_position, 2.0, ex) if map != null else "", [1.0, 0.0])
+	SoundManager.play_sfx("footstep_%s_%d" % [step_weight, randi() % 3], global_position, false,
+		w[0] * f[0] * randf_range(0.94, 1.06), w[1] + f[1])
+	if w[2] > 0.0 and cam != null and d < STEP_SHAKE_M:
+		var n: Node = cam
+		while n != null and not n.has_method("apply_camera_shake"):
+			n = n.get_parent()
+		if n != null:
+			n.apply_camera_shake(w[2] * (1.0 - d / STEP_SHAKE_M))

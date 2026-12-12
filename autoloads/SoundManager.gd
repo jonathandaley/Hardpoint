@@ -24,7 +24,16 @@ const _SFX_PATHS: Dictionary = {
 	"missile_explosion": "res://audio/sfx/weapons/missile_explosion.ogg",  # T331
 	"mech_death":      "res://audio/sfx/mech/death_explosion.wav",
 	"damage_hit":      "res://audio/sfx/mech/damage_hit.wav",
-	"footstep":        "res://audio/sfx/mech/footstep.wav",
+	# T712: stand-ins from tools/audio/footstep_sounds.py (3 per weight class)
+	"footstep_light_0": "res://audio/sfx/mech/footstep_light_0.wav",
+	"footstep_light_1": "res://audio/sfx/mech/footstep_light_1.wav",
+	"footstep_light_2": "res://audio/sfx/mech/footstep_light_2.wav",
+	"footstep_medium_0": "res://audio/sfx/mech/footstep_medium_0.wav",
+	"footstep_medium_1": "res://audio/sfx/mech/footstep_medium_1.wav",
+	"footstep_medium_2": "res://audio/sfx/mech/footstep_medium_2.wav",
+	"footstep_heavy_0": "res://audio/sfx/mech/footstep_heavy_0.wav",
+	"footstep_heavy_1": "res://audio/sfx/mech/footstep_heavy_1.wav",
+	"footstep_heavy_2": "res://audio/sfx/mech/footstep_heavy_2.wav",
 	"ui_click":        "res://audio/sfx/ui/click.wav",
 	"hit_tick":        "res://audio/sfx/ui/hit_tick.wav",  # T717: synthesized (tools/audio/feedback_sounds.py)
 	"reload_done":     "res://audio/sfx/mech/reload_done.wav",  # T717: synthesized
@@ -46,7 +55,7 @@ const SFX_MAX_M := 80.0
 
 
 # 3D positional SFX - attenuates with distance from pos
-func play_sfx(key: String, pos: Vector3 = Vector3.ZERO, broadcast: bool = false) -> void:
+func play_sfx(key: String, pos: Vector3 = Vector3.ZERO, broadcast: bool = false, pitch := 1.0, volume_db := 0.0) -> void:
 	if broadcast and multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		_rpc_play_sfx.rpc(key, pos)
 	var stream := _load_sfx(key)
@@ -64,6 +73,8 @@ func play_sfx(key: String, pos: Vector3 = Vector3.ZERO, broadcast: bool = false)
 	player.stream = stream
 	player.bus = "SFX"
 	player.position = pos
+	player.pitch_scale = pitch
+	player.volume_db = volume_db
 	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 	player.unit_size = 10.0
 	player.max_distance = SFX_MAX_M

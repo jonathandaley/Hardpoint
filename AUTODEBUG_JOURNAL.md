@@ -284,3 +284,6 @@ Round 4 (r3's 750 paired, on T706; docs/review/T650/round4.txt): Denali beacons 
 
 ## 2026-12-12 -- T717, T719, T721, T722 DONE
 T717 (hit tick + reload clunk, toggles): suite 297/297. T719 music: the user's Eleven Music tracks (non-commercial; LICENSE-MUSIC says so and why a monetized game must replace them). The user tried it from a separate worktree while T717's suite ran, liked the fades, asked that the combat loop need 3 shots (now 3 danger pings in 5 s). T721 + T722 rode the same suite: 297/298, the miss was music_layers' own setup (add_child while the root was busy, only under the suite runner; a real title launch is clean) -> await a frame, green alone; no full rerun for a probe-only fix.
+
+## 2026-12-12 -- T712 DONE (footsteps)
+The old footstep.wav was 5 s of noise that nothing played. Now each foot plant (BipedLegs.stepped) plays a synthesized per-class step with floor pitch / level and a subtle heavy shake. The probe first walked Denali for 3 s and saw 1 plant: Denali walks 0.85 m/s (a plant every ~1.6 s), so the walks got longer and the step threshold dropped to 0.25 m/s so a slowed heavy still steps. Suite 299/299. The user asked whether I can make decent sounds: simple ones yes, textured ones (shield break, wall grind, explosions) better from Eleven SFX or CC0 libraries -- proposal sent, no answer yet.

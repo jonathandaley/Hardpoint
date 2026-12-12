@@ -69,6 +69,9 @@ var _pose := Vector3.ZERO
 var _lift := 0.0  # m this node is raised by the leap (applied as a delta: rest y stays whatever it is)
 var _drop := 0.0  # T629: m this node is lowered by the crouch (a delta too)
 var _phase: float = 0.0
+
+## T712: a foot plants (0 left at phase PI, 1 right at the wrap) -- walking on the ground only.
+signal stepped(side: int)
 var _air_time: float = 0.0
 var _air: float = 0.0  # 0 = walking .. 1 = tucked
 
@@ -95,11 +98,17 @@ func _animate_walk(velocity: Vector3, delta: float, walk_speed := 1.0) -> void:
 	var speed  := horiz.length()
 	var sweep := hip_sweep_amount
 	var no_slide_rate := 1.0 / (_J * maxf(sweep, 0.01))
+	var was := _phase
 	if _air_time <= AIR_DELAY and _pose.y <= 0.0:  # T174: no stepping on thin air (T366: nor mid-leap)
 		_phase = fposmod(_phase + minf(speed, maxf(walk_speed, 0.1) * GAIT_CAP_K) * no_slide_rate * cycle_rate * delta, TAU)
 
 	# Blend amplitude 0->1 over the first 1 m/s so joints return to rest when idle.
 	var t  := clampf(speed, 0.0, 1.0)
+	if t > 0.25 and _air == 0.0 and _pose == Vector3.ZERO:  # T712 (a stomp-slowed Denali still steps)
+		if was < PI and _phase >= PI:
+			stepped.emit(0)
+		elif _phase < was:
+			stepped.emit(1)
 	var sl := sin(_phase)
 	var sr := sin(_phase + PI)
 

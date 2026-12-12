@@ -1,0 +1,102 @@
+extends Node
+# T712 probe (handoff s7: footsteps per weight class, 3 variations with a small random pitch, floor-material
+# variants, a subtle shake on heavy steps): a walking Denali (Heavy) plants its feet left / right in turn
+# (BipedLegs.stepped) and each plant plays a footstep_heavy_* sound near the camera at a pitch the floor
+# table allows; standing still makes no steps; the local heavy's camera gets a small shake (well under a
+# weapon recoil's); a stealthed mech walks silently; reconfigured Light, the sounds are footstep_light_*.
+
+func _fail(msg: String) -> void:
+	push_error("[probe] footsteps: " + msg)
+
+var _sounds: Array = []   # [key, pitch]
+var _steps: Array = []
+
+func _on_node_added(n: Node) -> void:
+	if n is AudioStreamPlayer3D:
+		_on_player.call_deferred(n)
+
+func _on_player(n: AudioStreamPlayer3D) -> void:
+	if is_instance_valid(n) and n.stream != null:
+		var key := n.stream.resource_path.get_file().get_basename()
+		if key.begins_with("footstep"):
+			_sounds.append([key, n.pitch_scale])
+
+func _walk(secs: float) -> void:
+	Input.action_press("move_forward")
+	for i in int(secs * 60.0):
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	for i in 30:
+		await get_tree().physics_frame
+
+func _ready() -> void:
+	var den: Resource = load("res://resources/mechs/Denali.tres")
+	Game.mp_active_match["roster"] = []
+	Game.loadout["squad"] = [den.resource_path]
+	Game.loadout["team_size"] = 1
+	Game.settings["camera_shake"] = true
+	var arena: Node = load("res://scenes/arena/Arena.tscn").instantiate()
+	get_tree().root.add_child.call_deferred(arena)
+	for i in 2:
+		await get_tree().process_frame
+	if arena.get("_start_pick_open"):
+		arena.get("hud").squad_slot_selected.emit(0)
+		arena.get("hud").spawn_selected.emit(0)
+	for i in 90:
+		await get_tree().physics_frame
+	var m: CharacterBody3D = arena.get("player_mech")
+	m.invincible = true
+	var legs: Node = m.get_node("Legs")
+	if not legs.has_signal("stepped"):
+		_fail("BipedLegs has no stepped signal")
+		get_tree().quit(0)
+		return
+	legs.connect("stepped", func(side: int) -> void: _steps.append(side))
+	get_tree().node_added.connect(_on_node_added)
+	# standing still: nothing
+	for i in 60:
+		await get_tree().physics_frame
+	if not _steps.is_empty() or not _sounds.is_empty():
+		_fail("standing still: %d steps, %d sounds" % [_steps.size(), _sounds.size()])
+	# walking: alternating plants, one heavy footstep each, a small shake
+	var max_shake := 0.0
+	Input.action_press("move_forward")
+	for i in 420:  # Denali walks 0.85 m/s: a plant every ~1.6 s
+		await get_tree().physics_frame
+		max_shake = maxf(max_shake, float(m.get("_shake_intensity")))
+	Input.action_release("move_forward")
+	for i in 30:
+		await get_tree().physics_frame
+	var n := _steps.size()
+	if n < 3:
+		_fail("7 s of walking planted %d feet" % n)
+	for i in range(1, n):
+		if _steps[i] == _steps[i - 1]:
+			_fail("the same foot planted twice in a row (%s)" % str(_steps))
+			break
+	if _sounds.size() != n:
+		_fail("%d plants but %d footstep sounds" % [n, _sounds.size()])
+	var variants := {}
+	for s in _sounds:
+		variants[s[0]] = true
+		if not String(s[0]).begins_with("footstep_heavy_"):
+			_fail("a Denali played %s" % s[0])
+		if s[1] < 0.7 or s[1] > 1.3:
+			_fail("footstep pitch %.2f is outside the floor table" % s[1])
+	if max_shake <= 0.0 or max_shake > 0.01:
+		_fail("a heavy step's own shake %.4f rad (want > 0, <= 0.01: subtler than recoil)" % max_shake)
+	# stealthed: steps but no sound
+	_steps.clear(); _sounds.clear()
+	m.is_stealthy = true
+	await _walk(4.0)
+	m.is_stealthy = false
+	if _steps.is_empty() or not _sounds.is_empty():
+		_fail("stealthed: %d steps, %d sounds (want some, 0)" % [_steps.size(), _sounds.size()])
+	# a light
+	_steps.clear(); _sounds.clear()
+	m.configure_legs(0.22, 0.06, 1.0, "Light")
+	await _walk(3.0)
+	if _sounds.is_empty() or not String(_sounds[0][0]).begins_with("footstep_light_"):
+		_fail("as a Light: %s" % str(_sounds.slice(0, 2)))
+	print("[probe] footsteps done (%d plants in 7 s, %d variants, shake %.4f)" % [n, variants.size(), max_shake])
+	get_tree().quit(0)
