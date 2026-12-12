@@ -2358,7 +2358,7 @@ var _anchor_pose := 0.0
 # T513 (user 2026-11-19: "Taurus is too good at getting beacons and not good at brawling." / "Top speed of
 # 3.5, ramp it 50% faster than it does now (and get rid of the 15s rule)"): ~1.9 s to the top; a Slip
 # (3.75) outruns it. v1 / v2 live at the tags taurus-charge-v1 / -v2.
-const CHARGE_TOP := 3.5      # m/s -- calibration knob (Taurus walks 0.9)
+const CHARGE_TOP := 3.5      # m/s -- calibration knob (Taurus walks 1.5 since T699: top speed ~1.5 s in)
 const CHARGE_ACCEL := 1.35   # m/s per s from walking pace (v2: 0.9) -- calibration knob
 const CHARGE_DECEL := 7.0    # m/s per s once it pulls up: ~0.5 s from the top ("quickly, not instant"; v2: 30 from 15) -- calibration knob
 const CHARGE_HIT_S := 0.3    # s it stands in an impact

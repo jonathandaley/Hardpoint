@@ -200,6 +200,9 @@ func _ready() -> void:
 	# T513 ("get rid of the 15s rule"): T483's checks are gone; a Slip still outruns the top speed
 	var taurus_walk: float = load("res://resources/mechs/Taurus.tres").walk_speed
 	var to_top: float = (Mech.CHARGE_TOP - taurus_walk) / Mech.CHARGE_ACCEL
+	# T699 (user 2026-12-11: "increase its base speed to 1.5, but leave the top speed"): walks 1.5, tops out ~1.5 s in
+	if absf(taurus_walk - 1.5) > 0.01 or to_top > 1.6:
+		bad.append("Taurus walks %.2f and reaches the top in %.1f s (want 1.5 m/s, <= 1.6 s)" % [taurus_walk, to_top])
 	if Mech.CHARGE_TOP >= float(load("res://resources/mechs/Slip.tres").walk_speed):
 		bad.append("a charging Taurus (%.1f m/s) keeps up with a walking Slip" % Mech.CHARGE_TOP)
 	f.set("_charge_v0", taurus_walk)

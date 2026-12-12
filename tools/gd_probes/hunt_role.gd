@@ -75,9 +75,10 @@ func _ready() -> void:
 			n += int(float(load(String(e["mech"])).walk_speed) < 1.25)
 		heavy += int(n >= 4)
 	Game.fixed_bots = fixed
-	# 5 slow mechs of 15: ~4.5% of squads 4+ slow by chance (~135 of 3000, sd 11); a quarter of pilots at 3x: ~11.8% (~354, sd 18)
-	if heavy < 240:
-		_fail("no heavy-leaning pilots: %d of 3000 squads had 4+ slow mechs (~135 by chance alone)" % heavy)
+	# T699: 4 slow mechs of 15 (Taurus walks 1.5 now): ~2% of squads 4+ slow by chance (~60 of 3000, sd 8); a quarter
+	# of pilots at 3x: ~6.8% (~205, sd 14)
+	if heavy < 130:
+		_fail("no heavy-leaning pilots: %d of 3000 squads had 4+ slow mechs (~60 by chance alone)" % heavy)
 		return
 	print("[probe] hunt_role done (%d of 3000 squads heavy)" % heavy)
 	get_tree().quit(0)
