@@ -272,3 +272,6 @@ Round 1 (500 paired jobs): Kanchenjunga walk 1.1 kept (swap 61 / 61, beacons dou
 
 ## 2026-12-11 -- T696 measured, T698 DONE
 T696: 44 matches over every map -- no misfiring beacon gate after T693; the mid-fight gate is the one bypass (15-53% near centers). Asked the user whether fighting bots should step on. T698: draws 230-310 median in a 5 v 5; fog curtains and blob shadows now one draw each; mechs (~35 each) stay. Suite 290/290.
+
+## 2026-12-11 -- T696, T699-T705 DONE; round 2 read; round 3 started
+Round 2 (Taurus 1000 HP): swap 29 / 24, up from 11-18 but still well under 50; Kanchenjunga 58 / 70. Batch suite 289/293: NET_SIG (new _rpc_anchor_release, NET_VERSION 10 still unreleased -> sig only), charge_armor (add_child in _ready: await a frame), hunt_role (Taurus at 1.5 isn't slow any more: 4 slow mechs, expected 205, line 130; got 203). Net 98/100 = the same stale NET_SIG (the sweep's python loaded it before the fix); determinism_2peer reran green plain + wifi + bad. Selftest green. Slip: I edited Game.gd (comment) + net_security.py during the net sweep -- runtime-neutral, failures re-run. Commits: T696, T699, T700+T701 (one shared probe), T702, T703, T704, T705. Round 3 (750: the 500 paired + 250 BEACON RUSH, contrib fits rush on its own) runs the user's own changes at Taurus 650 HP.
