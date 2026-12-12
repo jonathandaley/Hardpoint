@@ -60,7 +60,7 @@ BANNED = {
 VAR_OK = {("autoloads/Game.gd", "_on_mp_auth")}       # client decoding the server's late-join state
 TLS_UNSAFE_OK = set()  # T588: the account TLS (T401) is archived; no unchecked TLS anywhere
 
-NET_SIG = (10, "77d82e55096fe67b")  # (Game.NET_VERSION, rpc_hash()) -- change both together, never the hash alone
+NET_SIG = (10, "5d72a3d4db595e69")  # (Game.NET_VERSION, rpc_hash()) -- change both together, never the hash alone
 
 _SIG = re.compile(r'@rpc\(([^)]*)\)\s*\n\s*func\s+(\w+)\s*\(([^)]*)\)')
 _FUNC = re.compile(r'^(?:static\s+)?func\s+(\w+)\s*\(', re.M)

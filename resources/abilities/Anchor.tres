@@ -7,5 +7,5 @@ script = ExtResource("1")
 ability_name = "ANCHOR"
 trigger = 0
 effect_key = "anchor"
-duration = 6.0
-cooldown = 8.0
+duration = 0.0
+cooldown = 3.0

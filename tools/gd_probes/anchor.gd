@@ -4,14 +4,23 @@ extends Node
 # do ANCHOR_DAMAGE_IN of a baseline hit and its own hits ANCHOR_DAMAGE_OUT; when the duration ends
 # it walks again; a Hard bot with ANCHOR and a target in range plants on its own. On a deck high
 # above the map, the walker and the bot 300 m apart.
+# T703 (user 2026-12-11: toggle anchor -- "an instant start ... it wears off a few seconds after toggle off" + "Change
+# wearoff to 3s, and make sure the instant activation doesn't break the squat animation."): pressed (through
+# _handle_ability), A plants that tick and its crouch still eases in (no snap); a press inside the 3 s lockout does
+# nothing; it stays planted past the old 6 s; the next press keeps it planted ~ANCHOR_WEAR_S more, then it walks.
 
 const Anchor := preload("res://resources/abilities/Anchor.tres")
 const InputSource := preload("res://scripts/InputSource.gd")
 const DECK_Y := 400.0
 
 class Walker extends "res://scripts/InputSource.gd":
+	var press := false
 	func get_move_direction() -> Vector2:
 		return Vector2(0, -1)
+	func is_ability_pressed() -> bool:
+		var p := press
+		press = false
+		return p
 
 func _fail(msg: String) -> void:
 	push_error("[probe] anchor FAIL: " + msg)
@@ -83,7 +92,8 @@ func _ready() -> void:
 	var b: Node3D = t1[1]   # Hard bot with ANCHOR
 	var ta: Node3D = t0[1]  # takes A's hits / shoots A
 	var tb: Node3D = t0[2]  # B's target
-	_source(a, Walker.new())
+	var wk := Walker.new()
+	_source(a, wk)
 	for m in t0 + [t1[2], t1[3]]:
 		_source(m, InputSource.new())
 	for m in t0 + [a]:
@@ -118,15 +128,41 @@ func _ready() -> void:
 	var free_walk: float = await _walked(a, 1.0)
 	var hit_in0 := _hit(a, ta)
 	var hit_out0 := _hit(ta, a)
-	a.call("_activate_ability", Anchor)
-	if not a.get("anchored"):
-		bad.append("ANCHOR didn't set anchored")
+	wk.press = true  # T703: plants on this press, at once
+	await get_tree().physics_frame
+	var planted_at_once: bool = a.get("anchored")
+	var crouch0: float = a.get("_anchor_pose")
+	var max_step := 0.0
+	var prev := crouch0
+	for k in 20:
+		await get_tree().physics_frame
+		var c: float = a.get("_anchor_pose")
+		max_step = maxf(max_step, c - prev)
+		prev = c
+	if not planted_at_once:
+		bad.append("ANCHOR didn't plant on the press's tick")
+	var dt := 1.0 / Engine.physics_ticks_per_second
+	if crouch0 > 4.0 * dt * 1.5 or max_step > 4.0 * dt * 1.5:
+		bad.append("the crouch snapped in (%.2f on the first tick, steps up to %.3f; want <= %.3f a tick)" % [crouch0, max_step, 4.0 * dt])
 	var planted_walk: float = await _walked(a, 1.0)
 	var pose: Vector3 = (a.get("legs") as Node).get("_pose")
 	var foot1 := _foot_y(a)  # T629: crouched
 	var hit_in := _hit(a, ta)
 	var hit_out := _hit(ta, a)
-	await _walked(a, Anchor.duration - 0.8)  # past the duration
+	wk.press = true  # inside the 3 s lockout: ignored
+	await get_tree().physics_frame
+	if float(a.get("_ability_active_timers").get("anchor", 0.0)) > 0.0:
+		bad.append("a press inside the lockout started the wear-off")
+	await _walked(a, 6.0)  # ~7.4 s planted: past the old 6 s duration
+	var held: bool = a.get("anchored")
+	if not held:
+		bad.append("A's anchor let go on its own (a toggle: want planted till pressed)")
+	wk.press = true  # off: wears off ANCHOR_WEAR_S later
+	await _walked(a, Mech.ANCHOR_WEAR_S - 0.4)
+	var wearing: bool = a.get("anchored")
+	if not wearing:
+		bad.append("freed before the %.0f s wear-off" % Mech.ANCHOR_WEAR_S)
+	await _walked(a, 0.6)
 	var after_anchor: bool = a.get("anchored")
 	var walk_after: float = await _walked(a, 1.0)
 	for k in int(4.0 * Engine.physics_ticks_per_second):  # the bot's chance (it already had ~9 s)
@@ -148,7 +184,7 @@ func _ready() -> void:
 	if hit_out0 <= 0.0 or absf(hit_out / hit_out0 - Mech.ANCHOR_DAMAGE_OUT) > 0.02:
 		bad.append("A's hit while anchored %.1f vs %.1f before (want x%.2f)" % [hit_out, hit_out0, Mech.ANCHOR_DAMAGE_OUT])
 	if after_anchor:
-		bad.append("A still anchored after the %.0f s duration" % Anchor.duration)
+		bad.append("A still anchored %.1f s after the off press (want %.0f s)" % [Mech.ANCHOR_WEAR_S + 0.2, Mech.ANCHOR_WEAR_S])
 	if walk_after < 0.3:
 		bad.append("A only walked %.2f m in 1 s after the anchor ended" % walk_after)
 	if not bot_planted[0]:

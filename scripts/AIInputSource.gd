@@ -414,6 +414,8 @@ const PASS_FOE_M := 15.0
 # bypass left on every map: 15-53% of the bot-seconds near a center beacon). Fighting inside the ring keeps its
 # own moves (strafe, dodge); past PASS_FIGHT_M from the middle (the ring is 6 m) it is steered back in.
 const PASS_FIGHT_M := 4.5
+# T703: a planted (toggle) anchor is let go when the target is this far past the guns' reach (or gone)
+const ANCHOR_LEAVE_K := 1.15
 
 func _passing_beacon(bot_mech: Node3D, has_target: bool) -> Node3D:
 	if not _preset()["tactics"]:
@@ -1409,8 +1411,13 @@ func _use_abilities(bot_mech: Node3D, fighting: bool, own_hp_pct: float, has_tar
 				_ability_press = stealth_wanted(bot_mech, has_target, dist, fire_range, own_hp_pct)
 			"charge":
 				_ability_press = charge_wanted(bot_mech, has_target, dist)
-			"anchor":  # T430: plant when trading shots in range with a clear line
-				_ability_press = has_target and _has_clear_shot and dist <= fire_range
+			"anchor":  # T430: plant when trading shots in range with a clear line; T703 (a toggle): a press flips
+				# it, so press only to change state -- unplant once the target is gone or well out of reach
+				var planted: bool = bool(bot_mech.get("anchored"))
+				if not planted:
+					_ability_press = has_target and _has_clear_shot and dist <= fire_range
+				else:
+					_ability_press = not has_target or dist > fire_range * ANCHOR_LEAVE_K
 			"avalanche":  # T680: an enemy it would land on -- steered at through the windup (get_move_direction)
 				var at := avalanche_target(bot_mech)
 				_ability_press = at.is_finite()

@@ -983,6 +983,15 @@ func _update_ability_label() -> void:
 	var charges: Array = (_player_mech.get("_ability_charges") as Dictionary).get(key, []) if "_ability_charges" in _player_mech else []
 	if key == "charge":  # T473: a toggle with no recharge -- on or ready
 		ability_label.text = "SPACE: %s  %s" % [ability.ability_name, "ON" if _player_mech.call("charging") else "READY"]
+	elif key == "anchor":  # T703: a toggle -- planted / freeing in n s / locked for n s after a press / ready
+		var st := "READY"
+		if remaining_active > 0.0:
+			st = "FREEING %.1fs" % remaining_active
+		elif bool(_player_mech.get("anchored")):
+			st = "ON" + ("  LOCKED %.1fs" % cd if cd > 0.0 else "")
+		elif cd > 0.0:
+			st = "LOCKED %.1fs" % cd
+		ability_label.text = "SPACE: %s  %s" % [ability.ability_name, st]
 	elif not charges.is_empty() and cd <= 0.0:  # T454: how many of its charges are ready
 		ability_label.text = "SPACE: %s  READY %d/%d" % [ability.ability_name, int(charges[0]), int(charges[2])]
 		if int(charges[0]) < int(charges[2]) and float(charges[1]) > 0.0:  # T689 (user): the spent one's recharge

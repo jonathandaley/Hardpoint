@@ -1705,6 +1705,10 @@ func _handle_ability() -> void:
 		if key == "charge":
 			_charge_press()  # T473: a toggle, no recharge
 			return
+		if key == "anchor" and anchored:  # T703: the second press -- it wears off (ANCHOR_WEAR_S), then frees
+			if _ability_cooldowns.get(key, 0.0) <= 0.0 and _ability_active_timers.get(key, 0.0) <= 0.0:
+				_anchor_release(ability)
+			return
 		if _ability_cooldowns.get(key, 0.0) > 0.0:
 			return
 		if _ability_active_timers.get(key, 0.0) > 0.0:
@@ -1784,6 +1788,29 @@ func _activate_ability(ability: Resource) -> void:
 			Game.sync_log_event("ability_on", name, {"slot": slot, "key": ability.effect_key})  # T555 parity / agency
 			_rpc_ability_activated.rpc(slot)
 
+# T703 (user 2026-12-11: "change Denali to a toggle anchor instead, with a 3s refresh time between pressing on/off ...
+# an instant start to the anchor, but it wears off a few seconds after toggle off." + "Change wearoff to 3s"): the
+# first press plants it at once (Anchor.tres: no duration; its 3 s cooldown is the lockout after each press), the
+# next press starts ANCHOR_WEAR_S of still being planted, then it frees -- no recharge after (the press's lockout
+# has run out by then). The crouch eases in / out as before (_anchor_pose follows `anchored` at 4 / s).
+const ANCHOR_WEAR_S := 3.0  # calibration knob
+
+## T703: server / offline -- the second press: planted ANCHOR_WEAR_S more, the key locked for the cooldown.
+func _anchor_release(ability: Resource) -> void:
+	_ability_active_timers["anchor"] = ANCHOR_WEAR_S
+	_ability_cooldowns["anchor"] = ability_cooldown(ability)
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+		Game.sync_log_event("ability_release", name, {"key": "anchor"})
+		_rpc_anchor_release.rpc()
+
+## T703: every peer's HUD copies of the wear-off and the lockout (the server's deactivate RPC frees it).
+@rpc("authority", "reliable")
+func _rpc_anchor_release() -> void:
+	for a in _abilities:
+		if a.effect_key == "anchor":
+			_ability_active_timers["anchor"] = ANCHOR_WEAR_S
+			_ability_cooldowns["anchor"] = ability_cooldown(a)
+
 ## The recharge after a use (or after a duration ability ends), the pilot's skill off (T332).
 func ability_cooldown(ability: Resource) -> float:
 	return ability.cooldown * maxf(0.0, 1.0 - skill("ability_recharge"))  # T332; T691: every ability alike (dash's 1/4 gone)
@@ -1825,7 +1852,7 @@ func _tick_ability_timers_client(delta: float) -> void:
 		if left <= 0.0:
 			continue
 		_ability_active_timers[key] = maxf(0.0, left - delta)
-		if _ability_active_timers[key] == 0.0:  # ran out here: the recharge shows now, the RPC corrects it
+		if _ability_active_timers[key] == 0.0 and key != "anchor":  # ran out here: the recharge shows now, the RPC corrects it (T703: anchor has none)
 			for a in _abilities:
 				if a.effect_key == key:
 					_ability_cooldowns[key] = ability_cooldown(a)
@@ -1841,7 +1868,8 @@ func _deactivate_ability(key: String) -> void:
 			_set_field_repair(false)
 	for ability in _abilities:
 		if ability.effect_key == key:
-			_ability_cooldowns[key] = ability_cooldown(ability)
+			if key != "anchor":  # T703: the anchor's lockout ran from the press, no recharge after the wear-off
+				_ability_cooldowns[key] = ability_cooldown(ability)
 			if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 				_rpc_ability_deactivated.rpc(_abilities.find(ability))
 			break
@@ -2913,7 +2941,8 @@ func _rpc_ability_deactivated(slot: int) -> void:
 		return
 	var ability: Resource = _abilities[slot]
 	_ability_active_timers[ability.effect_key] = 0.0  # T468: the HUD's copies
-	_ability_cooldowns[ability.effect_key] = ability_cooldown(ability)
+	if ability.effect_key != "anchor":  # T703: no recharge after the anchor's wear-off
+		_ability_cooldowns[ability.effect_key] = ability_cooldown(ability)
 	match ability.effect_key:
 		"stealth":
 			is_stealthy = false

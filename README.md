@@ -56,7 +56,7 @@ Each player brings a squad of up to five mechs. When one dies you pick the next 
 | Taurus | Medium | 650 | 2 light | CHARGE: head down, rams the first mech in its way -- harder the longer it charged |
 | Everest | Heavy | 1000 | 2 heavy | physical front shield, slowest |
 | Vesuvius | Heavy | 850 | 3 heavy | the most firepower |
-| Denali | Heavy | 900 | 2 heavy | ANCHOR: plants for 6 s, 80% less damage taken, 30% more dealt |
+| Denali | Heavy | 900 | 2 heavy | ANCHOR (toggle): plants at once, frees 3 s after the second press; 80% less damage taken, 30% more dealt |
 | Kanchenjunga | Heavy | 950 | 2 heavy | AVALANCHE: leaps, and lands as a shockwave through enemies within 12 m that slows them |
 | Eiger | Heavy | 850 | 2 heavy | WALL (2 charges): a 6 m barrier ahead for 8 s that stops shots, beams and mechs both ways |
 
