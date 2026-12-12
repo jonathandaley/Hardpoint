@@ -299,3 +299,6 @@ Suite history: team 0 (4 bots) always 2.00, team 1 (5 bots) bimodal 2.00 or 2.6-
 
 ## 2026-12-12 -- T727, T730, T733, T735 DONE (quick batch)
 Hit tick -> the impact thump on the player's side (the user's "old thump" was the 3D impact at the target); BOT SLOTS after the TEAM SIZE picker; orbital hardpoint stays level; countdown music starts its own length before the buzzer (my T719 61.5 s assumed the fade delayed the track). Each with a red-on-old check. Suite 302/302.
+
+## 2026-12-12 -- T715 DONE (Eiger wall rise / sink)
+Shudder + dust + floor-colored chunks that settle into a rubble ring (the shield-plate MultiMesh reused with a plain rock material). The wall's foot sits below ground, so the debris starts from a ray down from its middle that skips the wall. First render: chunks too small to read -> 0.3-0.6 m, 12 of them. No decal (Compatibility renderer). Suite 303/303.

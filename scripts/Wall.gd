@@ -55,6 +55,35 @@ func setup(size: Vector3, secs: float, color: Color) -> void:
 	vis.scale.y = 0.05
 	_rise = vis.create_tween()
 	_rise.tween_property(vis, "scale:y", 1.0, RISE_S).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_grind(size, true)
+
+## T715 (handoff s8; decoration only): it grinds -- a sideways shudder while it moves -- and throws dust and chunks of
+## the floor (VFX.wall_debris; the chunks stay as a rubble ring).
+const GRIND_M := 0.05
+var _grind_left := 0.0
+
+func _grind(size: Vector3, rising: bool) -> void:
+	_grind_left = RISE_S + 0.15
+	set_process(true)
+	if not is_inside_tree():
+		return
+	# the ground under it (its foot is sunk below): a ray down from its middle, not counting itself
+	var q := PhysicsRayQueryParameters3D.create(global_position, global_position + Vector3.DOWN * size.y)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var ground: Vector3 = hit.position if not hit.is_empty() else global_position - Vector3.UP * 0.5 * size.y
+	var ex: Array[RID] = [get_rid()]
+	VFX.wall_debris(ground, global_basis, size.x, size.y, rising, ex)
+
+func _process(delta: float) -> void:
+	var vis := get_node_or_null("Vis") as Node3D
+	_grind_left -= delta
+	if vis == null or _grind_left <= 0.0:
+		if vis != null:
+			vis.position.x = 0.0
+		set_process(false)
+		return
+	vis.position.x = randf_range(-GRIND_M, GRIND_M)
 
 func _physics_process(delta: float) -> void:
 	life -= delta
@@ -77,6 +106,9 @@ func sink() -> void:
 		return
 	if _rise != null and _rise.is_valid():
 		_rise.kill()
+	var cs := get_child(0) as CollisionShape3D
+	if cs != null and cs.shape is BoxShape3D:
+		_grind((cs.shape as BoxShape3D).size, false)
 	var tw := vis.create_tween()
 	tw.tween_property(vis, "scale:y", 0.05, RISE_S).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_callback(queue_free)

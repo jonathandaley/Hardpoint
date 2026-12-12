@@ -216,6 +216,50 @@ func _rpc_death_explosion(pos: Vector3) -> void:
 # cosmetic, local on every peer; none on a dedicated server (nothing renders there).
 var _casings: Node = null
 var _plates: Node = null  # T714
+var _rubble: Node = null  # T715
+
+## T715 (handoff s8; user: decoration only): the ground an Eiger wall breaks through -- its color by the floor
+## (MapScene.floor_at, T709).
+const FLOOR_COLOR := {"concrete": Color(0.55, 0.55, 0.53), "dirt": Color(0.45, 0.34, 0.24), "metal": Color(0.38, 0.4, 0.43),
+	"sand": Color(0.78, 0.68, 0.48), "snow": Color(0.9, 0.93, 0.96), "ice": Color(0.72, 0.84, 0.92),
+	"rock": Color(0.47, 0.44, 0.4), "mud": Color(0.3, 0.24, 0.17), "water": Color(0.3, 0.24, 0.17)}
+
+## T715: an Eiger wall rising (or grinding back down, `rising` false): dust along both faces of its base and chunks
+## of the floor thrown out (rising) or shaken loose (sinking); the chunks settle into a rubble ring and stay for the
+## match (ShieldPlates' MultiMesh: one draw, a ring of 64 / 16 with LONG-LASTING CASINGS off). Cosmetic, every peer.
+func wall_debris(base: Vector3, basis: Basis, width: float, height: float, rising: bool, exclude: Array[RID] = []) -> void:
+	var fx := _fx()
+	if fx == null:
+		return
+	var map := get_tree().get_first_node_in_group("map_scene")
+	var col: Color = FLOOR_COLOR.get(map.floor_at(base, 2.0, exclude) if map != null else "", FLOOR_COLOR["rock"])
+	var ax := basis.x.normalized()
+	var face := basis.z.normalized()
+	for i in (8 if rising else 5):
+		var along := ax * randf_range(-0.5, 0.5) * width
+		var side := face * (1.0 if i % 2 == 0 else -1.0)
+		var p0 := base + along + side * 0.3 + Vector3.UP * 0.2
+		fx.puff(p0, p0 + side * randf_range(0.8, 1.6) + Vector3.UP * randf_range(0.4, 1.0), 0.35, randf_range(0.9, 1.4),
+			col.lightened(0.15), 0.6, 0.0, randf_range(0.8, 1.3), randf_range(0.0, 0.15))
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	if not is_instance_valid(_rubble) or _rubble.get_parent() != scene:
+		_rubble = load("res://scripts/ShieldPlates.gd").new()
+		_rubble.cap = 64 if bool(Game.settings.get("casings_long", true)) else 16
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.roughness = 0.95
+		_rubble.material_override = m  # set before the first throw: plain rock, not a kit material
+		scene.add_child(_rubble)
+		_rubble.name = "WallRubble"
+	for i in (12 if rising else 5):
+		var side := face * (1.0 if i % 2 == 0 else -1.0)
+		var along := ax * randf_range(-0.5, 0.5) * width
+		var p := base + along + side * 0.35 + Vector3.UP * (0.3 if rising else randf_range(0.3, 0.8) * height)
+		var v := side * randf_range(1.0, 2.5) + Vector3.UP * (randf_range(2.0, 4.0) if rising else randf_range(0.0, 1.0))
+		var s := randf_range(0.3, 0.6)
+		_rubble.throw_chunk(p, v, Vector3(s, s * randf_range(0.5, 0.8), s * randf_range(0.7, 1.1)), col.darkened(randf_range(0.0, 0.3)))
 
 ## T714: a breaking physical shield (Everest) drops jagged plates -- cosmetic, local on every peer.
 func shield_plates(shield: Node3D, from: Vector3) -> void:

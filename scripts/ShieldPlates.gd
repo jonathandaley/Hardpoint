@@ -133,6 +133,11 @@ func _take_material(shield: Node) -> void:
 	plain.roughness = 0.55
 	material_override = plain
 
+## T715: one loose chunk (the Eiger wall's rubble) -- the same flight, bounce and settle as a plate.
+func throw_chunk(p: Vector3, v: Vector3, sz: Vector3, color: Color) -> void:
+	var r := Quaternion(Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)).normalized(), _rng.randf_range(0.0, TAU))
+	_add(p, v, r, sz, color)
+
 func _add(p: Vector3, v: Vector3, rot: Quaternion, sz: Vector3, color: Color) -> void:
 	var i := _next
 	_next = (_next + 1) % cap
