@@ -23,22 +23,24 @@ static func mode_index(mode: String) -> int:
 			return i
 	return 0
 
+# T704 (user 2026-12-11: "Reorder the mech list in the hangar so it makes sense (l/m/h, probably ranked by speed within
+# those categories)."): light, medium, heavy; fastest first in each (walk 3.75 ... 0.75 -- one falling line)
 const ROSTER: Array = [
 	"res://resources/mechs/Slip.tres",
-	"res://resources/mechs/Cesh.tres",
-	"res://resources/mechs/Swift.tres",
 	"res://resources/mechs/Seeker.tres",
+	"res://resources/mechs/Swift.tres",
+	"res://resources/mechs/Cesh.tres",
 	"res://resources/mechs/Hornet.tres",
-	"res://resources/mechs/Hippogriff.tres",
 	"res://resources/mechs/Pegasus.tres",
-	"res://resources/mechs/Kestrel.tres",
 	"res://resources/mechs/Heron.tres",
-	"res://resources/mechs/Everest.tres",
-	"res://resources/mechs/Vesuvius.tres",
+	"res://resources/mechs/Hippogriff.tres",
+	"res://resources/mechs/Kestrel.tres",
 	"res://resources/mechs/Taurus.tres",
-	"res://resources/mechs/Denali.tres",
+	"res://resources/mechs/Eiger.tres",
 	"res://resources/mechs/Kanchenjunga.tres",
-	"res://resources/mechs/Eiger.tres",  # T663
+	"res://resources/mechs/Vesuvius.tres",
+	"res://resources/mechs/Denali.tres",
+	"res://resources/mechs/Everest.tres",
 ]
 
 # T391: the one weapon list (the hangar reads this too): `name` = short label (HUD, lobby, bot kits),
