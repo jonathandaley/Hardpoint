@@ -263,6 +263,7 @@ T731|.|QUEUED 2026-12-12 (HUMAN_FOUND: "Going to hangar to pick new mechs should
 T732|.|QUEUED 2026-12-12 (HUMAN_FOUND: "Bots should see eiger walls and hide behind them."): AI cover: a standing Eiger wall (either team's: it blocks everything both ways) counts as cover -- a bot under fire nearby moves to the wall's far side from its attacker. Probe: a bot near a wall with an enemy on the other side ends up behind it
 T733|.|QUEUED 2026-12-12 (HUMAN_FOUND: "Orbital strike shouldn't tilt with aim."): the orbital strike weapon model tilts with the aim pitch (T569 gun_tilt); hold it level (per-weapon no-tilt flag like gun_tilt_max 0)
 T734|.|QUEUED 2026-12-12 (HUMAN_FOUND: "Machine gun sound sometimes stops while firing. (MP)"): MG fire sound cuts out mid-burst in MP -- likely the sfx per-shot / loop on a client from snapshot fire events (dropped packets, the T425 node cap, or a loop that stops on a gap). Reproduce in a net scenario with loss; keep it playing while the gun is firing
+T735|.|QUEUED 2026-12-12 (HUMAN_FOUND: "Deathmatch countdown music stopped 1-2 seconds before the finish."): T719 bug -- Arena starts countdown.ogg (60 s) at COUNTDOWN_MUSIC_S 61.5 s left, assuming the 1.5 s crossfade delays it, but the track plays from its first sample during the fade-in, so it ends 1.5 s early. Start it at the stream's own length before the end (ends on the buzzer). Batch with T727 / T730 / T733
 
 ## §B BUGS
 
