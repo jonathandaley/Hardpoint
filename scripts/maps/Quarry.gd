@@ -36,6 +36,8 @@ const SHADES := [0.70, 0.79, 0.88, 0.97]  # the floor grain: lighter than FLOOR_
 var _taken: Array = []  # Vector3(x, z, r): footprints placed so far (x >= 0 and the x = 0 axis)
 
 func _init() -> void:
+	terrain_floor = "rock"  # T709
+	solid_floor = "rock"
 	center = Vector2.ZERO
 	minimap_half = HALF + 4.0
 

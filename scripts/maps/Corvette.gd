@@ -33,6 +33,8 @@ const CRATE_HALF := 1.2
 var _wall_mat: StandardMaterial3D
 
 func _init() -> void:
+	terrain_floor = "metal"  # T709
+	solid_floor = "metal"
 	center = Vector2.ZERO
 	minimap_half = HX + 4.0
 	spawn_spacing = 5.0  # T358

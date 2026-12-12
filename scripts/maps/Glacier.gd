@@ -23,6 +23,8 @@ const SNOW_SHADES := [0.80, 0.86, 0.93, 1.0]  # T459: the floor grain, lighter t
 const ROCK := Color("#4c535c")
 
 func _init() -> void:
+	terrain_floor = "snow"  # T709
+	solid_floor = "ice"
 	center = Vector2.ZERO
 	minimap_half = HALF + 6.0
 
@@ -272,3 +274,7 @@ func _snowfall() -> void:
 	q.material = m
 	fx.mesh = q
 	add_child(fx)
+
+## T709: the frozen lake is ice, the rest of the terrain snow.
+func _floor_here(p: Vector3, f: String) -> String:
+	return "ice" if f == terrain_floor and lake_k(p.x, p.z) > 0.5 else f

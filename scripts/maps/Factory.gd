@@ -23,6 +23,8 @@ const DEFLECT_X := 70.0
 var _blocked: Array = []  # Rect2 footprints of everything solid placed so far
 
 func _init() -> void:
+	terrain_floor = "metal"  # T709
+	solid_floor = "metal"
 	center = Vector2.ZERO
 	minimap_half = HALF + 6.0
 

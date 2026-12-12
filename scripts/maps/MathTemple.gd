@@ -2326,6 +2326,8 @@ const _SPAWN_R := 56.57
 const _SPAWN_ANGLES: Array = [[135.0, 195.0], [315.0, 15.0]]
 
 func _init() -> void:
+	terrain_floor = "rock"  # T709
+	solid_floor = "rock"
 	center = Vector2(BOWL_SUN_X, BOWL_SUN_Z)
 	minimap_half = 104.0  # T202: wall ring ~95 m from the bowl center + margin
 

@@ -17,6 +17,8 @@ const SAND := Color("#c9a66b")
 const STONE := Color("#cdb88f")
 
 func _init() -> void:
+	terrain_floor = "sand"  # T709
+	solid_floor = "rock"
 	center = Vector2.ZERO
 	minimap_half = HALF + 6.0
 

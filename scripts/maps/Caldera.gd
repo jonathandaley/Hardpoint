@@ -26,6 +26,8 @@ const ROCK_SHADES := [0.62, 0.72, 0.82, 0.92]  # the floor grain: lighter than F
 const LAVA := Color("#ff5a14")
 
 func _init() -> void:
+	terrain_floor = "rock"  # T709
+	solid_floor = "rock"
 	center = Vector2.ZERO
 	minimap_half = HALF + 6.0
 

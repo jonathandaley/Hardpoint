@@ -19,6 +19,8 @@ const PAVE := Color("#55575c")
 const CONCRETE := Color("#8a8a86")
 
 func _init() -> void:
+	terrain_floor = "concrete"  # T709
+	solid_floor = "concrete"
 	center = Vector2.ZERO
 	minimap_half = HALF + 6.0
 

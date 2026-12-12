@@ -29,6 +29,30 @@ func spawn_points(_team: int) -> Array:
 func clamp_spawn(p: Vector3) -> Vector3:
 	return p
 
+## T709 (handoff s6): what a spot's floor is made of, for footsteps, wall debris and impacts.
+## A collider tagged set_meta("floor", name) says so itself; make_terrain tags its ground with
+## terrain_floor; any other static collider is solid_floor. Maps set both in _init.
+## ponytail: one default per map for untagged props; tag a body where that reads wrong.
+const FLOORS := ["concrete", "dirt", "metal", "sand", "snow", "ice", "rock", "mud", "water"]
+var terrain_floor := "dirt"
+var solid_floor := "concrete"
+
+## Raycast down from `pos` (up to `depth` m); "" over nothing. Physics thread only.
+func floor_at(pos: Vector3, depth := 6.0, exclude: Array[RID] = []) -> String:
+	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.5, pos + Vector3.DOWN * depth)
+	q.exclude = exclude
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return ""
+	var body := hit["collider"] as Node
+	if body.has_meta("floor"):
+		return _floor_here(hit["position"], String(body.get_meta("floor")))
+	return _floor_here(hit["position"], solid_floor if body is StaticBody3D else "")
+
+## Maps override for floors no collider tells apart (Swamp's water over the mud, Glacier's lake).
+func _floor_here(_p: Vector3, f: String) -> String:
+	return f
+
 ## Floor height before the floor colliders exist (the match-start spawn runs first).
 func ground_y(_x: float, _z: float) -> float:
 	return 0.0
@@ -105,6 +129,7 @@ func make_terrain(half: float, cell: float, color_at: Callable, detail_seed := 0
 	var col := CollisionShape3D.new()
 	col.shape = mesh.create_trimesh_shape()
 	body.add_child(col)
+	body.set_meta("floor", terrain_floor)
 	add_child(body)
 
 ## T241 (HUMAN_FOUND_ISSUES 2026-11-04: floors look textured, "the trees and obstacles are

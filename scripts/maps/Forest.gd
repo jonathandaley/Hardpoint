@@ -18,6 +18,8 @@ const BARK := Color("#6a3622")
 var _blocked: Array = []  # [Vector2, radius] of everything placed so far
 
 func _init() -> void:
+	terrain_floor = "dirt"  # T709
+	solid_floor = "rock"
 	center = Vector2.ZERO
 	minimap_half = HALF + 6.0
 

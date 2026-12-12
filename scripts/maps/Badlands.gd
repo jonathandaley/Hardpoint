@@ -26,6 +26,8 @@ const CONCRETE := Color("#7a7064")
 const RUST := Color("#6b3a22")
 
 func _init() -> void:
+	terrain_floor = "dirt"  # T709
+	solid_floor = "rock"
 	center = Vector2.ZERO
 	minimap_half = HALF + 6.0
 
@@ -136,6 +138,7 @@ func _terrain() -> void:
 	var col := CollisionShape3D.new()
 	col.shape = mesh.create_trimesh_shape()
 	body.add_child(col)
+	body.set_meta("floor", terrain_floor)  # T709
 	add_child(body)
 
 func _boundary() -> void:  # invisible walls on top of the berm

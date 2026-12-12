@@ -23,6 +23,8 @@ const MURK_ALPHA := 0.94
 const GRASS := Color("#4f5a2e")
 
 func _init() -> void:
+	terrain_floor = "mud"  # T709
+	solid_floor = "dirt"
 	center = Vector2.ZERO
 	minimap_half = HALF + 6.0
 
@@ -333,3 +335,7 @@ func _physics_process(delta: float) -> void:
 		var wet: bool = (m as Node3D).global_position.y < WATER_Y - 0.05
 		var rate := (1.0 - WADE) / (WADE_IN_S if wet else WADE_OUT_S)
 		m.set("terrain_speed", move_toward(float(m.get("terrain_speed")), WADE if wet else 1.0, rate * delta))
+
+## T709: wading = water underfoot (the ray lands on the mud below the surface).
+func _floor_here(p: Vector3, f: String) -> String:
+	return "water" if f == terrain_floor and p.y < WATER_Y else f
