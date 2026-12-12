@@ -1,0 +1,59 @@
+FLAGGED (26)
+
+  mech/death_explosion               LEADING_SILENCE   12.2 ms before first sample over 0.01
+  mech/death_explosion               MUDDY             96.8% of energy below 150 Hz
+  mech/footstep                      MUDDY             61.0% of energy below 150 Hz
+  mech/reload_done                   MUDDY             79.9% of energy below 150 Hz
+  ui/click                           LEADING_SILENCE   18.1 ms before first sample over 0.01
+  weapons/aerial_strike              LEADING_SILENCE   34.2 ms before first sample over 0.01
+  weapons/arc_loop                   MUDDY             84.6% of energy below 150 Hz
+  weapons/laser_loop                 CLIPPING          3+ consecutive samples at |x| >= 0.999, peak 0.00 dBFS
+  weapons/laser_loop                 MUDDY             95.4% of energy below 150 Hz
+  weapons/missile_explosion          MUDDY             68.8% of energy below 150 Hz
+  weapons/mortar_fire                MUDDY             83.5% of energy below 150 Hz
+  weapons/patience_shot              CLIPPING          3+ consecutive samples at |x| >= 0.999, peak 0.00 dBFS
+  weapons/patience_shot              MUDDY             99.6% of energy below 150 Hz
+  weapons/rifle_fire                 CLIPPING          3+ consecutive samples at |x| >= 0.999, peak 0.00 dBFS
+  weapons/rifle_fire                 MUDDY             75.5% of energy below 150 Hz
+  weapons/rime_loop                  HARSH             49.8% of energy above 5 kHz
+  weapons/rocket_launch              LEADING_SILENCE   34.0 ms before first sample over 0.01
+  weapons/shotgun_fire               CLIPPING          3+ consecutive samples at |x| >= 0.999, peak 0.00 dBFS
+  weapons/sniper_fire                CLIPPING          3+ consecutive samples at |x| >= 0.999, peak 0.00 dBFS
+  mech/damage_hit                    LOUDNESS_OUTLIER  -23.9 LUFS is -7.0 LU from group median -16.9
+  ui/click                           LOUDNESS_OUTLIER  -28.3 LUFS is -6.7 LU from group median -21.7
+  ui/hit_tick                        LOUDNESS_OUTLIER  -15.0 LUFS is +6.7 LU from group median -21.7
+  weapons/hit_impact                 LOUDNESS_OUTLIER  -21.4 LUFS is -6.3 LU from group median -15.1
+  weapons/laser_loop                 LOUDNESS_OUTLIER  -4.6 LUFS is +10.5 LU from group median -15.1
+  mech/damage_hit                    TOO_ALIKE         cosine 0.9964 with weapons/hit_impact
+  mech/death_explosion               TOO_ALIKE         cosine 0.9949 with weapons/laser_loop
+
+SOUNDS (22); LUFS marked 's' = shorter than 400 ms, one block
+
+sound                                len_ms    peak     LUFS lead_ms  atk_ms  low%  mid%   hi%  spectrogram
+mech/damage_hit                         777    -0.9   -23.9      0.0     5.0  32.4  67.6   0.0  build/audio_check/spec/mech_damage_hit.png
+mech/death_explosion                   2000    -0.9   -18.2     12.2   217.3  96.8   3.2   0.0  build/audio_check/spec/mech_death_explosion.png
+mech/footstep                          5000    -1.0   -15.5      0.0    24.9  61.0  32.3   6.7  build/audio_check/spec/mech_footstep.png
+mech/reload_done                        140    -1.9   -15.1s     0.3     4.7  79.9  19.5   0.6  build/audio_check/spec/mech_reload_done.png
+ui/click                                424    -4.5   -28.3     18.1    23.8   0.0  80.8  19.2  build/audio_check/spec/ui_click.png
+ui/hit_tick                              30    -6.0   -15.0s     0.1     4.9   0.1  98.0   1.9  build/audio_check/spec/ui_hit_tick.png
+weapons/aerial_strike                  3014     0.0    -9.3     34.2   698.2   0.1  67.6  32.4  build/audio_check/spec/weapons_aerial_strike.png
+weapons/arc_loop                       1000    -0.8   -11.7      0.0     9.0  84.6  15.4   0.0  build/audio_check/spec/weapons_arc_loop.png
+weapons/flamer_loop                    1600    -2.1   -15.6      0.0   892.0  27.9  65.0   7.1  build/audio_check/spec/weapons_flamer_loop.png
+weapons/hit_impact                      635    -0.9   -21.4      0.0     5.0  32.1  67.9   0.0  build/audio_check/spec/weapons_hit_impact.png
+weapons/laser_loop                     2000     0.0    -4.6      0.0     5.0  95.4   4.5   0.1  build/audio_check/spec/weapons_laser_loop.png
+weapons/machinegun_fire                1552    -3.5   -15.7      0.0     7.0   9.0  88.5   2.5  build/audio_check/spec/weapons_machinegun_fire.png
+weapons/missile_explosion               942    -0.3   -16.0      0.0   130.7  68.8  30.7   0.6  build/audio_check/spec/weapons_missile_explosion.png
+weapons/missile_launch                 1527    -2.1   -17.1      0.1   270.9  54.9  24.3  20.7  build/audio_check/spec/weapons_missile_launch.png
+weapons/mortar_fire                     700    -1.7   -19.2      0.0     6.0  83.5  16.1   0.4  build/audio_check/spec/weapons_mortar_fire.png
+weapons/orbital_ping                    450    -8.5   -17.6      0.0     7.0   0.0  94.9   5.1  build/audio_check/spec/weapons_orbital_ping.png
+weapons/patience_shot                   962     0.0   -11.0      1.0   103.7  99.6   0.4   0.0  build/audio_check/spec/weapons_patience_shot.png
+weapons/rifle_fire                     1140     0.0   -10.3      0.0    73.0  75.5  20.6   3.8  build/audio_check/spec/weapons_rifle_fire.png
+weapons/rime_loop                      2000    -1.9   -12.3      0.0   323.3   0.0  50.2  49.8  build/audio_check/spec/weapons_rime_loop.png
+weapons/rocket_launch                  2375     0.0   -14.8     34.0   295.0   0.1  65.6  34.3  build/audio_check/spec/weapons_rocket_launch.png
+weapons/shotgun_fire                   1296     0.0   -12.4      0.3    22.7  48.0  48.5   3.5  build/audio_check/spec/weapons_shotgun_fire.png
+weapons/sniper_fire                    1373     0.0   -15.4      0.0    30.0  50.3  45.1   4.6  build/audio_check/spec/weapons_sniper_fire.png
+
+TOO_ALIKE pairs (2)
+
+  mech/damage_hit  ~  weapons/hit_impact  (cosine 0.9964)
+  mech/death_explosion  ~  weapons/laser_loop  (cosine 0.9949)
