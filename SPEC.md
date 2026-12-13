@@ -277,6 +277,7 @@ T745|x|root cause: start pick nulls the client's input, so a pick >5 s got the s
 T746|.|QUEUED 2026-12-13 (user): "Make the game music continue in the pause menu." -- the match music keeps playing while the pause menu is open (find what pauses / ducks / stops it on pause and keep it going).|
 T747|.|QUEUED 2026-12-13 (user): "The new footstep sound is decent, I want to hear it with the servo before final decision. Make it more dependent on floor material, but still subtle (the footsteps are not the main subject.)" -- servo whir stand-in on leg lift timed to the walk (left over from T712), footsteps lean harder on MapScene.floor_at material (more distinct per floor, same low level); both go on the T713 listen list for the user.|
 T748|.|QUEUED 2026-12-13 (user): "run the visual checker tool thing, Kanch mountain hits the hangar ceiling, some buttons overlap, and the repair drone go inside bigger mechs." -- run tools/visual/visual_check.tscn (T711) and look over every shot; fix: Kanchenjunga (its mountain) clipping the hangar ceiling, overlapping buttons (find which screens), the repair drone flying inside big mechs (keep it outside the mech's bounds); extend visual_check to cover what it missed.|
+T749|.|QUEUED 2026-12-13 (user): "put a little tag to show what audio sliders affect what, probably an i like the other stuff." -- Settings: an (i) info tag on each audio slider (same style as the existing info tags) listing which sounds that slider controls.|
 
 ## §B BUGS
 
