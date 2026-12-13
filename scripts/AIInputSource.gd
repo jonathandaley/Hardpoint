@@ -1132,24 +1132,36 @@ var _hide_t := 0.0
 var _hide_from: Node3D = null
 var _hide_retry := 0
 var _hurt_frame := -100000
+var _cover_wall: Node3D = null  # T732: the Eiger wall it's hiding behind (it leaves when the wall drops)
 
 func _hide_wanted(bot_mech: Node3D) -> bool:
 	var now := Engine.get_physics_frames()
 	if _hide_spot.x != INF:
 		_hide_t += THINK_EVERY / float(Engine.physics_ticks_per_second)
-		if _guns_back(bot_mech) or _hide_t > _hide_limit(bot_mech) or not _is_live_enemy(_hide_from):
+		var walled := _cover_wall != null
+		if (_guns_back(bot_mech) and not walled) or _hide_t > _hide_limit(bot_mech) or not _is_live_enemy(_hide_from) \
+				or (walled and not (is_instance_valid(_cover_wall) and _cover_wall.is_in_group("walls"))):
+			_cover_wall = null
 			_hide_spot = Vector3(INF, 0.0, INF)
 			_los_blocked_time = 0.0
 			return false
 		return true
-	if _level() < 3 or now < _hide_retry or now - _hurt_frame > int(HIDE_HURT_S * Engine.physics_ticks_per_second) \
-			or not _guns_spent(bot_mech):
+	if _level() < 3 or now < _hide_retry or now - _hurt_frame > int(HIDE_HURT_S * Engine.physics_ticks_per_second):
+		return false
+	var spent := _guns_spent(bot_mech)
+	var hurt: bool = float(bot_mech.get("health")) / maxf(float(bot_mech.get("max_health")), 1.0) \
+			< float(personality.get("retreat_hp", 0.3))
+	if not spent and not hurt:
 		return false
 	var atk = bot_mech.get("last_attacker")
 	var from: Node3D = atk if _is_live_enemy(atk) else (_target if _is_live_enemy(_target) else null)
 	if from == null:
 		return false
-	_hide_spot = _cover_spot(bot_mech, from)
+	# T732: a standing Eiger wall in reach is the cover of choice -- and the only cover a hurt bot with guns left
+	# takes (it stays HIDE_MAX_S, then fights again till it's hit again)
+	_hide_spot = _wall_cover_spot(bot_mech, from)
+	if _cover_wall == null and spent:
+		_hide_spot = _cover_spot(bot_mech, from)
 	if _hide_spot.x == INF:
 		_hide_retry = now + int(HIDE_RETRY_S * Engine.physics_ticks_per_second)
 		return false
@@ -1160,6 +1172,10 @@ func _hide_wanted(bot_mech: Node3D) -> bool:
 func _hide_move(bot_mech: Node3D) -> Vector2:
 	var to := _hide_spot - bot_mech.global_position
 	to.y = 0.0
+	if is_instance_valid(_cover_wall):  # T732: not in the navmesh, so a path runs into it -- round its nearer end
+		var via := _wall_detour(_cover_wall, bot_mech.global_position, _hide_spot)
+		if via.x != INF:
+			return _to_move(bot_mech, via - bot_mech.global_position)
 	if to.length() < 1.8:  # _steer_to "arrives" 1.5 m short; round a wall's end that's the difference
 		return _to_move(bot_mech, to) if to.length() > 0.3 else Vector2.ZERO
 	return _steer_to(bot_mech, _hide_spot)
@@ -1216,14 +1232,7 @@ func _cover_spot(bot_mech: Node3D, from: Node3D) -> Vector3:
 			var flat := Vector2(p.x - pos.x, p.z - pos.z).length()
 			if flat > float(r) + 2.0 or flat >= best_d or absf(p.y - pos.y) > 3.0:
 				continue
-			var hidden := true
-			for h in [1.5, 2.8]:
-				var q := PhysicsRayQueryParameters3D.create(eye, p + Vector3(0, h, 0))
-				q.exclude = ex
-				if space.intersect_ray(q).is_empty():
-					hidden = false
-					break
-			if hidden:
+			if _unseen(space, eye, p, ex):
 				var path := NavigationServer3D.map_get_path(map, pos, p, true)
 				var d := 0.0
 				for k in range(1, path.size()):
@@ -1234,6 +1243,70 @@ func _cover_spot(bot_mech: Node3D, from: Node3D) -> Vector3:
 		if best.x != INF:
 			break
 	return best
+
+## T732 (HUMAN_FOUND 2026-12-12: "Bots should see eiger walls and hide behind them."): the nearest navmesh spot just
+## behind a standing wall (either team's: it stops everything both ways) within WALL_COVER_R, on its far side from
+## `from` and out of its eye line; INF when none.
+const WALL_COVER_R := 12.0
+const WALL_BEHIND := 1.8
+
+func _wall_cover_spot(bot_mech: Node3D, from: Node3D) -> Vector3:
+	var map: RID = bot_mech.get_world_3d().navigation_map
+	var space := bot_mech.get_world_3d().direct_space_state
+	var pos := bot_mech.global_position
+	var eye := from.global_position + Vector3(0, 2.0, 0)
+	var ex: Array[RID] = []
+	ex.append_array(bot_mech.get_exclude_rids())
+	ex.append_array(from.get_exclude_rids())
+	var best := Vector3(INF, 0.0, INF)
+	_cover_wall = null
+	for w in bot_mech.get_tree().get_nodes_in_group("walls"):
+		var wp: Vector3 = (w as Node3D).global_position
+		if Vector2(wp.x - pos.x, wp.z - pos.z).length() > WALL_COVER_R:
+			continue
+		var n: Vector3 = (w as Node3D).global_transform.basis.z
+		n.y = 0.0
+		n = n.normalized()
+		if n.dot(from.global_position - wp) > 0.0:
+			n = -n
+		var p := NavigationServer3D.map_get_closest_point(map, wp + n * WALL_BEHIND)
+		if absf(p.y - wp.y) < 4.0 and _unseen(space, eye, p, ex) and pos.distance_to(p) < pos.distance_to(best):
+			best = p
+			_cover_wall = w
+	return best
+
+static func _unseen(space: PhysicsDirectSpaceState3D, eye: Vector3, p: Vector3, ex: Array[RID]) -> bool:
+	for h in [1.5, 2.8]:
+		var q := PhysicsRayQueryParameters3D.create(eye, p + Vector3(0, h, 0))
+		q.exclude = ex
+		if space.intersect_ray(q).is_empty():
+			return false
+	return true
+
+## Where to head on the way round wall `w` from `pos` to `spot` on its far side: out of its span sideways (toward the
+## end nearer the way), then round to the far side; INF once there (then straight to `spot`). A mech is ~2 m wide, so
+## the line from its center clearing the wall's end isn't enough: WALL_CLEAR of room.
+const WALL_CLEAR := 1.4
+
+static func _wall_detour(w: Node3D, pos: Vector3, spot: Vector3) -> Vector3:
+	var c := w.global_position
+	var ax := w.global_transform.basis.x
+	ax.y = 0.0
+	ax = ax.normalized()
+	var n := w.global_transform.basis.z
+	n.y = 0.0
+	n = n.normalized()
+	if n.dot(spot - c) < 0.0:
+		n = -n
+	var side := n.dot(pos - c)
+	if side > 0.3:
+		return Vector3(INF, 0.0, INF)
+	var half: float = float(w.get("wall_size").x) * 0.5 + WALL_CLEAR
+	var along := ax.dot(pos - c)
+	if absf(along) < half:
+		var end := signf(ax.dot(spot - c) + along) if ax.dot(spot - c) + along != 0.0 else 1.0
+		return c + ax * end * (half + 0.5) + n * side
+	return c + ax * along + n * WALL_BEHIND
 
 ## Pre-T172 movement (Easy..Medium): beacon routing, back off when crowded, flee when low.
 func _legacy_move(bot_mech: Node3D, has_target: bool, dist: float, own_hp_pct: float, delta: float) -> Vector2:

@@ -24,8 +24,11 @@ var _rise: Tween = null  # T675: a sink that starts mid-rise stops it
 static var _slab_mat: StandardMaterial3D = null
 static var _edge_mats := {}  # team color (html) -> material
 
+var wall_size := Vector3.ZERO  # T732: bots round its ends on the way into its shadow
+
 func setup(size: Vector3, secs: float, color: Color) -> void:
 	life = secs
+	wall_size = size
 	add_to_group("walls")
 	collision_layer = 1
 	collision_mask = 0

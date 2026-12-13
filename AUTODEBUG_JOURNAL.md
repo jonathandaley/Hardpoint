@@ -327,3 +327,6 @@ Patience is hitscan down the server's camera ray, so only a botted client can se
 
 ## 2026-12-13 -- T729 DONE (back to lobby at once + [STATS])
 Per-peer return: a client leaves the stream set and gets the lobby after the drain; the host leaves its own Arena; the final deadline sends only the stragglers. Ack no longer re-adds a peer that's back early. Lesson: a harness "client_N" is join order, not the client_N.log file -- oracles keyed on a role should read every log. Flakes this run: avalanche_net (first time, mid-match drift, green alone). Watch it with map_stuck Forest.
+
+## 2026-12-13 -- T732 DONE (bots hide behind Eiger walls)
+Walls already blocked the hide's sight rays; the gaps were the trigger (guns spent only) and the way there (not in the navmesh; a center ray clearing the end still let the body catch the corner). Wall spots first, hurt-under-fire trigger for wall cover only, geometric detour. Probe pitfall: a Pegasus test bot jump-heals when hurt and flies off -- use a Hippogriff (no ability) for movement probes. Suite 311/311, selftest GREEN.
