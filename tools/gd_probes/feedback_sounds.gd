@@ -1,9 +1,8 @@
 extends Node
-# T717 probe (handoff s7: a quiet rate-limited hit tick and a reload-complete clunk, each with a
-# Settings toggle): HUD.register_hit plays the impact thump "hit_impact" (T727; was a "hit_tick") once for a burst inside HIT_TICK_GAP_MS and
-# again after it; a FIXED-magazine weapon's reload end emits reload_done, which the HUD turns into
-# "reload_done"; both stay silent with their setting OFF; the settings survive save / load; both
-# sounds start on their first sample (no leading silence).
+# T717 probe (handoff s7: a reload-complete clunk with a Settings toggle): a FIXED-magazine weapon's reload end
+# emits reload_done, which the HUD turns into "reload_done"; silent with RELOAD SOUND OFF; the setting survives
+# save / load; the sound starts on its first sample. T743 (user: "Bullets should play no sound for your hits on the
+# enemy, unless you're close enough to hear the impact"): HUD.register_hit plays nothing, and HIT SOUND is gone.
 
 func _fail(msg: String) -> void:
 	push_error("[probe] feedback_sounds: " + msg)
@@ -28,30 +27,17 @@ func _ready() -> void:
 	var hud: Node = load("res://scenes/ui/HUD.tscn").instantiate()
 	add_child(hud)
 	await get_tree().process_frame
-	# hit tick: a burst blends into one, the next after the gap plays again
-	Game.settings["hit_sound"] = true
-	hud.register_hit()
+	# T743: a hit plays nothing on the player's side (the impact at the target is 3D, heard by distance)
+	var before := _played.duplicate()
 	hud.register_hit()
 	hud.register_hit()
 	await get_tree().process_frame
 	if FileAccess.file_exists("res://audio/sfx/ui/hit_tick.wav"):
 		_fail("the T717 hit tick file is still there (T727: the thump replaced it)")
-	if _count("hit_impact") != 1:
-		_fail("a 3-hit burst played %d ticks (want 1)" % _count("hit_impact"))
-	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < int(hud.HIT_TICK_GAP_MS) + 15:
-		await get_tree().process_frame
-	hud.register_hit()
-	await get_tree().process_frame
-	if _count("hit_impact") != 2:
-		_fail("a hit after the gap didn't tick (%d)" % _count("hit_impact"))
-	Game.settings["hit_sound"] = false
-	await get_tree().create_timer(0.1).timeout
-	var before := _count("hit_impact")
-	hud.register_hit()
-	await get_tree().process_frame
-	if _count("hit_impact") != before:
-		_fail("HIT SOUND OFF still ticked")
+	if _played != before:
+		_fail("a hit played %s on the player's side (T743: no hit sound)" % str(_played))
+	if "hit_sound" in Game.settings:
+		_fail("the dead HIT SOUND setting is still there")
 	# reload: the weapon's reload end -> the HUD's clunk
 	var w: Node = (load("res://scenes/weapons/PatienceHeavy.tscn") as PackedScene).instantiate()  # FIXED magazine, 3.5 s reload
 	add_child(w)
@@ -72,13 +58,11 @@ func _ready() -> void:
 		if not on and played != 0:
 			_fail("RELOAD SOUND OFF still clunked")
 	# settings survive save / load
-	Game.settings["hit_sound"] = false
 	Game.settings["reload_sound"] = false
 	Game.save_settings()
-	Game.settings["hit_sound"] = true
 	Game.settings["reload_sound"] = true
 	Game.call("_load_settings")
-	if Game.settings["hit_sound"] or Game.settings["reload_sound"]:
+	if Game.settings["reload_sound"]:
 		_fail("the toggles didn't survive save / load")
 	# no leading silence
 	for p in ["res://audio/sfx/mech/reload_done.wav"]:
@@ -86,5 +70,5 @@ func _ready() -> void:
 		var d := s.data
 		if d.size() < 8 or (d.decode_s16(2) == 0 and d.decode_s16(4) == 0):
 			_fail("%s starts silent" % p.get_file())
-	print("[probe] feedback_sounds done (ticks %d, clunk via reload_done)" % _count("hit_impact"))
+	print("[probe] feedback_sounds done (no hit sound, clunk via reload_done)")
 	get_tree().quit(0)

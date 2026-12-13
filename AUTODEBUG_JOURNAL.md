@@ -308,3 +308,10 @@ The T635 cover rule waits for every gun to be spent; a charging Patience never i
 
 ## 2026-12-12 -- T728 DONE (sniper / mortar cooldown overlay on clients)
 Clients never run fire(), so _cooldown stayed 0 there and the overlay never filled. A dropped ammo count in _sync_ammo now starts it. Suite 305/305, net 100/100.
+
+## 2026-12-12 -- batch T743 + T742 + T741 + T736 DONE
+- T743: no player-side hit sound; HIT SOUND setting gone.
+- T742: kit_coplanar probe scans every kit for coplanar same-facing box faces; 5 fixed (Everest cross, Vesuvius x2, Kanchenjunga x2). The first Vesuvius nudge moved the box's back face onto a weapon mount (weapon_zfight caught it in the suite) -> deepen, keep the back face. Lesson: nudge only the visible face.
+- T741: leg-facing floor 0.5 m/s was above a bogged Everest's pace; now half its own pace.
+- T736: cursor back to the last click on a quick targeting reopen (cause inferred).
+Suite 306/307 (weapon_zfight, fixed + rerun green with kit_coplanar).

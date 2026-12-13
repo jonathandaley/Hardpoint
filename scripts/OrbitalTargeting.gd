@@ -12,6 +12,15 @@ var hud: Node = null
 var arena: Node = null
 var _queue: Array = []  # orbitals still to aim, this pull
 var _open := false
+# T736 (HUMAN_FOUND: "Sometimes, when firing three orbitals, the cursor moves to the middle of the map on the third
+# one."): an orbital not ready at the pull reopens targeting on its own pull, and freeing a captured mouse puts it at
+# the screen center. A reopen within REOPEN_S puts the cursor back on the last click.
+const REOPEN_S := 5.0
+var _last_click := Vector2.INF  # viewport position of the last strike click
+var _last_click_ms := -100000
+
+func _reopen_at() -> Vector2:
+	return _last_click if Time.get_ticks_msec() - _last_click_ms < int(REOPEN_S * 1000.0) else Vector2.INF
 
 func _process(_delta: float) -> void:
 	var m: Node = arena.get("player_mech") if arena != null else null
@@ -43,6 +52,9 @@ func _open_for(q: Array) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_set_frozen(true)
 	hud.call("orbital_targeting_shown", true, _queue.size())
+	var at := _reopen_at()
+	if at.x != INF:
+		get_viewport().warp_mouse(at)
 
 func close() -> void:
 	if not _open:
@@ -91,6 +103,8 @@ func _input(e: InputEvent) -> void:  # before the HUD controls: the minimap clic
 ## T543: aim BEFORE the pop -- reading _queue[0] after it sent the last orbital of every pull to (0,0,0).
 func _click(local: Vector2) -> void:
 	var w: OrbitalStrike = _queue[0]
+	_last_click = (hud.get("minimap") as Control).get_global_transform_with_canvas() * local
+	_last_click_ms = Time.get_ticks_msec()
 	w.request_strike(_aim(arena.get("player_mech"), local))
 	_queue.pop_front()
 	if _queue.is_empty():

@@ -419,18 +419,10 @@ func show_damage() -> void:
 	if not _streaming:
 		_damage_alpha = FLASH_A
 
+# T743 (user on T727: "Bullets should play no sound for your hits on the enemy, unless you're close enough to hear
+# the impact"): no hit sound on the player's side -- the 3D impact at the target (heard by distance) is the only one.
 func register_hit() -> void:
 	crosshair.register_hit()
-	# T717 (handoff s7): a hit sound, at most one per HIT_TICK_GAP_MS so a burst blends into one. T727
-	# (HUMAN_FOUND: "The hit click sound is annoying. THe old thump was good."): the impact thump (what a
-	# hit sounds like close up), on the player's side so it carries at any range -- the 3 kHz tick is gone
-	var now := Time.get_ticks_msec()
-	if Game.settings.get("hit_sound", true) and now - _last_hit_tick_ms >= HIT_TICK_GAP_MS:
-		_last_hit_tick_ms = now
-		SoundManager.play_sfx_2d("hit_impact", -10.0)
-
-const HIT_TICK_GAP_MS := 70
-var _last_hit_tick_ms := -1000
 
 ## T717: the local player's magazine is full again.
 func register_reload() -> void:

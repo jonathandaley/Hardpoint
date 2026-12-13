@@ -215,7 +215,6 @@ func _build_audio_page() -> void:
 			Game.save_settings()
 			val.text = "%d%%" % roundi(v * 100.0))
 		box.add_child(row)
-	_build_toggle_section(box, "HIT SOUND", "hit_sound", "HitSnd")  # T717: tick when your shot lands
 	_build_toggle_section(box, "RELOAD SOUND", "reload_sound", "ReloadSnd")  # T717: clunk when the magazine is full
 
 ## A sub-page of Settings (`<name>Page`, opened by `<name>Button` next to CONTROLS); returns its box.

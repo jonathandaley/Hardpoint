@@ -142,7 +142,9 @@ func _animate_walk(velocity: Vector3, delta: float, walk_speed := 1.0) -> void:
 
 func _face_velocity(velocity: Vector3, mech_basis: Basis, rot_speed: float, walk_speed: float, delta: float) -> void:
 	var horiz := Vector3(velocity.x, 0.0, velocity.z)
-	if horiz.length_squared() < 0.25:
+	# T741 (HUMAN_FOUND: "Bogged everest is so slow his legs don't turn."): the 0.5 m/s floor was above a wading
+	# Everest's whole pace (0.41) -- the floor is half its own walking pace now (walk_speed carries the slows)
+	if horiz.length() < minf(0.5, 0.5 * walk_speed):
 		return
 	var local_vel := mech_basis.inverse() * horiz
 	var target_y  := atan2(-local_vel.x, -local_vel.z)

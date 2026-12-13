@@ -204,7 +204,9 @@ func _ready() -> void:
 	var amm: Control = arena.get("hud").get("minimap")
 	var picks := [Vector3(30, 0, -70), Vector3(-50, 0, -20), Vector3(20, 0, 30)]
 	var n0 := Orbital.pending.size()
+	var want := Vector2.ZERO  # T736: the last click's screen position, read while the map is centered
 	for pk in picks:
+		want = amm.get_global_transform_with_canvas() * (amm.call("to_map", pk) as Vector2)
 		ot.call("_click", amm.call("to_map", pk))
 	if ot.get("_open"):
 		bad.append("targeting still open after the last click")
@@ -215,6 +217,14 @@ func _ready() -> void:
 			var got: Vector3 = Orbital.pending[n0 + i][0]
 			if Vector2(got.x - picks[i].x, got.z - picks[i].z).length() > 0.5:
 				bad.append("click %d at %s landed at %s" % [i + 1, picks[i], got])
+	# T736: an orbital not ready at that pull reopens targeting on its own: the cursor goes back to the last click
+	# (the minimap is centered the same way again), not the screen center where a freed mouse lands
+	var at: Vector2 = ot.call("_reopen_at")
+	if at.distance_to(want) > 1.0:
+		bad.append("a quick reopen puts the cursor at %s, not the last click %s" % [at, want])
+	ot.set("_last_click_ms", Time.get_ticks_msec() - 60000)
+	if (ot.call("_reopen_at") as Vector2).x != INF:
+		bad.append("a reopen a minute later still jumps to the old click")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if not bad.is_empty():
 		_fail("; ".join(bad))
