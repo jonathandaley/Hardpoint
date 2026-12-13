@@ -77,7 +77,11 @@ func _physics_process(delta: float) -> void:
 	_trigger_held = false
 
 func _process(_delta: float) -> void:
-	if _reloading and _loop_player != null and _loop_player.playing:
+	# T734: the server's reload only -- it sends the "off". A client's reload is a cosmetic timer started late and
+	# re-timed by (late) snapshots: it could still run when the server's "on" for the next burst landed, and stop
+	# that burst's loop for good (the server sends changes only). mg_loop_reload@bad.
+	var client := multiplayer.has_multiplayer_peer() and not multiplayer.is_server()
+	if _reloading and not client and _loop_player != null and _loop_player.playing:
 		_loop_player.stop()
 		_bc_loop(false)
 	_update_barrel_glow()
@@ -138,6 +142,13 @@ func _start_mg_loop() -> void:
 		add_child(_loop_player)
 	if stream is AudioStreamOggVorbis:
 		(stream as AudioStreamOggVorbis).loop = true
+	elif stream is AudioStreamWAV and (stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_DISABLED:
+		# T734 (HUMAN_FOUND: "Machine gun sound sometimes stops while firing. (MP)"): the MG's sound is a WAV, which
+		# the OGG line above never looped -- it played once (1.5 s). The server restarts it every shot; a client
+		# starts it only on the reliable on/off change, so it went quiet for the rest of every burst.
+		var wav := stream as AudioStreamWAV
+		wav.loop_end = int(wav.get_length() * wav.mix_rate)
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	if not _loop_player.playing:
 		_loop_player.stream = stream
 		_loop_player.play()

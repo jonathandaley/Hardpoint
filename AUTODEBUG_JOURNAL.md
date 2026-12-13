@@ -330,3 +330,6 @@ Per-peer return: a client leaves the stream set and gets the lobby after the dra
 
 ## 2026-12-13 -- T732 DONE (bots hide behind Eiger walls)
 Walls already blocked the hide's sight rays; the gaps were the trigger (guns spent only) and the way there (not in the navmesh; a center ray clearing the end still let the body catch the corner). Wall spots first, hurt-under-fire trigger for wall cover only, geometric detour. Probe pitfall: a Pegasus test bot jump-heals when hurt and flies off -- use a Hippogriff (no ability) for movement probes. Suite 311/311, selftest GREEN.
+
+## 2026-12-13 -- T734 DONE (MG sound cut out in MP)
+The first theory (client reload race) didn't reproduce on LAN/wifi/bad with short bursts; the loop-run lengths did the work: every client run was ~92 ticks = the sample's length -> the WAV never looped (only OGG got loop=true). Then the net sweep's bad profile found the reload race after all. Lesson: print on-runs per peer before theorizing; run-length = clip length is a tell.

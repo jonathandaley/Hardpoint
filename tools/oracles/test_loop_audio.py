@@ -24,6 +24,11 @@ def main():
     ended = [{"tick": 150, "type": "match_end"}]
     assert _v(_log("server", both, events=ended), _log("client_1", both)) == base.FAIL, "loop after match end"
     assert _v(_log("server", [False] * 400), _log("client_1", [False] * 400)) == base.SKIP
+    # T734: the server loops on (a 2-tick restart every 90, as the unlooped WAV did), the client's copy goes quiet
+    burst = [60 <= t < 380 and t % 90 > 1 for t in range(400)]
+    quiet = [66 <= t < 156 for t in range(400)]
+    assert _v(_log("server", burst), _log("client_1", quiet)) == base.FAIL, "client cut out mid-burst"
+    assert _v(_log("server", burst), _log("client_1", [66 <= t < 385 for t in range(400)])) == base.PASS, "client loops on"
     print("test_loop_audio: ok")
 
 

@@ -1,0 +1,65 @@
+{
+  "name": "mg_loop_reload",
+  "seed": 7341,
+  "port": 8945,
+  "map_path": "res://resources/maps/MathTemple.tres",
+  "mech": "res://resources/mechs/Slip.tres",
+  "weapons": [
+    "res://scenes/weapons/MachineGunLight.tscn"
+  ],
+  "duration_ticks": 1700,
+  "oracles": [
+    "loop_audio",
+    "reload_desync",
+    "crash_scan",
+    "log_flood",
+    "rpc_integrity",
+    "spawn_join",
+    "team_assignment"
+  ],
+  "_comment": "T734 (HUMAN_FOUND: 'Machine gun sound sometimes stops while firing. (MP)'): both peers hold a FIXED-mag machine gun's trigger from tick 60 to the end: a ~6.5 s burst to empty, the 13 s reload, then firing on. loop_audio (d): a client's copy silent while the server's loops = the cut-out. Old: the MG's sound is a WAV and only an OGG was set to loop, so it played once (1.5 s); the server restarted it every shot, a client only on the reliable on/off change -- silent for the rest of every burst.",
+  "peers": {
+    "server": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "tick": 60,
+            "fire_primary": true
+          }
+        ]
+      }
+    },
+    "client_1": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "tick": 60,
+            "fire_primary": true
+          }
+        ]
+      }
+    }
+  }
+}
