@@ -1073,9 +1073,13 @@ func _rpc_reassign(old: int, new: int) -> void:
 	if rp == null:
 		return
 	rp.name = "RemotePlayer_%d" % new
+	_restore_input(rp, new)
+
+## The peer's live mechs go back from their bot to its network input (a rejoin, or T744's hand-back).
+func _restore_input(rp: Node, pid: int) -> void:
 	for t in 2:
 		for m in _team_mechs[t]:
-			if is_instance_valid(m) and m.owner_peer_id == new and not m.is_dead:
+			if is_instance_valid(m) and m.owner_peer_id == pid and not m.is_dead:
 				var ai: Node = rp.get("input_source")
 				var net_input := Node.new()
 				net_input.set_script(load("res://scripts/NetworkInputSource.gd"))
@@ -1085,6 +1089,22 @@ func _rpc_reassign(old: int, new: int) -> void:
 				m.last_input_ms = Time.get_ticks_msec()
 				if ai != null and ai != net_input:
 					ai.queue_free()
+
+# T744 (user 2026-12-12: "one new instance of the first mech unable to fire, or use ability, could move and look.
+# Crosshair was too low" -- a client): the host's log had 4 "peer silent for 5 s: bot takes over" today, each ~5 s
+# into a match (a client still loading). The bot kept the mech for good: the client's fire / ability went nowhere
+# while its own view still moved and looked (T519's symptom). A bot-held peer that is sending input again gets its
+# mechs back (called from Mech._rpc_input).
+func hand_back(pid: int) -> void:
+	if not multiplayer.is_server() or _match_over or not _disconnected_peers.has(pid):
+		return
+	var rp := get_node_or_null("RemotePlayer_%d" % pid)
+	if rp == null:
+		return  # ponytail: the mech-parented bot (no RemotePlayer node) stays a bot; never seen for a live peer
+	_disconnected_peers.erase(pid)
+	_held.erase(Game.peer_token(pid))
+	_restore_input(rp, pid)
+	print("[Arena] peer %d is back: its mech is its own again" % pid)
 
 func _on_mp_match_ended(winner_team: int, stats: Array) -> void:
 	_last_snapshot_ms = 0  # T214: the stream stops at match end by design

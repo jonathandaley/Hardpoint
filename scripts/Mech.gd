@@ -1378,6 +1378,8 @@ func _maybe_forward_input() -> void:
 	if not multiplayer.get_peers().has(1) or not Game.server_heard:
 		return  # T206: a late joiner's Arena runs a few ticks before its handshake completes; B101: and
 		# we're connected before the server is (B89 order) -- wait for its first snapshot
+	if Time.get_ticks_msec() < Game.harness_mute_input_until:
+		return  # T744 test seam (Harness mute_input)
 	_net_input_seq += 1
 	rpc_id(1, &"_rpc_input", _net_input_seq, payload)
 
@@ -1413,7 +1415,12 @@ func _rpc_input(seq: int, payload: Dictionary) -> void:
 		return
 	_rpc_rate_warned = false
 	if _input_source == null or not _input_source.has_method("push_input"):
-		return
+		# T744: a bot took this mech while its owner was silent -- the owner is talking again: give it back
+		var arena := get_tree().current_scene
+		if arena != null and arena.has_method("hand_back"):
+			arena.call("hand_back", sender)
+		if _input_source == null or not _input_source.has_method("push_input"):
+			return
 	if seq != input_ack:  # T205 (unreliable_ordered: newer only)
 		input_ack = seq
 		input_ack_ticks = 0

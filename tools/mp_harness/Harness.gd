@@ -821,6 +821,8 @@ func _run_action(a: Dictionary) -> void:
 			var arena := get_tree().current_scene
 			if arena != null and arena.has_method("_on_pause_self_destruct"):
 				arena.call("_on_pause_self_destruct")
+		"mute_input":  # T744: alive but silent -- this client sends no input for `ms` (a loading stall)
+			Game.harness_mute_input_until = Time.get_ticks_msec() + int(a.get("ms", 7000))
 		"mark":  # T556: what F9 does (Game._input -> mark_moment)
 			Game.mark_moment()
 		"end_match":

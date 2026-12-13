@@ -116,7 +116,7 @@ def select_oracles(scenario, override):
         # T149/T150: every scenario (SKIP if n/a); T156 review runs (a rendered peer runs ~4x slow) opt out
         for auto in () if scenario.get("review") else ("world_invariants", "interp_smoothness", "fair_start", "peer_drop",
                                                        "prediction_recon", "agency", "parity"):  # T205, T555
-            if auto not in names:
+            if auto not in names and auto not in scenario.get("skip_auto", ()):  # T744: a scenario that makes a peer diverge on purpose
                 names = list(names) + [auto]
     known, unknown = [], []
     for n in names:

@@ -315,3 +315,6 @@ Clients never run fire(), so _cooldown stayed 0 there and the overlay never fill
 - T741: leg-facing floor 0.5 m/s was above a bogged Everest's pace; now half its own pace.
 - T736: cursor back to the last click on a quick targeting reopen (cause inferred).
 Suite 306/307 (weapon_zfight, fixed + rerun green with kit_coplanar).
+
+## 2026-12-12 -- T744 DONE (client's first mech can't fire)
+Root cause was in plain sight in the host's own log: "peer silent for 5 s: bot takes over" right after match start, and no way back. Hand-back on the next input; silent_takeover scenario (mute_input seam) is red on old with exactly the user's symptom. A 7 s network outage was the wrong model (ENet drops the peer); a live-but-quiet client is the real one. Suite 308/308, net 102/102. T745 queued for the start-of-match silence itself.

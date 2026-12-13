@@ -1,0 +1,89 @@
+{
+  "name": "silent_takeover",
+  "seed": 7441,
+  "port": 8998,
+  "map_path": "res://resources/maps/MathTemple.tres",
+  "mech": "res://resources/mechs/Heron.tres",
+  "weapons": [
+    "res://scenes/weapons/MachineGunLight.tscn",
+    "res://scenes/weapons/MachineGunLight.tscn"
+  ],
+  "duration_ticks": 1500,
+  "oracles": [
+    "agency",
+    "input_delivery",
+    "client_fire",
+    "crash_scan",
+    "log_flood",
+    "spawn_join",
+    "team_assignment",
+    "peer_drop"
+  ],
+  "thresholds": {
+    "min_client_shots": 20
+  },
+  "actions": [
+    {
+      "tick": 300,
+      "peer": "client_1",
+      "action": "mute_input",
+      "ms": 7000
+    }
+  ],
+  "peers": {
+    "server": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "pulses": []
+      }
+    },
+    "client_1": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "tick": 1060,
+            "fire_primary": true
+          },
+          {
+            "tick": 1400,
+            "fire_primary": false
+          }
+        ],
+        "pulses": [
+          {
+            "tick": 1150,
+            "action": "ability"
+          }
+        ]
+      }
+    }
+  },
+  "_comment": "T744: a client alive but silent for 7 s (Harness mute_input at tick 300: it sends no input; the host saw the same ~5 s into 4 matches on 2026-12-12, clients still loading) is taken over by a bot after INPUT_SILENCE_MS. When its input comes back, Arena.hand_back must return the mech: agency = every client fire hold / press after that reached the server, client_fire >= 20 server shots. Before T744 the bot kept the mech for good (the user's 'first mech unable to fire or use ability, could move and look'). skip_auto: while the bot holds the mech (~2 s) the client still predicts its own still-standing input, so its view and the server's part on purpose.",
+  "skip_auto": [
+    "interp_smoothness",
+    "prediction_recon"
+  ]
+}
