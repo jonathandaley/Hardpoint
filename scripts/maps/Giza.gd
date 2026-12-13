@@ -222,6 +222,17 @@ func _pyramid(c: Vector2, base: float, mat: Material) -> void:
 	mi.material_override = mat
 	body.add_child(mi)
 	add_child(body)
+	# T740 (user: "Some bots also try to climb the pyramids in Giza"): navmesh corners are simplified
+	# by up to a cell, so paths round a pyramid's corner over its base and the face lifts the bot.
+	# Keep the bots' map 1.5 m further out (plus the agent radius) all round: bots cut corners a bit.
+	var ob := NavigationObstacle3D.new()
+	ob.affect_navigation_mesh = true
+	ob.avoidance_enabled = false
+	ob.position = Vector3(c.x, -1.0, c.y)
+	ob.height = h + 2.0
+	var r := base * 0.5 + 1.5
+	ob.vertices = PackedVector3Array([Vector3(-r, 0, -r), Vector3(r, 0, -r), Vector3(r, 0, r), Vector3(-r, 0, r)])
+	add_child(ob)
 
 # Lion body + head, facing south (+z) along the middle line.
 func _sphinx(c: Vector2, mat: Material) -> void:

@@ -1979,7 +1979,10 @@ func _create_nav_region() -> void:
 	# B67: a mech steps up at most Mech._MAX_STEP (0.37 m); the old 2.2 m climb let paths
 	# run up ledges no mech can climb. 0.6 m (2 cells) still reaches every beacon by stairs.
 	nav_mesh.agent_max_climb  = 0.6
-	nav_mesh.agent_max_slope  = 60.0
+	# T740 (user: bots try to climb a Badlands hill / the Giza pyramids): a mech stands on 45 deg at
+	# most (CharacterBody3D floor_max_angle); 60 sent paths up 46-56 deg ground (Badlands' canyon ends
+	# and edge berm, the small pyramid's corner edges) where bots slid back. Just under 45 for margin.
+	nav_mesh.agent_max_slope  = 44.0
 	# 0.75m cells give good wall-gap resolution without blowing up bake time.
 	nav_mesh.cell_size        = 0.75
 	nav_mesh.cell_height      = 0.3

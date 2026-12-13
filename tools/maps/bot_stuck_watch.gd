@@ -6,6 +6,8 @@ extends Node
 var _traced := false
 var _escapes := {}  # T500: "x,z" (6 m cells) -> [escape triggers, {what it touched: n}]
 var _escape_total := 0
+var _steep := {}  # T740: "x,z" (6 m cells) -> [bot frames pushing into ground 45-80 deg, {collider: n}]
+var _steep_total := 0
 
 ## T500 (user: "a bump the wall, reset, shift, bump again, and eventually get free"): that's the AI's
 ## stuck-escape cycle, not a stall -- count every escape trigger (_stuck_count going up) by place,
@@ -22,6 +24,39 @@ func _watch_escapes(me: Node, arena: Node) -> void:
 			var ai: Node = m.get("_input_source")
 			if ai == null or ai.get("_stuck_count") == null:
 				continue
+			# T740 (user: bots try to climb a Badlands hill / the Giza pyramids): a frame a bot
+			# moves into ground too steep to stand on (floor_max_angle 45) but not a wall
+			var cbs := m as CharacterBody3D
+			var mv: Vector2 = ai.get("_move_dir")  # aim frame (AIInputSource._to_move) -> world
+			var ab: Basis = m.call("get_aim_basis")
+			var w3: Vector3 = ab.x * mv.x + ab.z * mv.y
+			var md := Vector2(w3.x, w3.z).normalized()
+			for k in cbs.get_slide_collision_count():
+				var sc := cbs.get_slide_collision(k)
+				var n := sc.get_normal()
+				var col := sc.get_collider() as Node
+				if n.y > 0.17 and n.y < 0.707 and col != null and not col.is_in_group("mechs") \
+						and Vector2(n.x, n.z).normalized().dot(md) < -0.5:
+					var p := cbs.global_position
+					var key := "%d,%d" % [roundi(p.x / 6.0) * 6, roundi(p.z / 6.0) * 6]
+					var row: Array = _steep.get(key, [0, {}])
+					row[0] += 1
+					var shp := ""
+					for ch in col.get_children():
+						if ch is CollisionShape3D and ch.shape != null:
+							shp = ch.shape.get_class()
+					var na := m.get_node_or_null("NavAgent") as NavigationAgent3D
+					var led := "direct"  # is the push along the nav path (navmesh wrong) or the AI steering off it?
+					if na != null and not na.is_navigation_finished():
+						var nx := na.get_next_path_position() - p
+						if Vector2(nx.x, nx.z).length() > 0.5:
+							led = "path-up" if Vector2(nx.x, nx.z).normalized().dot(Vector2(n.x, n.z).normalized()) < -0.5 else "path-off"
+					var sp: Array = m.get_meta("spawn", ["?"])
+					var tag := "%s %s %s ny%.2f" % [shp, led, String(sp[0]).get_file().get_basename(), n.y]
+					row[1][tag] = int(row[1].get(tag, 0)) + 1
+					_steep[key] = row
+					_steep_total += 1
+					break
 			var c := int(ai.get("_stuck_count"))
 			if c > int(last.get(m, 0)):
 				var p := (m as Node3D).global_position
@@ -120,4 +155,9 @@ func _ready() -> void:
 		er.append([_escapes[k][0], k, _escapes[k][1]])
 	er.sort_custom(func(a, b): return a[0] > b[0])
 	print("[stuck_watch] %d escape triggers; top cells (6 m): %s" % [_escape_total, er.slice(0, 10)])
+	var sr: Array = []
+	for k in _steep:
+		sr.append([_steep[k][0], k, _steep[k][1]])
+	sr.sort_custom(func(a, b): return a[0] > b[0])
+	print("[stuck_watch] %d bot frames pushing into 45-80 deg ground; top cells (6 m): %s" % [_steep_total, sr.slice(0, 12)])
 	get_tree().quit(0)
