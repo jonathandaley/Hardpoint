@@ -687,6 +687,8 @@ func _on_pause_resume() -> void:
 # asks with _rpc_self_destruct and the server only ever kills the asker's own live mech.
 func _on_pause_self_destruct() -> void:
 	_on_pause_resume()
+	if _match_over:  # T729: the host may already have left this Arena for the lobby
+		return
 	if multiplayer.is_server():
 		_self_destruct(multiplayer.get_unique_id())
 	else:
@@ -769,6 +771,10 @@ func _on_match_ended(winning_team: int) -> void:
 			Game._mp_return_confirmations.clear()
 			Game._mp_return_deadline = Time.get_ticks_msec() * 0.001 + 30.0
 			Game.set_process(true)
+			for pid in Game.mp_lobby["peers"]:  # T729: everyone is on the results; each readies again from the lobby
+				Game.mp_lobby["peers"][pid]["ready"] = false
+				Game.mp_lobby["peers"][pid]["stats"] = true
+			Game.broadcast_lobby()
 		Game._rpc_match_end.rpc(winning_team, stats)
 	# Clients: _on_mp_match_ended fires via Game.match_ended_mp signal.
 

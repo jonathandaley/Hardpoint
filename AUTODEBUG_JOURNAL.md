@@ -324,3 +324,6 @@ The start pick takes the client's mech input away for up to 10 s, but the host b
 
 ## 2026-12-13 -- T738 closed as T744/T745
 Patience is hitscan down the server's camera ray, so only a botted client can see its crosshair disagree with its shots; the user's own T744 note ties the low crosshair to that client. Closed without a code change; reopen if it comes back.
+
+## 2026-12-13 -- T729 DONE (back to lobby at once + [STATS])
+Per-peer return: a client leaves the stream set and gets the lobby after the drain; the host leaves its own Arena; the final deadline sends only the stragglers. Ack no longer re-adds a peer that's back early. Lesson: a harness "client_N" is join order, not the client_N.log file -- oracles keyed on a role should read every log. Flakes this run: avalanche_net (first time, mid-match drift, green alone). Watch it with map_stuck Forest.

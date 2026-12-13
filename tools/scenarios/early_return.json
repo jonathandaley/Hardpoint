@@ -1,0 +1,89 @@
+{
+  "name": "early_return",
+  "seed": 7291,
+  "port": 8944,
+  "map_path": "res://resources/maps/MathTemple.tres",
+  "mech": "res://resources/mechs/Hippogriff.tres",
+  "duration_ticks": 600,
+  "oracles": [
+    "early_return",
+    "menu_flow",
+    "crash_scan",
+    "log_flood",
+    "rpc_integrity",
+    "spawn_join",
+    "team_assignment"
+  ],
+  "_comment": "T729: the match ends at 150; the host presses BACK TO LOBBY at 220, client_1 at 320, client_2 never. Each must be in the lobby within 3 s, the host seeing both clients and client_1 seeing client_2 as [STATS] (on the results). Old code held everyone till all pressed / 30 s.",
+  "actions": [
+    {
+      "tick": 150,
+      "peer": "server",
+      "action": "end_match",
+      "winner": 0
+    },
+    {
+      "tick": 220,
+      "peer": "server",
+      "action": "back_to_lobby"
+    },
+    {
+      "tick": 320,
+      "peer": "client_1",
+      "action": "back_to_lobby"
+    }
+  ],
+  "peers": {
+    "server": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          }
+        ]
+      }
+    },
+    "client_1": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          }
+        ]
+      }
+    },
+    "client_2": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

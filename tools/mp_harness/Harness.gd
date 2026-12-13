@@ -779,6 +779,22 @@ func _back_to_lobby_ready() -> void:
 		await get_tree().process_frame
 		_click("ReadyBtn")
 
+# T729: lands in the lobby at once, and its rows show the others still on the results as [STATS]
+func _back_to_lobby_early() -> void:
+	var b := get_tree().current_scene.find_child("BackToLobbyBtn", true, false)
+	if b == null:
+		_menu_fail("no BACK TO LOBBY button")
+		return
+	var t0 := Time.get_ticks_msec()
+	_click(String(get_tree().current_scene.get_path_to(b)))
+	if await _wait_scene("Lobby"):
+		for i in 10:
+			await get_tree().process_frame
+		var stats := get_tree().current_scene.find_children("*", "Label", true, false).filter(
+			func(l): return (l as Label).text == "[STATS]").size()
+		print("[Harness] early_return in %d ms, %d [STATS] rows of %d" % [Time.get_ticks_msec() - t0, stats,
+			Game.mp_lobby["peers"].size()])
+
 func _finish_override(key: String, mine: Node) -> void:
 	_override_done = true
 	_key = key
@@ -826,6 +842,8 @@ func _run_action(a: Dictionary) -> void:
 			var arena := get_tree().current_scene
 			if arena != null and arena.has_method("_on_pause_self_destruct"):
 				arena.call("_on_pause_self_destruct")
+		"back_to_lobby":  # T729: this player presses BACK TO LOBBY on the results (the others don't)
+			_back_to_lobby_early()
 		"mute_input":  # T744: alive but silent -- this client sends no input for `ms` (a loading stall)
 			Game.harness_mute_input_until = Time.get_ticks_msec() + int(a.get("ms", 7000))
 		"mark":  # T556: what F9 does (Game._input -> mark_moment)

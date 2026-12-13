@@ -697,10 +697,10 @@ var _await_then: Callable = Callable()
 var _await_id: int = 0
 
 # Server: run `then` once every connected client has acked (or after 5 s).
-func server_await_clients(then: Callable) -> void:
+func server_await_clients(then: Callable, peers = null) -> void:
 	_await_id += 1
 	var my_id := _await_id
-	_await_acks = Array(multiplayer.get_peers())
+	_await_acks = Array(multiplayer.get_peers()) if peers == null else (peers as Array).duplicate()
 	_await_then = then
 	if _await_acks.is_empty():
 		_finish_await()
@@ -723,7 +723,8 @@ func _finish_await() -> void:
 func _rpc_transition_ack() -> void:
 	if not multiplayer.is_server():
 		return
-	_stream_peers[multiplayer.get_remote_sender_id()] = true  # T511: in the new scene (only read while live)
+	if not _mp_return_confirmations.has(multiplayer.get_remote_sender_id()):  # T729: not one back in the lobby early
+		_stream_peers[multiplayer.get_remote_sender_id()] = true  # T511: in the new scene (only read while live)
 	_await_acks.erase(multiplayer.get_remote_sender_id())  # V41: unknown sender = no-op
 	if _await_acks.is_empty() and _await_then.is_valid():
 		_finish_await()
@@ -732,7 +733,7 @@ const STREAM_DRAIN_S := 0.3  # B61: > bad-profile jitter (±30 ms) + snapshot in
 
 # Server: coordinated scene change (V40). Streams stop, clients leave and ack,
 # then the server follows.
-func server_change_scene(path: String) -> void:
+func server_change_scene(path: String, to = null) -> void:  # T729: to = these clients only
 	mp_live = false
 	_stream_peers.clear()  # T511
 	# B61: snapshots/scores ride unreliable ENet channels, the change rides a reliable one;
@@ -741,10 +742,12 @@ func server_change_scene(path: String) -> void:
 	await get_tree().create_timer(STREAM_DRAIN_S).timeout
 	# B77: the other direction too -- a client's last unreliable input packets, sent just
 	# before its (reliable) ack, can land after it; let them drain into the live Arena.
+	var peers: Array = Array(multiplayer.get_peers()) if to == null else to
 	server_await_clients(func() -> void:
 		get_tree().create_timer(STREAM_DRAIN_S).timeout.connect(func() -> void:
-			get_tree().change_scene_to_file(path)))
-	_rpc_change_scene.rpc(path)
+			get_tree().change_scene_to_file(path)), peers)
+	for p in peers:
+		_rpc_change_scene.rpc_id(p, path)
 
 func broadcast_lobby() -> void:
 	if not multiplayer.is_server():
@@ -881,6 +884,7 @@ func _rpc_match_start(map_path: String, roster: Array, match_seed: int, mode: St
 		# T159: stream nothing until every client has loaded Arena (it acks from Arena._ready);
 		# set up before any ack can arrive.
 		mp_live = false
+		_left_arena = false  # T729
 		_stream_peers.clear()  # T511: each client streams from its own ack
 		server_await_clients(func() -> void: mp_live = true)
 	else:
@@ -1125,27 +1129,63 @@ func _rpc_ready_for_next() -> void:
 	if not mp_lobby["peers"].has(sender):
 		net_refuse(sender, "_rpc_ready_for_next: not in the lobby")
 		return
-	_mp_return_confirmations[sender] = true
-	_check_all_ready_for_next()
+	return_peer(sender)
 
 func _confirm_ready_for_next_local() -> void:
-	_mp_return_confirmations[1] = true
-	_check_all_ready_for_next()
+	return_peer(multiplayer.get_unique_id())
 
-func _check_all_ready_for_next() -> void:
+const LOBBY_SCENE := "res://scenes/ui/Lobby.tscn"
+var _left_arena := false  # T729: the server itself is in (or on its way to) the lobby
+
+## T729 (HUMAN_FOUND 2026-12-12: "'Back to lobby' should go immediately, and then players who are still
+## looking at the stats should show a thing in the same place as RDY."): BACK TO LOBBY takes that
+## player there at once; the rest stay on the results ("stats" in their lobby entry, set at match end)
+## until they press it too, or the 30 s deadline (_do_return_to_lobby) sends them all.
+func return_peer(pid: int) -> void:
+	if not multiplayer.is_server() or _mp_return_confirmations.has(pid):
+		return
+	_mp_return_confirmations[pid] = true
+	if mp_lobby["peers"].has(pid):
+		mp_lobby["peers"][pid].erase("stats")
+	broadcast_lobby()
+	if pid == multiplayer.get_unique_id():
+		_server_leave_arena()
+	else:
+		_stream_peers.erase(pid)  # no more snapshots into an Arena it leaves (the ack won't re-add it)
+		get_tree().create_timer(STREAM_DRAIN_S).timeout.connect(func() -> void:  # B61: in-flight ones land first
+			if multiplayer.has_multiplayer_peer() and Array(multiplayer.get_peers()).has(pid):
+				_rpc_change_scene.rpc_id(pid, LOBBY_SCENE))
 	for peer_id in mp_lobby["peers"].keys():
 		if not _mp_return_confirmations.has(peer_id):
 			return
 	_do_return_to_lobby()
 
+## The host leaves its Arena alone: nothing streams to the clients still on their results (their mechs
+## are frozen, so none sends it anything either).
+func _server_leave_arena() -> void:
+	if _left_arena:
+		return
+	_left_arena = true
+	mp_live = false
+	_stream_peers.clear()
+	get_tree().create_timer(STREAM_DRAIN_S).timeout.connect(func() -> void:
+		get_tree().change_scene_to_file(LOBBY_SCENE))
+
+## Everyone not back yet goes now (all pressed, the 30 s deadline, or the harness).
 func _do_return_to_lobby() -> void:
-	_mp_return_confirmations.clear()
 	_mp_return_deadline = 0.0
 	set_process(false)
+	var rest := Array(multiplayer.get_peers()).filter(func(p): return not _mp_return_confirmations.has(p))
+	_mp_return_confirmations.clear()
 	for peer_id in mp_lobby["peers"].keys():
-		mp_lobby["peers"][peer_id]["ready"] = false
+		mp_lobby["peers"][peer_id].erase("stats")
 	broadcast_lobby()
-	server_change_scene("res://scenes/ui/Lobby.tscn")
+	if _left_arena:
+		for p in rest:
+			_rpc_change_scene.rpc_id(p, LOBBY_SCENE)
+	else:
+		_left_arena = true
+		server_change_scene(LOBBY_SCENE, rest)
 
 ## T603: a client mid-close stays in the WebSocket peer list -- and in every broadcast rpc(), each an
 ## engine "ready_state != STATE_OPEN" error -- until its socket finishes closing, several ticks under

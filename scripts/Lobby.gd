@@ -428,11 +428,11 @@ func _rebuild_peer_list() -> void:
 		squad_lbl.add_theme_color_override("font_color", Color(0.6, 0.8, 0.6))
 
 		var ready_lbl := Label.new()
-		ready_lbl.text = "[RDY]" if entry.get("ready", false) else "[   ]"
+		ready_lbl.text = "[STATS]" if entry.get("stats", false) else "[RDY]" if entry.get("ready", false) else "[   ]"  # T729
 		var pref: int = int(entry.get("team_pref", -1)) if typeof(entry.get("team_pref", -1)) == TYPE_INT else -1
 		if pref >= 0:  # T476: the player's team wish
 			name_lbl.text += "  [%s]" % "AB"[pref]
-		ready_lbl.custom_minimum_size.x = 45
+		ready_lbl.custom_minimum_size.x = 60  # T729: room for [STATS]
 		ready_lbl.add_theme_font_size_override("font_size", 13)
 
 		row.add_child(name_lbl)
@@ -485,6 +485,9 @@ func _update_start_button() -> void:
 				all_ready = false
 				break
 		_start_button.disabled = not all_ready
+	for id in peers:  # T729: nobody is pulled into a match from the results screen
+		if peers[id].get("stats", false):
+			_start_button.disabled = true
 
 func _on_bot_fill_toggled(pressed: bool) -> void:
 	Game.mp_lobby["bot_fill"] = pressed

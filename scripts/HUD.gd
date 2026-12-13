@@ -607,10 +607,8 @@ func _build_stats_panel_mp(winner_team: int, stats: Array) -> void:
 	else:
 		btn.pressed.connect(func(): Game._rpc_ready_for_next.rpc_id(1))
 	if not (Game.multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
-		# T498: everyone goes back together (all pressed, or 30 s): say so instead of looking dead
-		btn.pressed.connect(func():
-			btn.disabled = true
-			btn.text = "WAITING FOR THE OTHERS...")
+		# T729: back at once (T498's wait for the others is gone); disabled so a second press sends nothing
+		btn.pressed.connect(func(): btn.disabled = true)
 	vbox.add_child(btn)
 	btn.grab_focus.call_deferred()
 
