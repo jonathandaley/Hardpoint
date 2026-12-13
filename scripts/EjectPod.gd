@@ -26,6 +26,19 @@ func launch(from: Vector3, seed_val: int) -> void:
 	vel = Vector3.UP * 14.0 + side * 1.5
 	drift = side * rng.randf_range(5.0, 8.0)
 	global_position = from
+	# T716: the warning beeps + pyro bang where it leaves the wreck, then its motor's whoosh riding along
+	SoundManager.play_sfx("eject_pop", from, false, 1.0, -4.0)
+	var st := SoundManager._load_sfx("eject_whoosh")
+	if st != null and not Game.dedicated:
+		var p := AudioStreamPlayer3D.new()
+		p.stream = st
+		p.bus = "SFX"
+		p.volume_db = -6.0
+		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		p.unit_size = 10.0
+		p.max_distance = SoundManager.SFX_MAX_M
+		add_child(p)
+		p.play()
 
 func _ready() -> void:
 	var body := MeshInstance3D.new()
