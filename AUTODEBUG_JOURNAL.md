@@ -321,3 +321,6 @@ Root cause was in plain sight in the host's own log: "peer silent for 5 s: bot t
 
 ## 2026-12-13 -- T745 DONE (why the client went silent)
 The start pick takes the client's mech input away for up to 10 s, but the host bots anyone silent 5 s; host exempt, so only clients, only the first mech. The harness hid it by binding replay input during the pick. Fix: staged mechs skip the silence check. peer_drop now fails any unexpected takeover. start_pick_slow + start_pick_timeout red on old. Suite 308/309: map_stuck "Forest: no nav path" once under load (first time ever on Forest), green alone; watch it. Net 104/104.
+
+## 2026-12-13 -- T738 closed as T744/T745
+Patience is hitscan down the server's camera ray, so only a botted client can see its crosshair disagree with its shots; the user's own T744 note ties the low crosshair to that client. Closed without a code change; reopen if it comes back.
