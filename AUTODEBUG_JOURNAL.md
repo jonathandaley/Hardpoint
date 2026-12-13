@@ -351,3 +351,6 @@ Batched: the sounds are client-local (no netcode), the other two are one-liners.
 
 ## 2026-12-13 -- T731 DONE (change mechs from the lobby)
 A HANGAR button in the lobby swaps scenes but keeps the LAN peer; the server marks the peer [HANGAR], clears its READY and gates START until it's back, so nobody gets pulled into a match while editing. One new any_peer RPC (_rpc_set_hangar: rate-limited, type-checked, attacker cases). The host's own return refreshes its squad in the peer table (the client path already sent it). Probe pitfall: a probe that changes scene gets freed with it -- set current_scene = null first. Suite 315/315, net wifi,bad 108/108.
+
+## 2026-12-13 -- T747 DONE (floor layers + servo whir)
+"More dependent on floor, still subtle" became a second, quieter sound per plant chosen by floor family rather than bigger pitch/level swings on the thud (those stay). The servo fires on a new BipedLegs.lifted a beat after the other foot plants, so it doesn't hide under the thud. Analyzer catch: the first render was 70% energy above 5 kHz on "dirt" -- the generator's band filter had its coefficients swapped. Suite 315/315.
