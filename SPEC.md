@@ -271,6 +271,7 @@ T739|.|QUEUED 2026-12-12 (HUMAN_FOUND: "team b should see their side as the bott
 T740|.|QUEUED 2026-12-12 (HUMAN_FOUND: "Navmesh on badlands has a couple of hills wrong."): Badlands navmesh doesn't match a couple of hills (walkable where it's steep, or blocked where it's walkable) -- render the baked navmesh over the terrain, find the mismatches, fix the bake inputs (Badlands' terrain body / slope / cell settings)
 T741|.|QUEUED 2026-12-12 (HUMAN_FOUND: "Bogged everest is so slow his legs don't turn."): Everest slowed in a bog (Swamp mud / water slow) moves so slowly the leg gait doesn't turn / animate (BipedLegs blends amplitude over the first 1 m/s and faces velocity) -- keep the legs stepping and facing at bog speeds
 T742|.|QUEUED 2026-12-12 (HUMAN_FOUND: "Mesh race in everest cross in the middle."): z-fighting (mesh race) where the Everest shield's cross meets in the middle -- two coplanar kit boxes; offset or merge them
+T743|.|QUEUED 2026-12-12 (user, on T727: "Bullets should play no sound for your hits on the enemy, unless you're close enough to hear the impact"): drop the HUD hit sound entirely (HUD.register_hit plays nothing; the 3D hit_impact at the target already plays, heard by distance) and the now-dead HIT SOUND setting (Settings toggle + Progression key); feedback_sounds probe: a hit plays no 2D sound. Small: batch
 
 ## §B BUGS
 
