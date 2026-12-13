@@ -1,8 +1,8 @@
 extends Node
 # T332 + T335 probe: each mech flies with its own pilot's skills, from its roster entry, not the
 # host's profile -- (a) claimed skills are sanitized (known keys, levels 1..12, unlocks <= level);
-# (b) ELITE bots draw named builds (BotNames.ELITE) and their mechs carry them (health scaled,
-# repair_rate regen); (c) non-elite bots get nothing although the host's profile is maxed.
+# (b) T737: ELITE bots fly every skill at twice its top level (health x1.48, repair_rate regen), HARD bots one of
+# the named builds (BotNames.ELITE); (c) Normal bots get nothing although the host's profile is maxed.
 
 const BotNames := preload("res://scripts/BotNames.gd")
 
@@ -45,15 +45,15 @@ func _ready() -> void:
 			_fail("an Elite bot is called '%s', not an ELITE name" % nm)
 			return
 		var base: float = float(load(m.get_meta("spawn")[0]).get("max_health"))
-		var want: float = base * (1.0 + Game.skill_effect_in(BotNames.ELITE[nm], "health"))
+		var want: float = base * (1.0 + 2 * 12 * 0.02)  # T737: health 24 levels
 		if absf(float(m.max_health) - want) > 0.5:
-			_fail("Elite '%s' mech max HP %.0f, want %.0f (its health %d)" % [nm, m.max_health, want, int(BotNames.ELITE[nm].get("health", 0))])
+			_fail("Elite '%s' mech max HP %.0f, want %.0f (the tree doubled)" % [nm, m.max_health, want])
 			return
-		if m.call("skill", "repair_rate") > 0.0:
-			regen_m = m
-	if regen_m == null:  # none drawn this time: give the first one Bastion's build
-		regen_m = arena.get("_team_mechs")[1][0]
-		regen_m.set("pilot_skills", BotNames.ELITE["Bastion"])
+		if absf(float(m.call("skill", "damage")) - 0.36) > 0.001 or (e.get("skills", {}) as Dictionary).size() != Game.SKILL_TREE.size():
+			_fail("Elite '%s' damage skill %.3f (want 0.36), %d skills (want the whole tree, %d)" % [nm, m.call("skill", "damage"),
+				(e.get("skills", {}) as Dictionary).size(), Game.SKILL_TREE.size()])
+			return
+		regen_m = m
 	if regen_m != null:  # a repairing elite heals 3 s after its last hit
 		regen_m.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
 		regen_m.health = regen_m.max_health * 0.5
@@ -63,6 +63,22 @@ func _ready() -> void:
 			await get_tree().physics_frame
 		if float(regen_m.health) <= h0:
 			_fail("Elite with repair_rate %.1f didn't regen" % regen_m.call("skill", "repair_rate"))
+			return
+	arena.queue_free()
+	for i in 3:
+		await get_tree().process_frame
+	# T737: Hard bots fly a named Elite build (by name), normal names
+	arena = await _arena(3)
+	roster = Game.mp_active_match["roster"]
+	for m in arena.get("_team_mechs")[1]:
+		var e: Dictionary = roster[int(m.roster_idx)]
+		if not BotNames.ELITE.values().has(e.get("skills", {})) or BotNames.ELITE.has(str(e.get("name", ""))):
+			_fail("Hard bot '%s' flies %s, want one of the ELITE builds under a normal name" % [e.get("name"), e.get("skills")])
+			return
+		var base: float = float(load(m.get_meta("spawn")[0]).get("max_health"))
+		var want: float = base * (1.0 + Game.skill_effect_in(e["skills"], "health"))
+		if absf(float(m.max_health) - want) > 0.5:
+			_fail("Hard bot '%s' max HP %.0f, want %.0f" % [e.get("name"), m.max_health, want])
 			return
 	arena.queue_free()
 	for i in 3:
@@ -79,5 +95,5 @@ func _ready() -> void:
 	if absf(float(me.max_health) - my_base * 1.24) > 0.5:
 		_fail("the player's mech has %.0f max HP, want %.0f (health 12)" % [me.max_health, my_base * 1.24])
 		return
-	print("[probe] pilot_skills done (elite builds on, repair regen, normal bots clean)")
+	print("[probe] pilot_skills done (Elites: the tree doubled, repair regen; Hard: named builds; Normal bots clean)")
 	get_tree().quit(0)

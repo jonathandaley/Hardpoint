@@ -631,14 +631,15 @@ static func _build_roster() -> Array:
 			taken.append(e["elite"])
 	for e in roster:
 		if int(e["peer_id"]) == 0:
-			var e_elite: bool = int(e.get("difficulty", Game.settings.get("bot_difficulty", 1))) >= 4
+			var diff := int(e.get("difficulty", Game.settings.get("bot_difficulty", 1)))
 			if e.has("elite"):
 				e["name"] = e["elite"]
 				e["difficulty"] = 4  # a named Elite flies as an Elite
-				e_elite = true
-			else:
+				diff = 4
+			var e_elite := diff >= 4
+			if not e.has("elite"):
 				e["name"] = BotNames.next_name(taken, e_elite)
-			e["skills"] = (BotNames.ELITE.get(e["name"], {}) as Dictionary).duplicate()
+			e["skills"] = BotNames.bot_skills(e["name"], diff)  # T737
 			if e_elite and BotNames.ELITE_KIT.has(e["name"]):  # T350: the pilot's own hangar and style
 				var kit: Dictionary = BotNames.ELITE_KIT[e["name"]]  # T377/T434: a hangar per mode
 				var key: String = {"deathmatch": "squad_dm", "rush": "squad_rush"}.get(Game.mp_lobby.get("mode", "beacons"), "squad")

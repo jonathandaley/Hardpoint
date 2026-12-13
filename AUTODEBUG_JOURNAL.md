@@ -333,3 +333,6 @@ Walls already blocked the hide's sight rays; the gaps were the trigger (guns spe
 
 ## 2026-12-13 -- T734 DONE (MG sound cut out in MP)
 The first theory (client reload race) didn't reproduce on LAN/wifi/bad with short bursts; the loop-run lengths did the work: every client run was ~92 ticks = the sample's length -> the WAV never looped (only OGG got loop=true). Then the net sweep's bad profile found the reload race after all. Lesson: print on-runs per peer before theorizing; run-length = clip length is a tell.
+
+## 2026-12-13 -- T737 DONE (Hard = old Elite builds, Elite = whole tree x2)
+Literal to the user's "preliminary" ask; the clamps (reload 0.1x floor, spread 0) make Elite reloads near-instant -- flagged to the user. Balance runs skipped (symmetric).

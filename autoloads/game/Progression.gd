@@ -298,9 +298,11 @@ static func skill_effect_text(key: String, level: int) -> String:
 	var n := ("%d" % roundi(v)) if is_equal_approx(v, roundf(v)) else ("%.1f" % v)
 	return "+%s%s" % [n, unit]
 
+## T737: up to twice the top level -- an Elite bot's doubled tree (BotNames.bot_skills); a player's levels are
+## sanitized to 1x where they come in (sanitize_skills, the hangar's own buy cap).
 static func skill_effect_in(skills: Dictionary, key: String) -> float:
 	var def: Dictionary = SKILL_TREE.get(key, {})
-	return float(clampi(int(skills.get(key, 0)), 0, skill_max(key))) * float(def.get("per_level", 0.0))
+	return float(clampi(int(skills.get(key, 0)), 0, 2 * skill_max(key))) * float(def.get("per_level", 0.0))
 
 ## T551: a skill's top level -- 12, or its "max_level" (Tracer Rounds: 1, an unlock).
 static func skill_max(key: String) -> int:

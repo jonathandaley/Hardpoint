@@ -58,6 +58,21 @@ const ELITE := {
 	"Corsair":    {"damage": 12, "reload_speed": 12, "ability_recharge": 10, "health": 3},
 }
 
+# T737 (HUMAN_FOUND 2026-12-12: three humans "beat a team of 5 elites on rush and deathmatch, both pretty soundly ...
+# for preliminary: hard get the current elite pilot bonuses, and elites get the whole tree, maxed, doubled."): a HARD
+# bot flies one of the ELITE builds above (by its name: the same pilot, the same build); an ELITE bot every skill at
+# twice its top level (Progression.skill_effect_in reads bots up to 2x; a player's skills stay sanitized to 1x).
+static func bot_skills(bot_name: String, difficulty: int) -> Dictionary:
+	if difficulty >= 4:
+		var out := {}
+		for k in Game.SKILL_TREE:
+			out[k] = 2 * Game.skill_max(k)
+		return out
+	if difficulty == 3:
+		var builds: Array = ELITE.values()
+		return (builds[absi(hash(bot_name)) % builds.size()] as Dictionary).duplicate()
+	return {}
+
 # T350 (HUMAN_FOUND 2026-11-08: "Elites definitely should have preset hangars ... modified AI with
 # personality ... a hangar that makes sense with their abilities and playstyles"): each Elite's
 # squad -- [mech, weapon family (Lobby.WEAPON_CATALOG prefix)] x 5, every family fitting that mech's
