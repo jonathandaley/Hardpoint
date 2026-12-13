@@ -90,6 +90,8 @@ func _ready() -> void:
 ## T541: the world point (XZ; y 0) under a minimap position -- to_map backwards.
 func from_map(m: Vector2) -> Vector3:
 	var q := m - size * 0.5
+	for i in quarter:
+		q = Vector2(q.y, -q.x)
 	var d := Vector2(-q.y, q.x) / (minf(size.x, size.y) * 0.5) * half
 	return Vector3(center.x + d.x, 0.0, center.y + d.y)
 
@@ -101,7 +103,32 @@ var strike_preview := Vector4.ZERO:
 
 func to_map(p: Vector3) -> Vector2:
 	var d := (Vector2(p.x, p.z) - center) / half * (minf(size.x, size.y) * 0.5)
-	return size * 0.5 + Vector2(d.y, -d.x)
+	return size * 0.5 + _turn(Vector2(d.y, -d.x))
+
+# T739 (HUMAN_FOUND 2026-12-12: "team b should see their side as the bottom of the map." / "On badlands, it's side to
+# side instead of up and down"): each player's map turns in quarter turns (clockwise on screen) so its own side's
+# spawns are at the bottom -- team B sees the map upside down from team A, Badlands' left / right sides go down / up.
+var quarter := 0
+
+func _turn(v: Vector2) -> Vector2:
+	for i in quarter:
+		v = Vector2(-v.y, v.x)
+	return v
+
+## The quarter turn that puts world points `own` (the local side's spawns) below the center.
+func face_side(own: Array) -> void:
+	var d := Vector2.ZERO
+	for p in own:
+		d += Vector2((p as Vector3).x, (p as Vector3).z) - center
+	quarter = 0
+	var best := -INF
+	for q in 4:
+		var v := Vector2(d.y, -d.x)
+		for i in q:
+			v = Vector2(-v.y, v.x)
+		if v.y > best + 0.001:
+			best = v.y
+			quarter = q
 
 func _draw_strike_preview() -> void:
 	if strike_preview.w <= 0.0:
@@ -174,7 +201,7 @@ func _draw() -> void:
 	if is_instance_valid(me) and me.is_inside_tree() and not me.get("is_dead"):  # own mech even stealthed
 		var torso: Node3D = me.get("torso")
 		var f3: Vector3 = -(torso if torso != null else me as Node3D).global_transform.basis.z
-		var f := Vector2(f3.z, -f3.x).normalized()  # T318: the heading rotates with the map
+		var f := _turn(Vector2(f3.z, -f3.x).normalized())  # T318: the heading rotates with the map (T739: and turns)
 		var c := to_map(me.global_position)
 		var s := Vector2(-f.y, f.x)
 		draw_colored_polygon(PackedVector2Array([c + f * 5.0 * k, c - f * 3.0 * k + s * 3.0 * k,

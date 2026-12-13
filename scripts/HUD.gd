@@ -85,6 +85,8 @@ func setup_minimap(arena: Node, team: int, center: Vector2, half: float,
 	minimap.outline = outline
 	minimap.beacons = beacons
 	minimap.set_features(arena.get("_map") if arena != null else null)  # T239 (after half: it sizes the filter)
+	if arena != null and arena.has_method("spawn_points"):
+		minimap.face_side(arena.call("spawn_points", team))  # T739: own side at the bottom
 
 func _minimap_corner() -> void:
 	minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)

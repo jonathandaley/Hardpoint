@@ -336,3 +336,6 @@ The first theory (client reload race) didn't reproduce on LAN/wifi/bad with shor
 
 ## 2026-12-13 -- T737 DONE (Hard = old Elite builds, Elite = whole tree x2)
 Literal to the user's "preliminary" ask; the clamps (reload 0.1x floor, spread 0) make Elite reloads near-instant -- flagged to the user. Balance runs skipped (symmetric).
+
+## 2026-12-13 -- T739 DONE (minimap: own side at the bottom)
+One rule instead of two special cases: quarter-turn so the local side's spawn centroid points down. Covers team B and Badlands both. Suite 312/313; the miss was T737's pilot_skills second arena catching a bullet from the first's freed gun (probe parents bullets to current_scene = the probe) -- Projectile guard goes with T740's suite.
