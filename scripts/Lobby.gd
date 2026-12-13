@@ -71,7 +71,7 @@ const WEAPON_CATALOG: Array = [
 	{"name": "PATIENCE HV",   "path": "res://scenes/weapons/PatienceHeavy.tscn",        "long": "PATIENCE HV", "slot_size": 1},
 ]
 
-@onready var _peer_list: VBoxContainer = $PeerList
+@onready var _peer_list: VBoxContainer = $PeerScroll/PeerList  # T748: scrolls (a full 5v5 LAN ran over the buttons)
 @onready var _host_controls: VBoxContainer = $HostControls
 @onready var _bot_fill_check: CheckBox = $HostControls/BotFillRow/BotFillCheck
 @onready var _mode_option: OptionButton = $HostControls/BotFillRow/ModeOption  # T285/T434
@@ -209,8 +209,9 @@ func _build_team_pick() -> void:
 			sp.get_line_edit().add_theme_font_size_override("font_size", 13)
 			sp.get_line_edit().expand_to_text_length = true
 			sp.value_changed.connect(func(_v: float) -> void: _on_bot_counts_changed())
-			$HostControls/BotFillRow.add_child(sp)
-			$HostControls/BotFillRow.move_child(sp, 2 + t)
+			# T748: on the TEAM SIZE row (on BOT FILL's they pushed MODE off the panel)
+			$HostControls/TeamSizeRow.add_child(sp)
+			$HostControls/TeamSizeRow.move_child(sp, 2 + t)  # Team Size [n] [BOTS A] [BOTS B] [BOT SLOTS]
 			_bots_spin.append(sp)
 		_equal_check = CheckBox.new()  # T657
 		_equal_check.name = "EqualFootingCheck"

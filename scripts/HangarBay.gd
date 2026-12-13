@@ -38,6 +38,16 @@ var _tread: StandardMaterial3D = null
 var _repair_spots: Array = [] # SpotLight3D over the bays under repair
 var _repair_pools: Array = [] # their pool materials
 var _rng := RandomNumberGenerator.new()
+# T748 (user: "Kanch mountain hits the hangar ceiling ... the repair drone go inside bigger mechs"): Hangar hands
+# each bay its mech's bounds (mech_bounds); a gantry rises clear of a tall mech (its posts stretch) and the
+# drones hover in front of the mech's head, never inside it, and fly round the front of the lineup.
+const BEAM_Y := 3.65        # the orthographic lineup camera shows up to ~4 m at the mechs
+const BEAM_LOW := BEAM_Y - 0.14  # the lamp face's underside
+const GANTRY_GAP := 0.12
+const DRONE_CLEAR := 0.3    # m in front of a mech's bounds (the drone is ~0.36 m half-wide, 0.17 half-deep)
+var _bounds := {}           # bay -> AABB of its mech, in this node's space
+var _gantries: Array = []   # per bay: the overhead parts (beam, arm, lamp, light, cables)
+var _posts: Array = []      # per bay: its two posts
 
 func _ready() -> void:
 	fancy = bool(Game.settings.get("fancy_hangar", true))
@@ -50,11 +60,38 @@ func _ready() -> void:
 	if fancy:
 		_fancy()
 
-## Tint bay i's floor pool with its mech's accent (Hangar calls this as the squad changes).
-func set_bay_mech(i: int, mech_name: String) -> void:
-	if i >= 0 and i < _pools.size():
-		var c: Color = ACCENTS.get(mech_name, Color("#8899aa"))
-		(_pools[i] as StandardMaterial3D).albedo_color = Color(c.r, c.g, c.b, 0.45)
+## Tint bay i's floor pool with its mech's accent (Hangar calls this as the squad changes); with the mech's
+## bounds (mech_bounds) the gantry clears it and the drones keep out of it.
+func set_bay_mech(i: int, mech_name: String, bounds := AABB()) -> void:
+	if i < 0 or i >= _pools.size():
+		return
+	var c: Color = ACCENTS.get(mech_name, Color("#8899aa"))
+	(_pools[i] as StandardMaterial3D).albedo_color = Color(c.r, c.g, c.b, 0.45)
+	if bounds.size == Vector3.ZERO:
+		_bounds.erase(i)
+	else:
+		_bounds[i] = bounds
+	var rise := maxf(0.0, bounds.end.y + GANTRY_GAP - BEAM_LOW) if _bounds.has(i) else 0.0
+	(_gantries[i] as Node3D).position.y = rise
+	for p in _posts[i]:
+		(p as Node3D).scale.y = (BEAM_Y + rise) / BEAM_Y
+		(p as Node3D).position.y = (BEAM_Y + rise) * 0.5
+	for d in _swarm:  # drones bound for (or at) this bay pick a spot round the new mech
+		if int(d[5]) == i and float(d[3]) >= 0.0:
+			d[2] = _hover_point(i)
+
+## The bounds of a mech's meshes in `space`'s frame (the lineup: the bay's).
+static func mech_bounds(m: Node3D, space: Node3D) -> AABB:
+	var out := AABB()
+	var first := true
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var g := mi as MeshInstance3D
+		if g.mesh == null or not g.is_visible_in_tree():
+			continue
+		var a: AABB = space.global_transform.affine_inverse() * g.global_transform * g.get_aabb()
+		out = a if first else out.merge(a)
+		first = false
+	return out
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -123,15 +160,21 @@ func _room() -> void:
 
 func _bay(i: int, x: float) -> void:
 	var repairing := i in REPAIRING
-	var beam_y := 3.65  # the orthographic lineup camera shows up to ~4 m at the mechs
+	var beam_y := BEAM_Y
+	var gan := Node3D.new()  # T748: everything overhead, raised as one over a tall mech
+	gan.name = "Gantry%d" % i
+	add_child(gan)
+	_gantries.append(gan)
+	var posts: Array = []
 	for side in [-1.0, 1.0]:  # gantry posts + beam
-		_box(Vector3(0.18, beam_y, 0.18), Vector3(x + side * 1.35, beam_y * 0.5, -1.4), _mat(STEEL_3))
-	_box(Vector3(3.0, 0.22, 0.32), Vector3(x, beam_y, -1.4), _mat(STEEL_2))
-	_box(Vector3(2.9, 0.16, 0.9), Vector3(x, beam_y, -0.9), _mat(STEEL_2))  # beam arm over the mech
+		posts.append(_box(Vector3(0.18, beam_y, 0.18), Vector3(x + side * 1.35, beam_y * 0.5, -1.4), _mat(STEEL_3)))
+	_posts.append(posts)
+	_box(Vector3(3.0, 0.22, 0.32), Vector3(x, beam_y, -1.4), _mat(STEEL_2), gan)
+	_box(Vector3(2.9, 0.16, 0.9), Vector3(x, beam_y, -0.9), _mat(STEEL_2), gan)  # beam arm over the mech
 	var warm := Color(1.0, 0.93, 0.78)
 	var cool := Color(0.71, 0.82, 1.0)
 	var light_c: Color = warm if repairing else cool
-	_box(Vector3(0.7, 0.06, 0.4), Vector3(x, beam_y - 0.11, -0.6), _mat(light_c, true, 2.5))  # lamp face
+	_box(Vector3(0.7, 0.06, 0.4), Vector3(x, beam_y - 0.11, -0.6), _mat(light_c, true, 2.5), gan)  # lamp face
 	var spot := SpotLight3D.new()
 	spot.position = Vector3(x, beam_y - 0.2, -0.6)
 	spot.rotation_degrees = Vector3(-90, 0, 0)
@@ -139,7 +182,7 @@ func _bay(i: int, x: float) -> void:
 	spot.light_energy = 4.0
 	spot.spot_range = 7.0
 	spot.spot_angle = 26.0
-	add_child(spot)
+	gan.add_child(spot)
 	if repairing:
 		_repair_spots.append(spot)
 	var shaft := MeshInstance3D.new()  # the downlight cone, a faint shaft
@@ -150,7 +193,8 @@ func _bay(i: int, x: float) -> void:
 	shaft.mesh = cone
 	shaft.position = Vector3(x, (beam_y - 0.2) * 0.5, -0.6)
 	shaft.material_override = _glow_mat(Color(light_c.r, light_c.g, light_c.b, 0.07 if repairing else 0.045))
-	add_child(shaft)
+	shaft.name = "Shaft"
+	gan.add_child(shaft)
 	var pool := MeshInstance3D.new()  # floor light pool in the mech's accent
 	var quad := PlaneMesh.new()
 	quad.size = Vector2(3.0, 2.2)
@@ -171,12 +215,15 @@ func _bay(i: int, x: float) -> void:
 	_pools.append(pm)
 	if repairing:
 		_repair_pools.append(pm)
+	var cables := Node3D.new()
+	cables.name = "Cables"
+	gan.add_child(cables)
 	for side in [-1.0, 1.0]:  # umbilical cables, beam -> mech back
-		_cable(Vector3(x + side * 0.9, beam_y - 0.1, -1.0), Vector3(x + side * 0.45, 1.9, -0.55), 0.5)
+		_cable(Vector3(x + side * 0.9, beam_y - 0.1, -1.0), Vector3(x + side * 0.45, 1.9, -0.55), 0.5, cables)
 	# T286 (HUMAN_FOUND 2026-11-05: "Remove the two big stationary drones in the hangar"): no
 	# welder drones over the repair bays any more; the T254 swarm drones still roam.
 
-func _cable(a: Vector3, b: Vector3, sag: float) -> void:
+func _cable(a: Vector3, b: Vector3, sag: float, parent: Node3D = self) -> void:
 	var mat := _mat(STEEL_0)
 	var n := 7
 	var prev := a
@@ -190,7 +237,7 @@ func _cable(a: Vector3, b: Vector3, sag: float) -> void:
 		cyl.height = prev.distance_to(p) + 0.02
 		seg.mesh = cyl
 		seg.material_override = mat
-		add_child(seg)
+		parent.add_child(seg)
 		seg.global_position = (prev + p) * 0.5
 		var up := (p - prev).normalized()
 		var side := up.cross(Vector3.FORWARD).normalized() if absf(up.dot(Vector3.FORWARD)) < 0.99 else Vector3.RIGHT
@@ -228,8 +275,19 @@ func _deck() -> void:
 func _bay_x(i: int) -> float:
 	return (float(i) - (BAYS - 1) * 0.5) * SPACING
 
-func _hover_point(i: int) -> Vector3:  # beside a mech's head, in front of the gantry
-	return Vector3(_bay_x(i) + _rng.randf_range(-0.9, 0.9), _rng.randf_range(2.2, 3.0), _rng.randf_range(0.2, 0.6))
+func _hover_point(i: int) -> Vector3:  # in front of a mech's head (T748: outside its bounds), under the gantry
+	if not _bounds.has(i):
+		return Vector3(_bay_x(i) + _rng.randf_range(-0.9, 0.9), _rng.randf_range(2.2, 3.0), _rng.randf_range(0.2, 0.6))
+	var b: AABB = _bounds[i]
+	var top := minf(b.end.y, BEAM_LOW + (_gantries[i] as Node3D).position.y - 0.3)
+	return Vector3(_rng.randf_range(b.position.x + 0.3, b.end.x - 0.3), _rng.randf_range(maxf(1.5, top - 0.9), top),
+		b.end.z + DRONE_CLEAR + _rng.randf_range(0.0, 0.25))
+
+func _front_z() -> float:  # the lineup's front, for the trips between bays
+	var z := 0.6
+	for b in _bounds.values():
+		z = maxf(z, (b as AABB).end.z + DRONE_CLEAR)
+	return z
 
 func _fancy() -> void:
 	for k in 3:  # the roaming swarm
@@ -254,9 +312,8 @@ func _fancy() -> void:
 		sparks.color = Color("#ffd27a")
 		sparks.position = Vector3(0, -0.08, 0.12)
 		d.add_child(sparks)
-		var start := _hover_point(_rng.randi() % BAYS)
-		d.position = start
-		_swarm.append([d, start, _hover_point(_rng.randi() % BAYS), 0.0, sparks])
+		# placed on the first frame (t < 0), once Hangar has handed over the mechs' bounds
+		_swarm.append([d, Vector3.ZERO, Vector3.ZERO, -1.0, sparks, _rng.randi() % BAYS])
 	_tread = _mat(Color.WHITE)  # scrolling tread stripes on the belt top
 	var img := Image.create(16, 2, false, Image.FORMAT_RGB8)
 	for x in 16:
@@ -277,16 +334,24 @@ func _fancy() -> void:
 		_arms.append([pivot, k * 1.7])
 
 func _animate_fancy(delta: float) -> void:
+	var front := _front_z()
 	for d in _swarm:
+		if float(d[3]) < 0.0:  # first frame: start hovering at a mech
+			d[2] = _hover_point(int(d[5]))
+			d[1] = d[2]
+			d[3] = 1.0 + _rng.randf_range(0.0, 0.5)
 		d[3] = float(d[3]) + delta / 2.6  # one trip ~2.6 s, then hover and spark
 		var t: float = clampf(float(d[3]), 0.0, 1.0)
 		var e := t * t * (3.0 - 2.0 * t)
 		var n: Node3D = d[0]
-		n.position = (d[1] as Vector3).lerp(d[2], e) + Vector3(0, sin(_t * 3.0 + float(d[3])) * 0.05 + sin(e * PI) * 0.6, 0)
+		var p := (d[1] as Vector3).lerp(d[2], e)
+		p.z += sin(e * PI) * maxf(0.0, front - p.z)  # T748: round the front of the lineup, not through a mech
+		n.position = p + Vector3(0, sin(_t * 3.0 + float(d[3])) * 0.05 + sin(e * PI) * 0.6, 0)
 		(d[4] as CPUParticles3D).emitting = t >= 1.0
 		if float(d[3]) > 1.6:  # hovered ~1.5 s at this mech: off to another
-			d[1] = n.position
-			d[2] = _hover_point(_rng.randi() % BAYS)
+			d[1] = d[2]
+			d[5] = _rng.randi() % BAYS
+			d[2] = _hover_point(int(d[5]))
 			d[3] = 0.0
 	for a in _arms:
 		(a[0] as Node3D).rotation.z = deg_to_rad(-7.0 + 16.0 * (0.5 + 0.5 * sin(_t * TAU / 2.4 + float(a[1]))))

@@ -153,6 +153,7 @@ func _build_back_btn() -> void:
 var _bay: Node3D = null  # T208
 const LINEUP_UI := Vector2(640, 210)  # T529: UI units the lineup / preview take
 const DIORAMA_UI := Vector2(214, 236)
+const LINEUP_MAX_H := 3.55  # T748: m; the lineup camera shows ~4 m (less behind the mech), Kanchenjunga stands 4.05
 const LINEUP_YAW := 215.0  # T220 3/4 view; T227: forward is -Z and the camera is at +Z, so 180 + 35 (35 alone was 3/4 AWAY)
 
 func _setup_lineup_viewport() -> void:
@@ -218,7 +219,7 @@ func _setup_lineup_viewport() -> void:
 	var style_pressed := StyleBoxFlat.new()
 	style_pressed.bg_color = Color(1, 1, 1, 0.35)
 
-	var btn_w := disp_w / SQUAD_SIZE  # equal-width zones
+	var btn_w := disp_w * spacing / world_w  # T748: one mech's spacing (disp_w / SQUAD_SIZE overlapped its neighbors 13 px)
 
 	for i in SQUAD_SIZE:
 		var world_cx := start_x + i * spacing
@@ -268,6 +269,8 @@ func _refresh_lineup_mechs() -> void:
 	for i in SQUAD_SIZE:
 		var md = _squad_mechs[i] if i < _squad_mechs.size() else null
 		if md == null or md.scene == null:
+			if _bay != null:
+				_bay.set_bay_mech(i, "")  # an empty bay: gantry down, drones anywhere
 			_squad_nodes.append(null)
 			continue
 		var m = md.scene.instantiate()
@@ -277,11 +280,15 @@ func _refresh_lineup_mechs() -> void:
 		# T220/T227: 3/4 view toward the camera (the design's repair bay); weapons visible
 		m.rotation_degrees.y = LINEUP_YAW
 		_lineup_viewport.add_child(m)
-		if _bay != null:
-			_bay.set_bay_mech(i, String(md.display_name))
 		m.set_physics_process(false)
 		m.remove_from_group("mechs")  # T176: a display prop, not a combatant (sync log, AI scans)
 		_arm_display(m, md, i)
+		if _bay != null:  # T748: with its bounds (guns on), so the gantry and drones keep clear
+			var b: AABB = _bay.mech_bounds(m, _bay)
+			if b.end.y > LINEUP_MAX_H:  # Kanchenjunga's mountain, Eiger: shrunk to fit the camera (detail view: true size)
+				m.scale *= LINEUP_MAX_H / b.end.y
+				b = _bay.mech_bounds(m, _bay)
+			_bay.set_bay_mech(i, String(md.display_name), b)
 		_squad_nodes.append(m)
 
 func _refresh_slot_btn_labels() -> void:

@@ -7,6 +7,10 @@ extends Node
 # Exit code 0 = nothing flagged, 1 = something flagged, 2 = refused / aborted.
 #   xvfb-run -n 142 -s "-screen 0 1280x720x24" ~/bin/godot --path . --resolution 1280x720 \
 #     --audio-driver Dummy --fixed-fps 30 res://tools/visual/visual_check.tscn -- <out dir> [golden dir]
+# T748: after the match, the hangar lineup with the five biggest mechs and the fancy hangar's drones (gantry
+# clearance, drones outside the mechs) and the lobby with a full 5v5 LAN and Bot Fill off (its crowded rows);
+# appended last so the earlier shot numbers -- and their goldens -- stay put. The button / text overlaps
+# themselves are checked on every screen by the ui_overlap probe (suite), which also saves a PNG per page.
 # Extra user arg --hide-hud hides the whole HUD (to prove the diff catches a change).
 # It refuses to run with a real audio driver (user 2026-12-12: no sound out of the speakers).
 # Runs should use a fresh XDG_DATA_HOME. Frames are counted, never wall-clock, so --fixed-fps 30 runs
@@ -193,6 +197,32 @@ func _ready() -> void:
 	await _frames(20)
 	_freeze_others(arena, arena.get("player_mech"))
 	await _shot("respawned")
+	# ---- T748: the big-mech lineup and a crowded lobby
+	arena.queue_free()
+	get_tree().paused = false
+	await _frames(3)
+	Game.loadout["squad"] = ["Kanchenjunga", "Everest", "Denali", "Eiger", "Vesuvius"].map(
+		func(n): return "res://resources/mechs/%s.tres" % n)
+	Game.settings["fancy_hangar"] = true
+	var big: Node = load("res://scenes/ui/Hangar.tscn").instantiate()
+	get_tree().root.add_child(big)
+	get_tree().current_scene = big
+	await _frames(90)  # the drones settle at their first mechs
+	await _shot("hangar_big_mechs")
+	big.queue_free()
+	await _frames(3)
+	Game.mp_lobby = {"peers": {}, "bot_fill": false, "team_size": 5, "mode": "beacons",
+		"map_path": "res://resources/maps/MathTemple.tres", "match_seed": 0}
+	var lobby: Node = load("res://scenes/ui/Lobby.tscn").instantiate()
+	get_tree().root.add_child(lobby)
+	get_tree().current_scene = lobby
+	await _frames(2)
+	Game.mp_lobby["peers"][multiplayer.get_unique_id()] = lobby.call("_local_peer_meta")
+	for k in 9:
+		Game.mp_lobby["peers"][100 + k] = {"pilot_name": "Pilot%d" % k, "squad": [], "ready": k % 2 == 0}
+	Game.broadcast_lobby()
+	lobby.get_node("HostControls/BotFillRow/BotFillCheck").button_pressed = false  # the per-side bot counts show
+	await _shot("lobby_full")
 	_finish("")
 
 func _freeze_others(arena: Node, me: Node) -> void:
