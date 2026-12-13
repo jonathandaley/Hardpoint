@@ -302,3 +302,6 @@ Hit tick -> the impact thump on the player's side (the user's "old thump" was th
 
 ## 2026-12-12 -- T715 DONE (Eiger wall rise / sink)
 Shudder + dust + floor-colored chunks that settle into a rubble ring (the shield-plate MultiMesh reused with a plain rock material). The wall's foot sits below ground, so the debris starts from a ray down from its middle that skips the wall. First render: chunks too small to read -> 0.3-0.6 m, 12 of them. No decal (Compatibility renderer). Suite 303/303.
+
+## 2026-12-12 -- T725 DONE (Patience bots take cover while charging)
+The T635 cover rule waits for every gun to be spent; a charging Patience never is (it recharges itself), so the bot jinked in the open. A charge under the 90% shot gate now counts as spent, back at 90%, and the hide may last as long as the charge needs. Unit-level probe (the bare AI node must stay out of the tree: its own _physics_process errors without a mech). Suite 304/304, selftest green.

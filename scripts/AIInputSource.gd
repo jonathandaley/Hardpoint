@@ -1137,7 +1137,7 @@ func _hide_wanted(bot_mech: Node3D) -> bool:
 	var now := Engine.get_physics_frames()
 	if _hide_spot.x != INF:
 		_hide_t += THINK_EVERY / float(Engine.physics_ticks_per_second)
-		if _guns_back(bot_mech) or _hide_t > HIDE_MAX_S or not _is_live_enemy(_hide_from):
+		if _guns_back(bot_mech) or _hide_t > _hide_limit(bot_mech) or not _is_live_enemy(_hide_from):
 			_hide_spot = Vector3(INF, 0.0, INF)
 			_los_blocked_time = 0.0
 			return false
@@ -1167,18 +1167,35 @@ func _hide_move(bot_mech: Node3D) -> Vector2:
 func _ammo_share(w: Node) -> float:
 	return float(w.get("ammo")) / maxf(float(w.get("max_ammo")), 1.0)
 
+## T725 (HUMAN_FOUND: "Bots with patience don't get out of the line of fire correctly, instead just jinking."): a
+## charging gun short of a firing charge (the HIDE_CHARGED its shot gate wants) has no shot either -- a Patience bot
+## under fire takes cover while it charges and steps out with a full one.
+const HIDE_CHARGED := 0.9
+
+func _charging(w: Node) -> bool:
+	return w.has_method("get_charge_progress") and float(w.get_charge_progress()) < HIDE_CHARGED
+
 func _guns_spent(bot_mech: Node3D) -> bool:
 	for w in bot_mech.get_weapons():
 		if is_instance_valid(w) and not w.get("_reloading") and int(w.get("ammo")) > 0 \
-				and (int(w.get("magazine_type")) != 1 or _ammo_share(w) > HIDE_LOW):
+				and (int(w.get("magazine_type")) != 1 or _ammo_share(w) > HIDE_LOW) and not _charging(w):
 			return false
 	return true
 
 func _guns_back(bot_mech: Node3D) -> bool:
 	for w in bot_mech.get_weapons():
-		if is_instance_valid(w) and (w.get("_reloading") or (int(w.get("magazine_type")) == 1 and _ammo_share(w) < HIDE_BACK)):
+		if is_instance_valid(w) and (w.get("_reloading") or (int(w.get("magazine_type")) == 1 and _ammo_share(w) < HIDE_BACK) \
+				or _charging(w)):
 			return false
 	return true
+
+## T725: how long a hide may last -- HIDE_MAX_S, or the time a charging gun still needs (Patience: 12 s full).
+func _hide_limit(bot_mech: Node3D) -> float:
+	var t := HIDE_MAX_S
+	for w in bot_mech.get_weapons():
+		if is_instance_valid(w) and _charging(w):
+			t = maxf(t, (HIDE_CHARGED - float(w.get_charge_progress())) * float(w.get("max_charge_time")) + 0.5)
+	return t
 
 ## T635: the navmesh spot on HIDE_RINGS around the bot (inner ring first) whose mech-center and top are both out of
 ## `from`'s eye line, the shortest walk away (a spot just behind a long wall can be a long way round); INF when none.
