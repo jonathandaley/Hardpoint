@@ -105,6 +105,7 @@ func _ready() -> void:
 		var me: Dictionary = Game.mp_lobby["peers"].get(multiplayer.get_unique_id(), {})
 		me["elo"] = Game.profile.get("elo", 1000)
 		me["level"] = Game.profile.get("level", 1)
+		me["squad"] = _build_squad_data()  # T731: back from the hangar with a new squad
 		Game._rpc_request_meta.rpc()
 		Game.broadcast_lobby()
 	elif multiplayer.is_server() and Game.dedicated:
@@ -126,6 +127,7 @@ func _ready() -> void:
 		Game._rpc_set_squad.rpc_id(1, _build_squad_data())
 
 	_build_hangar_pick()  # T477
+	_build_hangar_button()  # T731
 	_build_team_pick()  # T476
 	_update_host_controls_visibility()
 	_rebuild_peer_list()
@@ -154,6 +156,20 @@ func _build_hangar_pick() -> void:
 	_hangar_opt.size = Vector2(160.0, 27.0)  # T476: TEAM takes the rest of the row
 	_hangar_opt.item_selected.connect(_on_hangar_picked)
 	add_child(_hangar_opt)
+
+# T731: HANGAR opens the hangar with the connection up (Game.set_lobby_hangar); its BACK TO LOBBY returns.
+func _build_hangar_button() -> void:
+	var b := Button.new()
+	b.name = "HangarButton"
+	b.text = "HANGAR"
+	b.position = Vector2(280.0, 310.0)
+	b.size = Vector2(90.0, 28.0)
+	b.add_theme_font_size_override("font_size", 14)
+	b.pressed.connect(func() -> void:
+		SoundManager.play_sfx_2d("ui_click")
+		Game.set_lobby_hangar(true)
+		get_tree().change_scene_to_file("res://scenes/ui/Hangar.tscn"))
+	add_child(b)
 
 # T476 (HUMAN_FOUND 2026-11-18/19: "Team selection" / "Multiplayer should allow picking teams. Also named
 # Elite bots, as well as specific difficulty for each slot."): a TEAM menu (AUTO / A / B) for every
@@ -428,11 +444,12 @@ func _rebuild_peer_list() -> void:
 		squad_lbl.add_theme_color_override("font_color", Color(0.6, 0.8, 0.6))
 
 		var ready_lbl := Label.new()
-		ready_lbl.text = "[STATS]" if entry.get("stats", false) else "[RDY]" if entry.get("ready", false) else "[   ]"  # T729
+		ready_lbl.text = "[STATS]" if entry.get("stats", false) else "[HANGAR]" if entry.get("hangar", false) \
+			else "[RDY]" if entry.get("ready", false) else "[   ]"  # T729, T731
 		var pref: int = int(entry.get("team_pref", -1)) if typeof(entry.get("team_pref", -1)) == TYPE_INT else -1
 		if pref >= 0:  # T476: the player's team wish
 			name_lbl.text += "  [%s]" % "AB"[pref]
-		ready_lbl.custom_minimum_size.x = 60  # T729: room for [STATS]
+		ready_lbl.custom_minimum_size.x = 66  # T729 / T731: room for [STATS] / [HANGAR]
 		ready_lbl.add_theme_font_size_override("font_size", 13)
 
 		row.add_child(name_lbl)
@@ -485,8 +502,8 @@ func _update_start_button() -> void:
 				all_ready = false
 				break
 		_start_button.disabled = not all_ready
-	for id in peers:  # T729: nobody is pulled into a match from the results screen
-		if peers[id].get("stats", false):
+	for id in peers:  # T729 / T731: nobody is pulled into a match from the results screen or the hangar
+		if peers[id].get("stats", false) or peers[id].get("hangar", false):
 			_start_button.disabled = true
 
 func _on_bot_fill_toggled(pressed: bool) -> void:

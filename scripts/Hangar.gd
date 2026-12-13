@@ -108,6 +108,17 @@ func _ready() -> void:
 	_show_tab(0)
 	move_child($FindMatchPanel, -1)  # T176: above the controls built in code above
 	move_child($PresetPanel, -1)  # T177
+	if Game.lobby_hangar:  # T731: opened from the lobby -- FIND MATCH goes back there; TITLE would strand the peer
+		$MatchmakingButton.text = "BACK TO LOBBY"
+		$MatchmakingButton.pressed.disconnect(_on_matchmaking_pressed)
+		$MatchmakingButton.pressed.connect(_on_back_to_lobby)
+		$TitleButton.visible = false
+
+func _on_back_to_lobby() -> void:
+	SoundManager.play_sfx_2d("ui_click")
+	Game.save_loadout()
+	Game.set_lobby_hangar(false)
+	get_tree().change_scene_to_file("res://scenes/ui/Lobby.tscn")
 
 func _load_squad() -> void:
 	var saved: Array = Game.loadout.get("squad", [])

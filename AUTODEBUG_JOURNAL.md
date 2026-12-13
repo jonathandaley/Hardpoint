@@ -348,3 +348,6 @@ The user's answer ("near team A spawn", "the pyramids") was enough once I measur
 
 ## 2026-12-13 -- T713 + T716 + T746 + T749 DONE (ability / death sounds, pause music, slider tags)
 Batched: the sounds are client-local (no netcode), the other two are one-liners. Sounds come from the Kenney pack the user had already dropped in audio/import (CC0); I can't listen, so tools/audio/analyze.py did the ears' first pass (loudness, look-alikes, muddy lows) -- two rounds of fixes (avalanche landing vs the death boom, windup vs charge start). Ability sounds key off state every peer already has (edges in _process) instead of new RPCs. Suite miss: pilot_skills again, this time a lambda from a freed gun -- Godot 4.6 says is_valid() on a lambda whose object is gone; Projectile checks get_object() too.
+
+## 2026-12-13 -- T731 DONE (change mechs from the lobby)
+A HANGAR button in the lobby swaps scenes but keeps the LAN peer; the server marks the peer [HANGAR], clears its READY and gates START until it's back, so nobody gets pulled into a match while editing. One new any_peer RPC (_rpc_set_hangar: rate-limited, type-checked, attacker cases). The host's own return refreshes its squad in the peer table (the client path already sent it). Probe pitfall: a probe that changes scene gets freed with it -- set current_scene = null first. Suite 315/315, net wifi,bad 108/108.

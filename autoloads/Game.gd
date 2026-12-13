@@ -273,6 +273,7 @@ func disconnect_mp() -> void:
 # host must start fresh) and no stale roster (Arena._ready treats a non-empty
 # roster as "this is an MP match", so a later SP match would spawn as MP).
 func _clear_mp_session() -> void:
+	lobby_hangar = false  # T731
 	mp_lobby["peers"].clear()
 	mp_active_match["roster"] = []
 
@@ -346,7 +347,7 @@ const HELLO_MAX_BYTES := 256
 ## shapes, content (mechs, weapons, maps, modes, skills), server-decided numbers, a Godot
 ## upgrade. tools/oracles/net_security.py hashes the @rpc signatures and fails the suite
 ## until this is bumped with them.
-const NET_VERSION := 10  # 10 (until a release): Denali toggle ANCHOR (_rpc_anchor_release, T703) + Kanchenjunga AVALANCHE (_rpc_aval_land, T680) + Eiger WALL (_rpc_wall, T663) + frost beam fx (T664) + Quarry (T665) + career stats in the match result (T661); 9: 0.9.0 -- accounts + the official server archived (T588: _rpc_account_profile gone, hello ticket always empty), rejoin resync carries roster ids (T643); 8: 0.8.1 -- Shield Capacity scales physical shields (T570), hardpoints re-solved (T569); 7: 0.8.0 -- late-join catch-up RPC (T557) + F9 mark RPC (T556, was 6); 5: 0.7.0 -- WebSocket for everyone (T422); 4: 0.6.0 -- new mechs / weapons / maps (T454-T460) + snapshots on their own channel (T465) + Taurus CHARGE (T473) + health in snapshots (T474) + team choice (T476); 3: 0.5.0 -- Jolt physics (T429), Denali (T430), lunge v2 (T404), beacon rush (T434); 2: lobby carries idle_wait / sitting_out (T400)
+const NET_VERSION := 10  # 10 (until a release): lobby HANGAR (_rpc_set_hangar, T731) + Denali toggle ANCHOR (_rpc_anchor_release, T703) + Kanchenjunga AVALANCHE (_rpc_aval_land, T680) + Eiger WALL (_rpc_wall, T663) + frost beam fx (T664) + Quarry (T665) + career stats in the match result (T661); 9: 0.9.0 -- accounts + the official server archived (T588: _rpc_account_profile gone, hello ticket always empty), rejoin resync carries roster ids (T643); 8: 0.8.1 -- Shield Capacity scales physical shields (T570), hardpoints re-solved (T569); 7: 0.8.0 -- late-join catch-up RPC (T557) + F9 mark RPC (T556, was 6); 5: 0.7.0 -- WebSocket for everyone (T422); 4: 0.6.0 -- new mechs / weapons / maps (T454-T460) + snapshots on their own channel (T465) + Taurus CHARGE (T473) + health in snapshots (T474) + team choice (T476); 3: 0.5.0 -- Jolt physics (T429), Denali (T430), lunge v2 (T404), beacon rush (T434); 2: lobby carries idle_wait / sitting_out (T400)
 const HELLO_TIMEOUT_S := 4.0
 const MAX_PENDING_PER_ADDR := 3   # connections still in the handshake, per address
 const MAX_PEERS_PER_ADDR := 8     # calibration knob: players behind one router (LAN party)
@@ -969,6 +970,40 @@ func _rpc_set_ready(ready: bool) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if net_rate_ok(sender, "ready", 4):
 		_apply_ready(sender, ready)
+
+# T731 (HUMAN_FOUND: "Going to hangar to pick new mechs should be possible without closing the LAN"; user
+# 2026-12-13 on the suggestion: "perfect"): the lobby's HANGAR opens the hangar with the connection up. The
+# pilot's lobby row shows [HANGAR] (no READY while there), START waits for it like [STATS] (T729), and coming
+# back sends the new squad the usual way (Lobby._ready). ponytail: a dedicated server's idle timer may still
+# start without a pilot in the hangar -- it sits out like an unready one and the match start loads its Arena.
+var lobby_hangar := false  # this peer is in the hangar it opened from the lobby
+
+func set_lobby_hangar(on: bool) -> void:
+	lobby_hangar = on
+	if multiplayer.is_server():
+		_apply_hangar(multiplayer.get_unique_id(), on)
+	else:
+		_rpc_set_hangar.rpc_id(1, on)
+
+# Client -> server: in / out of the hangar (V39, V41).
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_set_hangar(on: bool) -> void:
+	if not multiplayer.is_server():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if net_rate_ok(sender, "hangar", 4):
+		_apply_hangar(sender, on)
+
+func _apply_hangar(peer_id: int, on) -> void:
+	if not mp_lobby["peers"].has(peer_id) or not on is bool:
+		net_refuse(peer_id, "hangar: not in the lobby / not a bool")
+		return
+	if on:
+		mp_lobby["peers"][peer_id]["hangar"] = true
+		mp_lobby["peers"][peer_id]["ready"] = false
+	else:
+		mp_lobby["peers"][peer_id].erase("hangar")
+	broadcast_lobby()
 
 # ---- Bot coordination (V5: absorbed from former AIDirector autoload) ----
 

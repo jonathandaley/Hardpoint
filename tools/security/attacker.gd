@@ -254,6 +254,10 @@ func _lobby_attacks() -> void:
 	Game.rpc_id(1, &"_rpc_set_team")
 	Game._rpc_set_team.rpc_id(1, 99)  # out of range: the server clamps it
 	Game.rpc_id(1, &"_rpc_set_ready")
+	Game.rpc_id(1, &"_rpc_set_hangar", "yes")  # T731: wrong type
+	Game.rpc_id(1, &"_rpc_set_hangar")
+	for i in 50:  # T731: hangar churn is rate-limited like ready
+		Game._rpc_set_hangar.rpc_id(1, i % 2 == 0)
 	Game.rpc_id(1, &"_rpc_set_squad", 1, 2, 3)
 	Game.rpc_id(1, &"_rpc_mark", "x", 1)  # T556: wrong shape
 	for i in 200:  # T556: a mark flood is rate-limited (2 a second), not 200 lines in the server log
