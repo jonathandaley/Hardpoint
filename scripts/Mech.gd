@@ -735,7 +735,13 @@ func _sync_reload_started(slot: int) -> void:
 @rpc("authority", "reliable")
 func _sync_ammo(slot: int, a: int) -> void:
 	if slot >= 0 and slot < _weapons.size() and is_instance_valid(_weapons[slot]):
-		_weapons[slot].ammo = a
+		var w: Node = _weapons[slot]
+		# T728 (HUMAN_FOUND: "Sniper overlay for firing delay is not visible in client."): fire() runs on the server
+		# only, so a client's cooldown never started and the gray overlay (WeaponHUD) stayed empty -- a dropped
+		# count is a shot: start the cosmetic cooldown here, as _sync_reload_started does the reload bar
+		if a < int(w.get("ammo")) and float(w.get("fire_rate")) > 0.0:
+			w.set("_cooldown", 1.0 / float(w.get("fire_rate")))
+		w.ammo = a
 
 @rpc("authority", "reliable")
 func _sync_shield(pool: float) -> void:

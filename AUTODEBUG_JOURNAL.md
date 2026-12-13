@@ -305,3 +305,6 @@ Shudder + dust + floor-colored chunks that settle into a rubble ring (the shield
 
 ## 2026-12-12 -- T725 DONE (Patience bots take cover while charging)
 The T635 cover rule waits for every gun to be spent; a charging Patience never is (it recharges itself), so the bot jinked in the open. A charge under the 90% shot gate now counts as spent, back at 90%, and the hide may last as long as the charge needs. Unit-level probe (the bare AI node must stay out of the tree: its own _physics_process errors without a mech). Suite 304/304, selftest green.
+
+## 2026-12-12 -- T728 DONE (sniper / mortar cooldown overlay on clients)
+Clients never run fire(), so _cooldown stayed 0 there and the overlay never filled. A dropped ammo count in _sync_ammo now starts it. Suite 305/305, net 100/100.
