@@ -339,3 +339,6 @@ Literal to the user's "preliminary" ask; the clamps (reload 0.1x floor, spread 0
 
 ## 2026-12-13 -- T739 DONE (minimap: own side at the bottom)
 One rule instead of two special cases: quarter-turn so the local side's spawn centroid points down. Covers team B and Badlands both. Suite 312/313; the miss was T737's pilot_skills second arena catching a bullet from the first's freed gun (probe parents bullets to current_scene = the probe) -- Projectile guard goes with T740's suite.
+
+## 2026-12-13 -- T740 parked on the user; Projectile freed-gun guard
+T740: three measurement passes (slope histogram, navmesh vs ground_y, navmesh vs the physical surface) found no "couple of hills" -- only a thin rim on canyon walls / edge slopes. 3 strikes: asked in NEEDS_HUMAN with the map image (docs/review/T740). Projectile now passes null for a gun freed mid-flight (pilot_skills' second arena hit it). Suite 313/313. Queue now blocked on the user (sounds, T731 design, balance answers, a scoped recording).

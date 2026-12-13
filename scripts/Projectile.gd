@@ -164,7 +164,8 @@ func _physics_process_impl(delta: float) -> void:
 			var target_team: int = result.collider.get("team") if "team" in result.collider else -1
 			if target_team != team:
 				var actual: float = damage_override.call(_distance_traveled) if damage_override.is_valid() else damage
-				result.collider.take_damage(actual, source_weapon)
+				# a gun freed while its round flew (its mech re-armed / gone) is no attacker -- passing it was a script error
+				result.collider.take_damage(actual, source_weapon if is_instance_valid(source_weapon) else null)
 				if on_hit.is_valid():
 					on_hit.call(result.collider, result.position)
 		_splash(result.collider)
