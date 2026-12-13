@@ -85,5 +85,6 @@
   "skip_auto": [
     "interp_smoothness",
     "prediction_recon"
-  ]
+  ],
+  "expect_takeover": true
 }

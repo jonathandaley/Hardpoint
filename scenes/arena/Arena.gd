@@ -1145,6 +1145,13 @@ func _check_input_silence() -> void:
 			if not is_instance_valid(m) or m.get("is_dead"):
 				continue
 			var pid: int = m.owner_peer_id
+			if m.get_meta("staged", false):
+				# T745: staged for its pilot's start pick -- the client takes the mech's input away while it
+				# picks (Arena._open_start_pick, up to START_PICK_S 10 s), so a slow picker was botted at 5 s and
+				# its kept first mech never fired (T519 / T744). Picking counts as talking: the grace restarts
+				# when the mech is revealed.
+				m.last_input_ms = now
+				continue
 			var last: int = m.last_input_ms
 			if last == 0 and pid >= 2:
 				last = int(_silence_since.get(m.get_instance_id(), now))

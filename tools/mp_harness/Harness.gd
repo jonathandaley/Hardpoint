@@ -718,7 +718,12 @@ func _try_override_input() -> void:
 	replay.mech_id = mine.name
 	add_child(replay)
 	replay.load_spec(spec)
-	mine.set_input_source(replay)
+	# T745: a real player's mech has NO input while its start pick is open (Arena._open_start_pick) -- the
+	# replay bound over that kept a scripted client talking through the pick, hiding the server's silence
+	# check botting a slow picker's first mech. _rebind_after_pick binds it once the pick closes.
+	var arena := get_tree().current_scene
+	if arena == null or not arena.get("_start_pick_open"):
+		mine.set_input_source(replay)
 	_finish_override(key, mine)
 
 # T519: after a start pick, the replay input goes onto the mech this peer now owns (a swap spawns a

@@ -1,0 +1,102 @@
+{
+  "name": "start_pick_slow",
+  "seed": 7451,
+  "port": 8999,
+  "map_path": "res://resources/maps/MathTemple.tres",
+  "mech": "res://resources/mechs/Heron.tres",
+  "weapons": [
+    "res://scenes/weapons/MachineGunLight.tscn",
+    "res://scenes/weapons/MachineGunLight.tscn"
+  ],
+  "start_pick": true,
+  "duration_ticks": 1200,
+  "oracles": [
+    "client_fire",
+    "input_delivery",
+    "health_desync",
+    "spawn_join",
+    "team_assignment",
+    "crash_scan",
+    "log_flood",
+    "rpc_integrity"
+  ],
+  "thresholds": {
+    "min_client_shots": 20
+  },
+  "actions": [
+    {
+      "tick": 20,
+      "peer": "server",
+      "action": "start_pick",
+      "slot": 0,
+      "spawn": 0
+    },
+    {
+      "tick": 480,
+      "peer": "client_1",
+      "action": "start_pick",
+      "slot": 0,
+      "spawn": 0
+    },
+    {
+      "tick": 660,
+      "peer": "server",
+      "action": "place_mech",
+      "slot": "server",
+      "near": "client_1",
+      "ahead": 10
+    }
+  ],
+  "peers": {
+    "server": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "pulses": []
+      }
+    },
+    "client_1": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "tick": 700,
+            "fire_primary": true
+          },
+          {
+            "tick": 1050,
+            "fire_primary": false
+          }
+        ],
+        "pulses": [
+          {
+            "tick": 780,
+            "action": "ability"
+          }
+        ]
+      }
+    }
+  },
+  "_comment": "T745: start_pick_keep with a client that takes 8 s over its first pick (START_PICK_S is 10). Arena._open_start_pick takes the client's input away for the pick, so it sends nothing; the server's silence check (INPUT_SILENCE_MS 5 s) botted its staged first mech -- the user's T519 / T744 'first mech can't fire or use ability' whenever a client picked slowly. Oracles: no takeover (bot_takeover off -- client_fire / agency / input_delivery after the pick)."
+}

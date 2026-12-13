@@ -318,3 +318,6 @@ Suite 306/307 (weapon_zfight, fixed + rerun green with kit_coplanar).
 
 ## 2026-12-12 -- T744 DONE (client's first mech can't fire)
 Root cause was in plain sight in the host's own log: "peer silent for 5 s: bot takes over" right after match start, and no way back. Hand-back on the next input; silent_takeover scenario (mute_input seam) is red on old with exactly the user's symptom. A 7 s network outage was the wrong model (ENet drops the peer); a live-but-quiet client is the real one. Suite 308/308, net 102/102. T745 queued for the start-of-match silence itself.
+
+## 2026-12-13 -- T745 DONE (why the client went silent)
+The start pick takes the client's mech input away for up to 10 s, but the host bots anyone silent 5 s; host exempt, so only clients, only the first mech. The harness hid it by binding replay input during the pick. Fix: staged mechs skip the silence check. peer_drop now fails any unexpected takeover. start_pick_slow + start_pick_timeout red on old. Suite 308/309: map_stuck "Forest: no nav path" once under load (first time ever on Forest), green alone; watch it. Net 104/104.
