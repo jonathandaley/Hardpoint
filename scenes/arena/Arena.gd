@@ -88,6 +88,7 @@ func _ready() -> void:
 			var a := team_kills(0)
 			var b := team_kills(1)
 			return 0 if a > b else 1 if b > a else -1
+	drops = Game.take_arena_drops()  # T754
 	var late = Game.late_join  # T206: joined mid-match, the state came with the handshake
 	if late != null:
 		_apply_late_state(late)
@@ -109,6 +110,11 @@ func _ready() -> void:
 		Game.late_join_ready.call_deferred()  # finish the handshake once the scene is in
 	else:
 		_setup_players_mp()
+		if drops:  # T754: every first mech drops in; one staged for its pilot's start pick drops once that's made
+			for t in 2:
+				for m in _team_mechs[t]:
+					if is_instance_valid(m) and not m.get_meta("staged", false):
+						_begin_drop(m, DROP_START_S)
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		pass  # SP: no clients to stream snapshots to
 	elif multiplayer.is_server():
@@ -1412,6 +1418,9 @@ func _rpc_spawn_next_mech(peer_id: int, slot_idx: int, team: int, spawn: int) ->
 				p.call("possess", new_mech)
 				new_mech.died.connect(Callable(p, "on_pawn_destroyed"))
 				break
+	if drops:  # T754: every peer; its pilot rides it down
+		_begin_drop(new_mech, DROP_START_S if _start_swaps.has(peer_id) else DROP_RESPAWN_S)
+	_start_swaps.erase(peer_id)
 	_refresh_team_bars(team)
 
 # ---- T187: first mech pick ----
@@ -1542,6 +1551,54 @@ func _process_start_pick(sender: int, slot: int, spawn: int) -> void:
 	_rpc_retire_first_mech.rpc(sender, team, first_idx)
 	_rpc_spawn_next_mech.rpc(sender, slot, team, spawn)
 
+# ---- T754: drop pods ----
+# (user 2026-12-14: "Upon spawning, an animation of the mech getting closed into a pod, dropping out a retina door in
+# the floor, then camera switches to riding the mech down through the atmosphere and impacting into the ground, pod
+# splitting open" + asked: the full sequence at match start, a short drop on respawns, never skippable, the same for
+# everyone; others see the pod land, no impact damage.) A mech coming into play -- every first mech at the start
+# (a pilot's once its start pick is made), every respawn, bots too -- drops: STAGED on every peer (unseen, no
+# collision, not a target, no input: T279's state) for DROP_START_S / DROP_RESPAWN_S, then the server's _rpc_land
+# puts it in play. Every peer but a dedicated server shows the pod (DropPod); its pilot rides it.
+const DropPod := preload("res://scripts/DropPod.gd")
+const DROP_START_S := 8.0
+const DROP_RESPAWN_S := 3.0
+var drops := false  # real matches (Game.load_arena); probes / harness runs opt in
+var _start_swaps: Dictionary = {}  # peer -> its start pick swapped mechs (the next spawn is its full drop)
+
+func _begin_drop(m: Node, secs: float) -> void:
+	if not is_instance_valid(m) or m.get("is_dead"):
+		return
+	_stage(m, true)
+	m.set_meta("dropping", true)
+	if not Game.dedicated:
+		add_child(DropPod.new(m, secs, secs >= DROP_START_S, m == player_mech))
+	if multiplayer.is_server():
+		get_tree().create_timer(secs, false).timeout.connect(_land_by_server.bind(m))
+
+func _land_by_server(m: Node) -> void:
+	if _match_over or not is_instance_valid(m) or m.get("is_dead") or not m.get_meta("dropping", false):
+		return
+	var t := int(m.get("team"))
+	var i: int = _team_mechs[t].find(m)
+	if i >= 0:
+		_rpc_land.rpc(t, i)
+
+# Server -> all: the pod is open, the mech is in play.
+@rpc("authority", "call_local", "reliable")
+func _rpc_land(team: int, idx: int) -> void:
+	if team < 0 or team > 1 or idx < 0 or idx >= _team_mechs[team].size():
+		return
+	var m: Node = _team_mechs[team][idx]
+	if not is_instance_valid(m) or not m.get_meta("dropping", false):
+		return
+	m.remove_meta("dropping")
+	_stage(m, false)
+	if Game.has_node("MPHarness"):
+		print("[Arena] landed %s" % m.name)  # T754: the drop_pods scenario checks its run had drops
+	if m == player_mech and not m.get("is_dead"):
+		m.make_camera_current()  # off the pod's ride camera
+		hud.visible = true  # hidden for the ride
+
 # T279 (HUMAN_FOUND 2026-11-05: "Don't spawn the first mech until it's picked (currently spawns the
 # first mech then switches)"): a human who gets a start pick has the first mech STAGED on every
 # peer -- unseen, no collision, not a target -- until the pick resolves: a swap retires it unseen,
@@ -1567,13 +1624,18 @@ func _reveal_first(pid: int) -> void:  # server
 	for t in 2:
 		for i in _team_mechs[t].size():
 			var m: Node = _team_mechs[t][i]
-			if is_instance_valid(m) and int(m.owner_peer_id) == pid and not m.get("is_dead") and m.get_meta("staged", false):
+			if is_instance_valid(m) and int(m.owner_peer_id) == pid and not m.get("is_dead") and m.get_meta("staged", false) \
+					and not m.get_meta("dropping", false):  # T754: already on its way down
 				_rpc_reveal_first.rpc(t, i)
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_reveal_first(team: int, idx: int) -> void:
 	if idx >= 0 and idx < _team_mechs[team].size() and is_instance_valid(_team_mechs[team][idx]):
-		_stage(_team_mechs[team][idx], false)
+		var m: Node = _team_mechs[team][idx]
+		if not drops:
+			_stage(m, false)
+		elif not m.get_meta("dropping", false):
+			_begin_drop(m, DROP_START_S)  # T754: kept -> the full drop
 
 @rpc("any_peer", "reliable")
 func _rpc_keep_first() -> void:
@@ -1596,6 +1658,7 @@ func _rpc_start_pick(slot: int, spawn: int) -> void:
 # Server -> all: the first mech leaves without a death (no life, no VFX); slot 0 is free again.
 @rpc("authority", "call_local", "reliable")
 func _rpc_retire_first_mech(peer_id: int, team: int, idx: int) -> void:
+	_start_swaps[peer_id] = true  # T754: the mech spawned next is its start pick -- the full drop
 	if idx < 0 or idx >= _team_mechs[team].size():
 		return
 	var m: Node = _team_mechs[team][idx]
@@ -1966,6 +2029,8 @@ func _rpc_spawn_next_bot(ri: int, slot: int, spawn: int) -> void:
 	m.roster_idx = ri
 	_spawn_ack(m)  # T462
 	_apply_skills(m)
+	if drops:
+		_begin_drop(m, DROP_RESPAWN_S)  # T754
 	var bp: Node = get_node_or_null("BotPlayer_%d_%d" % [team, tidx])
 	if bp != null:
 		_add_nav_agent(m)

@@ -347,7 +347,7 @@ const HELLO_MAX_BYTES := 256
 ## shapes, content (mechs, weapons, maps, modes, skills), server-decided numbers, a Godot
 ## upgrade. tools/oracles/net_security.py hashes the @rpc signatures and fails the suite
 ## until this is bumped with them.
-const NET_VERSION := 10  # 10 (until a release): lobby HANGAR (_rpc_set_hangar, T731) + Denali toggle ANCHOR (_rpc_anchor_release, T703) + Kanchenjunga AVALANCHE (_rpc_aval_land, T680) + Eiger WALL (_rpc_wall, T663) + frost beam fx (T664) + Quarry (T665) + career stats in the match result (T661); 9: 0.9.0 -- accounts + the official server archived (T588: _rpc_account_profile gone, hello ticket always empty), rejoin resync carries roster ids (T643); 8: 0.8.1 -- Shield Capacity scales physical shields (T570), hardpoints re-solved (T569); 7: 0.8.0 -- late-join catch-up RPC (T557) + F9 mark RPC (T556, was 6); 5: 0.7.0 -- WebSocket for everyone (T422); 4: 0.6.0 -- new mechs / weapons / maps (T454-T460) + snapshots on their own channel (T465) + Taurus CHARGE (T473) + health in snapshots (T474) + team choice (T476); 3: 0.5.0 -- Jolt physics (T429), Denali (T430), lunge v2 (T404), beacon rush (T434); 2: lobby carries idle_wait / sitting_out (T400)
+const NET_VERSION := 11  # 11 (until a release): drop pods (_rpc_land, T754); 10: lobby HANGAR (_rpc_set_hangar, T731) + Denali toggle ANCHOR (_rpc_anchor_release, T703) + Kanchenjunga AVALANCHE (_rpc_aval_land, T680) + Eiger WALL (_rpc_wall, T663) + frost beam fx (T664) + Quarry (T665) + career stats in the match result (T661); 9: 0.9.0 -- accounts + the official server archived (T588: _rpc_account_profile gone, hello ticket always empty), rejoin resync carries roster ids (T643); 8: 0.8.1 -- Shield Capacity scales physical shields (T570), hardpoints re-solved (T569); 7: 0.8.0 -- late-join catch-up RPC (T557) + F9 mark RPC (T556, was 6); 5: 0.7.0 -- WebSocket for everyone (T422); 4: 0.6.0 -- new mechs / weapons / maps (T454-T460) + snapshots on their own channel (T465) + Taurus CHARGE (T473) + health in snapshots (T474) + team choice (T476); 3: 0.5.0 -- Jolt physics (T429), Denali (T430), lunge v2 (T404), beacon rush (T434); 2: lobby carries idle_wait / sitting_out (T400)
 const HELLO_TIMEOUT_S := 4.0
 const MAX_PENDING_PER_ADDR := 3   # connections still in the handshake, per address
 const MAX_PEERS_PER_ADDR := 8     # calibration knob: players behind one router (LAN party)
@@ -888,6 +888,7 @@ var _arena_loads := 0       # a newer load_arena call wins; an older one's corou
 var _preloaded: Array = []  # held till the arena is in, so its load() calls hit the cache
 
 func load_arena() -> void:
+	arena_drops = true  # T754: a real match drops its mechs in pods
 	if dedicated:
 		get_tree().change_scene_to_file(ARENA_SCENE)
 		return
@@ -944,6 +945,18 @@ func load_arena() -> void:
 		get_tree().change_scene_to_packed(arena_packed)
 	else:
 		get_tree().change_scene_to_file(ARENA_SCENE)
+
+## T754: does the arena being built drop its mechs in pods? Real matches (load_arena) do; an arena a probe makes
+## doesn't, nor a harness run unless it asks (harness_drop_pods) -- their scripts and oracles act from tick 0.
+var arena_drops := false
+var harness_drop_pods := false
+
+func take_arena_drops() -> bool:
+	var d := (arena_drops and not (has_node("MPHarness") and not harness_drop_pods)) or force_drops
+	arena_drops = false
+	return d
+
+var force_drops := false  # probe seam: the next arenas drop whatever made them
 
 ## T752: the arena is built -- the loading screen stays up till `ready` (the nav bake), then goes. Drops the preloads.
 func arena_built(ready: Callable) -> void:
