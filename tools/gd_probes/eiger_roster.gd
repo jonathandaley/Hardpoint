@@ -1,9 +1,8 @@
 extends Node
 # T663 probe (user 2026-12-09 picked "Bulwark (deployable cover)": a new heavy with a WALL; named Eiger -- "Note
 # that either the bulwark name needs to change, or the elite with the same name."): the Eiger is in the hangar /
-# lobby roster as a Heavy with two heavy hardpoints and WALL on SPACE (8 s up, 20 s recharge); it walks just over
-# AIInputSource.HUNT_WALK (bots play beacons with it rather than hunt, T654) with heavy health (850..1000, the other
-# heavies' band); it has a kit model and bot weapon weights; picked in the hangar, the "i" box shows its description.
+# lobby roster as a Heavy with two heavy hardpoints and WALL on SPACE (8 s up, 20 s recharge); it walks 1.25..1.5
+# (the old T654 HUNT_WALK line, gone with T750) with heavy health (850..1000, the other heavies' band); it has a kit model and bot weapon weights; picked in the hangar, the "i" box shows its description.
 
 const Lobby := preload("res://scripts/Lobby.gd")
 const PATH := "res://resources/mechs/Eiger.tres"
@@ -36,9 +35,8 @@ func _ready() -> void:
 			wall = a
 	if wall == null or wall.ability_name != "WALL" or wall.trigger != 0 or absf(wall.duration - 8.0) > 0.01 or absf(wall.cooldown - 20.0) > 0.01 or wall.charges != 2:
 		bad.append("no WALL on SPACE lasting 8 s with 2 charges, 20 s to recharge each (T674)")
-	var hunt: float = AIInputSource.HUNT_WALK
-	if md.walk_speed < hunt or md.walk_speed > hunt + 0.25:
-		bad.append("walks %.2f (want just over HUNT_WALK %.2f)" % [md.walk_speed, hunt])
+	if md.walk_speed < 1.25 or md.walk_speed > 1.5:
+		bad.append("walks %.2f (want 1.25..1.5)" % md.walk_speed)
 	if md.max_health < 850.0 or md.max_health > 1000.0:
 		bad.append("%.0f HP (want the heavies' 850..1000)" % md.max_health)
 	if not MechKit.DATA.has("Eiger") or (MechKit.DATA["Eiger"]["mounts"] as Array).size() != 2:

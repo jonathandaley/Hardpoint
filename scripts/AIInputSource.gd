@@ -584,22 +584,39 @@ func _heal_anchor(bot_mech: Node3D, own_hp_pct: float) -> Vector3:
 			return h.global_position
 	return Vector3(INF, 0.0, INF)
 
-## T654 (user 2026-12-09, asked about T651's "every bot heads for beacons in 233 of 241 teams": "Heavies
-## hunt, by mech: no fixed hunter per team; heavy mechs lean toward fighting and quick ones toward
-## beacons"): a slow mech (base walk under HUNT_WALK: Everest, Denali, Taurus, Kanchenjunga, Vesuvius;
-## an Elite's move upgrades stay under it) hunts -- no beacon objective, so it fights the nearest enemies
-## and takes a beacon only in passing -- while a quicker teammate is alive to run the beacons. A defender
-## (an Elite's style) holds its beacons instead -- while it has a teammate (below).
-const HUNT_WALK := 1.25
+## T750 (user 2026-12-14, reworking T654's "slow mechs hunt while a quick teammate lives": "Don't go for an undefended
+## beacon that a faster ally is moving toward, but the existence of faster allies should not negate it. Bots should
+## communicate, choosing targets, based on move speed and location"): nobody is benched for being slow. A beacon with
+## no enemy near it (BEATEN_FOE_M) is left to a teammate heading for it who gets there first -- walk time, not
+## distance; bots read each other's claims, a human teammate counts when walking toward it. A slow mech whose beacons
+## are all spoken for that way gets none and fights (T654's lean, now read off the map).
+const BEATEN_FOE_M := 20.0
+const HEADING_DOT := 0.8  # a human's walk this close to straight at the beacon = heading there
 
-func hunts(bot_mech: Node3D) -> bool:
-	return role != "defender" and float(bot_mech.get("base_walk_speed")) < HUNT_WALK and _has_mate(bot_mech, true)
-
-## T654: a live teammate (a quick one, if `quick`) to share the beacons with.
-func _has_mate(bot_mech: Node3D, quick: bool) -> bool:
+func _beaten_to(bot_mech: Node3D, b: Node3D) -> bool:
+	var bp := b.global_position
+	if _enemies_near(bp, BEATEN_FOE_M) > 0:
+		return false  # defended: more guns help
+	var pos := bot_mech.global_position
+	var mine := Vector2(bp.x - pos.x, bp.z - pos.z).length() / maxf(float(bot_mech.get("base_walk_speed")), 0.1)
+	if Game.ai_director_first_eta(b, _own_team, get_parent()) < mine:
+		return true
 	for m in get_tree().get_nodes_in_group("mechs"):
-		if m != bot_mech and m.get("team") == _own_team and not m.get("is_dead") \
-				and (not quick or float(m.get("base_walk_speed")) >= HUNT_WALK):
+		if m == bot_mech or m.get("team") != _own_team or m.get("is_dead") or m.get("_input_source") is AIInputSource:
+			continue
+		var mp := (m as Node3D).global_position
+		var to := Vector2(bp.x - mp.x, bp.z - mp.z)
+		var v: Vector3 = (m as CharacterBody3D).velocity
+		var v2 := Vector2(v.x, v.z)
+		if v2.length() > 0.5 and v2.normalized().dot(to.normalized()) > HEADING_DOT \
+				and to.length() / maxf(float(m.get("base_walk_speed")), 0.1) < mine:
+			return true
+	return false
+
+## T654: a live teammate to share the beacons with.
+func _has_mate(bot_mech: Node3D) -> bool:
+	for m in get_tree().get_nodes_in_group("mechs"):
+		if m != bot_mech and m.get("team") == _own_team and not m.get("is_dead"):
 			return true
 	return false
 
@@ -607,9 +624,7 @@ func _has_mate(bot_mech: Node3D, quick: bool) -> bool:
 ## capture the others."): a defender with no live teammate plays attacker -- holding beats nobody when
 ## the enemy can walk round it to the rest.
 func _pick_target_beacon(bot_mech: Node3D) -> Node:
-	if hunts(bot_mech):
-		return null
-	var r := role if role != "defender" or _has_mate(bot_mech, false) else "attacker"
+	var r := role if role != "defender" or _has_mate(bot_mech) else "attacker"
 	var best: Node = null
 	var best_score := -INF
 	# T189: every role pays the crowd penalty (2 bots per beacon free), so a team spreads
@@ -644,6 +659,8 @@ func _pick_target_beacon(bot_mech: Node3D) -> Node:
 				if owner == _own_team:
 					continue
 				priority = 10.0 if owner == -1 else 5.0
+		if owner != _own_team and _beaten_to(bot_mech, b):  # T750
+			continue
 		# T189: count the OTHER bots on it -- our own claim used to count against us, so a
 		# bot flip-flopped between beacons; a small bonus keeps a claim unless clearly beaten.
 		var others: int = Game.ai_director_intent_count(b, _own_team) - int(b == _claimed_beacon)
@@ -1308,6 +1325,78 @@ static func _wall_detour(w: Node3D, pos: Vector3, spot: Vector3) -> Vector3:
 		return c + ax * end * (half + 0.5) + n * side
 	return c + ax * along + n * WALL_BEHIND
 
+## T750 (user 2026-12-14: "Standing on a beacon to defend it doesn't usually make sense. Humans almost never contest
+## beacons; there's usually not enough cover to make that effective. Eiger can defend them, when the skill recharge is
+## high enough, but generally beacon strategy is cap then take cover. Remember that heavies have much bigger guns,
+## too."): where to go for `beacon` -- not ours: onto it (capture). Ours (a defender holding it): a watch spot off the
+## ring with a line of fire onto it, out of the threat's sight if one is in reach -- the threat is the nearest live
+## enemy, else the enemy spawn; a longer gun watches from further (WATCH_REACH of its range). An Eiger-style mech
+## with WALL_HOLD_CHARGES walls ready holds the ring itself.
+const WATCH_REACH := 0.6
+const WATCH_MIN_M := 10.0  # off the ring (Beacon.CIRCLE_RADIUS 6) with room
+const WATCH_MAX_M := 22.0
+const WATCH_EVERY_S := 3.0
+const WALL_HOLD_CHARGES := 1  # calibration knob
+var _watch := Vector3(INF, 0.0, INF)
+var _watch_b: Node = null
+var _watch_at := -100000
+
+func _beacon_goal(bot_mech: Node3D, beacon: Node3D) -> Vector3:
+	if int(beacon.get("owner_team")) != _own_team or _wall_hold(bot_mech):
+		return beacon.global_position
+	var now := Engine.get_physics_frames()
+	if _watch_b != beacon or _watch.x == INF or now - _watch_at > int(WATCH_EVERY_S * Engine.physics_ticks_per_second):
+		_watch_b = beacon
+		_watch_at = now
+		_watch = _watch_spot(bot_mech, beacon)
+	return _watch
+
+func _wall_hold(bot_mech: Node3D) -> bool:
+	var ch = bot_mech.get("_ability_charges")
+	return ch is Dictionary and ch.has("wall") and int(ch["wall"][0]) >= WALL_HOLD_CHARGES
+
+func _watch_spot(bot_mech: Node3D, beacon: Node3D) -> Vector3:
+	var bp := beacon.global_position
+	var threat := Vector3(INF, 0.0, INF)
+	var near := _nearest_enemy(bot_mech)
+	if near != null:
+		threat = near.global_position
+	else:
+		var arena := get_tree().get_first_node_in_group(&"nav_source")
+		if arena != null and arena.has_method("spawn_points"):
+			var sp: Array = arena.call("spawn_points", 1 - _own_team)
+			if not sp.is_empty():
+				threat = sp[0]
+	var map: RID = bot_mech.get_world_3d().navigation_map
+	var space := bot_mech.get_world_3d().direct_space_state
+	var ex: Array[RID] = []
+	ex.append_array(bot_mech.get_exclude_rids())
+	if near != null:
+		ex.append_array(near.get_exclude_rids())
+	var pos := bot_mech.global_position
+	var reach := clampf(_fire_range(bot_mech) * WATCH_REACH, WATCH_MIN_M, WATCH_MAX_M)
+	var best := bp
+	var best_s := INF
+	for r in [WATCH_MIN_M, reach]:
+		for i in 12:
+			var a := TAU * i / 12.0
+			var p := NavigationServer3D.map_get_closest_point(map, bp + Vector3(cos(a), 0.0, sin(a)) * float(r))
+			var off := Vector2(p.x - bp.x, p.z - bp.z)
+			if off.length() < WATCH_MIN_M - 2.0 or absf(p.y - bp.y) > 6.0:
+				continue
+			var rim := bp + Vector3(off.x, 0.0, off.y).normalized() * 3.0 + Vector3(0, 1.0, 0)  # the ring's near side
+			var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 2.0, 0), rim)
+			q.exclude = ex
+			if not space.intersect_ray(q).is_empty():
+				continue  # no line of fire onto the ring
+			var score := Vector2(p.x - pos.x, p.z - pos.z).length()
+			if threat.x != INF and not _unseen(space, threat + Vector3(0, 2.0, 0), p, ex):
+				score += 25.0  # in the open
+			if score < best_s:
+				best_s = score
+				best = p
+	return best
+
 ## Pre-T172 movement (Easy..Medium): beacon routing, back off when crowded, flee when low.
 func _legacy_move(bot_mech: Node3D, has_target: bool, dist: float, own_hp_pct: float, delta: float) -> Vector2:
 	var role_retreat_dist := RETREAT_DIST * (1.5 if role == "defender" else 1.0)
@@ -1319,7 +1408,7 @@ func _legacy_move(bot_mech: Node3D, has_target: bool, dist: float, own_hp_pct: f
 	var beacon := _pick_target_beacon(bot_mech)
 	_claim_beacon(beacon)
 	if beacon != null:
-		return _steer_to(bot_mech, beacon.global_position)
+		return _steer_to(bot_mech, _beacon_goal(bot_mech, beacon))  # T750
 	if has_target:
 		# All beacons owned - circle-strafe and fight.
 		_strafe_timer -= delta
@@ -1413,7 +1502,7 @@ func _tactical_move(bot_mech: Node3D, has_target: bool, dist: float, fire_range:
 		return _to_move(bot_mech, move)
 	if has_target and not _has_clear_shot and dist < CHASE_DIST:
 		return _steer_to(bot_mech, _target.global_position)
-	var goal: Vector3 = beacon.global_position if beacon != null else Vector3(INF, 0.0, INF)
+	var goal: Vector3 = _beacon_goal(bot_mech, beacon) if beacon != null else Vector3(INF, 0.0, INF)  # T750
 	if beacon == null:
 		var near := _nearest_enemy(bot_mech)
 		if near != null:

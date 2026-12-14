@@ -41,7 +41,7 @@ MUTATIONS = [
     ("stealth_never", "Cesh never cloaks", AI, ret("stealth_wanted", "false")),
     ("charge_never", "Taurus never charges", AI, ret("charge_wanted", "false")),
     ("jump_travel_never", "Pegasus never jumps to travel", AI, ret("jump_travel_wanted", "false")),
-    ("stomp_never", "Kanchenjunga never stomps", AI, ret("stomp_wanted", "false")),
+    ("avalanche_never", "Kanchenjunga never leaps (AVALANCHE, T680)", AI, ret("avalanche_target", "Vector3.INF")),
     ("field_repair_never", "Heron never repairs", AI, ret("field_repair_wanted", "false")),
     ("anchor_never", "Denali never anchors", AI,
      sub("_ability_press = has_target and _has_clear_shot and dist <= fire_range\n", "_ability_press = false\n")),
@@ -65,9 +65,10 @@ MUTATIONS = [
     ("no_heal_pull", "ignores the Heron's repair ring", AI, ret("_heal_anchor", "Vector3(INF, 0.0, INF)")),
     ("no_beacons", "takes no beacon objective at all", AI, ret("_pick_target_beacon", "null")),
     ("no_passing_beacon", "never grabs a beacon in passing", AI, ret("_passing_beacon", "null")),
-    ("no_hunters", "slow mechs never hunt", AI, ret("hunts", "false")),
+    ("no_beaten_to", "races a teammate who gets to a free beacon first", AI, ret("_beaten_to", "false")),
+    ("stands_on_owned", "a defender stands in its own beacon's ring", AI, ret("_beacon_goal", "beacon.global_position")),
     ("lone_defender_holds", "a lone defender sits on its beacon", AI,
-     sub("var r := role if role != \"defender\" or _has_mate(bot_mech, false) else \"attacker\"", "var r := role")),
+     sub("var r := role if role != \"defender\" or _has_mate(bot_mech) else \"attacker\"", "var r := role")),
     ("no_search", "stands still with no enemy in sight", AI, ret("_search_goal", "bot_mech.global_position")),
     ("no_dodge", "never sidesteps a shot", AI, ret("_check_dodge")),
     ("no_strike_escape", "stays in an orbital strike ring", AI, ret("_strike_escape", "Vector2.ZERO")),
@@ -92,7 +93,7 @@ PROBES = """ai_dodge ai_passing_beacon ai_rules ai_strike anchor beacon_contest_
 bot_fire_range bot_heron_team bot_jump_travel bot_loadouts bot_lock_weapons bot_muzzle_los bot_park bot_pickups
 bot_plus bot_respawn_race bot_retarget bot_roster bot_rwf bot_spread bot_squad bot_start_spread charge dash
 difficulty_steps elite_kits field_repair fixed_bots hard_bots hunt_role idle_target jump_heal_once peek_hide
-search_ai sp_bots stealth_ai stealth_notice stomp wall_ai""".split()
+search_ai sp_bots stealth_ai stealth_notice avalanche wall_ai""".split()
 
 
 def apply(src, edit):

@@ -64,7 +64,10 @@ func _ready() -> void:
 				var path := NavigationServer3D.map_get_path(nav_map, p, b.global_position, true)
 				if path.is_empty() or path[path.size() - 1].distance_to(b.global_position) > 4.0:
 					_fail("no nav path from team %d spawn %s to %s" % [t, p, b.name])
-	# 4. bots: home beacon free -> spawn 0; held -> the other; enemies there -> back
+	# 4. bots: home beacon free -> spawn 0; held -> the other; enemies there -> back (the bare geometry: T750's
+	# teammate-claim discount off here, checked in 4b)
+	var taken_w: float = arena.spawn_taken_w
+	arena.spawn_taken_w = 1.0
 	for b in beacons:
 		b.state = 0
 	if arena.bot_spawn(0) != 0:
@@ -83,6 +86,27 @@ func _ready() -> void:
 		_fail("two enemies on spawn 1: bot should avoid it")
 	foes[0].global_position = arena.spawn_points(1)[0] + Vector3(3, 1, 0)
 	foes[1].global_position = arena.spawn_points(1)[0] + Vector3(-3, 1, 0)
+	# 4b. T750 ("spawning strategically, and paying attention to what it looks like the teammates are doing"): every
+	# beacon still to win that isn't clearly nearer spawn 0 (5 m) has a teammate bot standing on it, heading there ->
+	# spawn 0
+	arena.spawn_taken_w = taken_w
+	var mates: Array = (arena.get("_team_mechs")[0] as Array).filter(func(m): return m != me and not m.is_dead)
+	var saved_at: Array = mates.map(func(m): return m.global_position)
+	Game._bot_intents.clear()
+	var k := 0
+	for b in beacons:
+		if b != home and b.global_position.distance_to(pts[1]) < b.global_position.distance_to(pts[0]) + 5.0 and k < mates.size():
+			mates[k].global_position = b.global_position + Vector3(0, 1, 0)
+			Game.ai_director_set_intent(mates[k], b, 0)
+			k += 1
+	if k == 0:
+		_fail("4b: no beacon nearer spawn 1 to claim")
+	elif arena.bot_spawn(0) != 0:
+		_fail("4b: the beacons toward spawn 1 are all a teammate's already: bot should take spawn 0")
+	Game._bot_intents.clear()
+	for i in mates.size():
+		mates[i].global_position = saved_at[i]
+	arena.spawn_taken_w = 1.0  # 5 is the end-to-end geometry again (live bots re-claim every think)
 	# 5. end to end: a team-0 bot dies with the home beacon held -> back in at spawn 1
 	var bot: Node = arena.get("_team_mechs")[0][1]
 	bot.take_damage(1e9)

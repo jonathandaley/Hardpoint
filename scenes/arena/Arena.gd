@@ -1640,7 +1640,8 @@ func _on_bot_mech_died(bp: Node, ri: int) -> void:
 	var slot := respawn_pick(int(roster[ri]["team"]), squad, free)
 	used.append(slot)
 	_bot_slots_used[ri] = used
-	_rpc_spawn_next_bot.rpc(ri, slot, bot_spawn(roster[ri]["team"]))
+	var md: Resource = load(String(squad[slot]["mech"]))
+	_rpc_spawn_next_bot.rpc(ri, slot, bot_spawn(roster[ri]["team"], float(md.walk_speed)))  # T750
 
 ## T678 (user 2026-12-10: "bots should pick their next mech on respawn by how they're doing on beacons, and whether
 ## those beacons are defended, far away from available spawn points, etc."): of a bot's unspent squad slots --
@@ -1884,19 +1885,31 @@ const PICKUP_TOASTS := {"repair": "REPAIR  +35% HP", "ammo": "AMMO REFILLED", "d
 # T203: a bot spawns where its team is needed: near beacons the team doesn't hold
 # (neutral, enemy, contested), away from enemies already standing there. Server-only
 # (beacon state + positions are authoritative there), result rides the spawn RPC.
+# T750 (user 2026-12-14: "spawning strategically, and paying attention to what it looks like the teammates are
+# doing"): nearness is walk time at the mech's own speed (`walk`; the default 2.0 keeps the old 30 m scale), and a
+# beacon a teammate's bot will reach sooner than this one could from there counts spawn_taken_w as much -- unless an
+# enemy is near it (SPAWN_THREAT_R / 2): a defended beacon wants more guns.
 const SPAWN_THREAT_R := 40.0
-func bot_spawn(team: int) -> int:
+var spawn_taken_w := 0.1  # calibration knob (probes set 1.0 for the bare geometry)
+func bot_spawn(team: int, walk := 2.0) -> int:
 	var best := 0
 	var best_s := -INF
 	var pts := spawn_points(team)
+	var beacons := get_tree().get_nodes_in_group("beacons")
+	var first_eta: Array = []
+	for b in beacons:
+		first_eta.append(Game.ai_director_first_eta(b, team, null))
 	for i in pts.size():
 		if not spawn_open(team, i):
 			continue
 		var p: Vector3 = pts[i]
 		var s := 0.0
-		for b in get_tree().get_nodes_in_group("beacons"):
+		for k in beacons.size():
+			var b: Node3D = beacons[k]
 			if b.get("state") != team + 1:
-				s += 30.0 / (30.0 + p.distance_to(b.global_position))
+				var t := p.distance_to(b.global_position) / maxf(walk, 0.1)
+				var taken := float(first_eta[k]) < t and not _foe_near(team, b.global_position, SPAWN_THREAT_R * 0.5)
+				s += (spawn_taken_w if taken else 1.0) * 15.0 / (15.0 + t)
 		for m in _team_mechs[1 - team]:
 			if is_instance_valid(m) and not m.is_dead and p.distance_to(m.global_position) < SPAWN_THREAT_R:
 				s -= 0.5
@@ -1904,6 +1917,12 @@ func bot_spawn(team: int) -> int:
 			best_s = s
 			best = i
 	return best
+
+func _foe_near(team: int, p: Vector3, r: float) -> bool:
+	for m in _team_mechs[1 - team]:
+		if is_instance_valid(m) and not m.is_dead and p.distance_to(m.global_position) < r:
+			return true
+	return false
 
 ## T462 (see Mech.rpc_fx): a respawn mid-match -- the server holds its unreliable RPCs a moment.
 func _spawn_ack(m: Node) -> void:

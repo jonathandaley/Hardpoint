@@ -1282,6 +1282,22 @@ func ai_director_intent_count(beacon: Node, team: int) -> int:
 		_bot_intents.erase(bot)
 	return count
 
+## T750: the soonest OTHER live bot of `team` headed for `beacon` gets there -- seconds at its base walk (INF: none).
+func ai_director_first_eta(beacon: Node, team: int, me: Node) -> float:
+	var best := INF
+	var bp: Vector3 = (beacon as Node3D).global_position
+	for bot in _bot_intents:
+		if bot == me or not is_instance_valid(bot):
+			continue
+		var entry: Dictionary = _bot_intents[bot]
+		var body = bot.get("pawn") if bot.get("pawn") != null else bot  # intents are keyed by the BotPlayer
+		if entry.get("beacon") != beacon or entry.get("team") != team or not (body is Node3D) or not is_instance_valid(body) \
+				or body.get("is_dead"):
+			continue
+		var p: Vector3 = (body as Node3D).global_position
+		best = minf(best, Vector2(p.x - bp.x, p.z - bp.z).length() / maxf(float(body.get("base_walk_speed")), 0.1))
+	return best
+
 ## T611: how many OTHER live bots of `team` headed for `beacon` are nearer it than `pos`.
 func ai_director_closer_claimers(beacon: Node, team: int, pos: Vector3, me: Node) -> int:
 	var n := 0
