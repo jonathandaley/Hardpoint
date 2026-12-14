@@ -27,12 +27,14 @@ func _ready() -> void:
 	(stars.material as ShaderMaterial).shader = preload("res://shaders/starfield.gdshader")
 	stars.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(stars)
+	if bool(Game.settings.get("cinematics", true)):  # T753: the frigate cruising past, behind the bar
+		stars.add_child(load("res://scripts/FrigateView.gd").new("fly"))
 	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	box.offset_left = -150.0
 	box.offset_right = 150.0
-	box.offset_top = -30.0
-	box.offset_bottom = 30.0
+	box.offset_top = -80.0
+	box.offset_bottom = -20.0
 	box.add_theme_constant_override("separation", 6)
 	stars.add_child(box)
 	var title := Label.new()

@@ -644,6 +644,8 @@ func _pointer_screens_changed() -> void:
 func _exit_tree() -> void:
 	Game.ui_needs_pointer = false
 
+var _hangar_shown := false  # T753: the bay door opens once a match
+
 func show_squad_picker_mp(squad: Array, slot_used: Array, heading := "SELECT NEXT MECH") -> void:
 	hide_squad_picker_mp()
 	_squad_args = [squad, slot_used, heading]  # T322: BACK from the spawn picker reopens this
@@ -654,6 +656,24 @@ func show_squad_picker_mp(squad: Array, slot_used: Array, heading := "SELECT NEX
 	backdrop.z_index = 10  # T323: over the name tags / kill feed made after it
 	add_child(backdrop)
 	_squad_picker = backdrop
+	# T753 (user 2026-12-14: "the hangar door opening, and the mech selector being the visual (basically just
+	# changing the background in the mech picker)"): the frigate's hangar bay behind the cards -- the bay door opens
+	# on the match's first picker, stands open on the rest -- under a light dim; CINEMATICS off: the black as before
+	if bool(Game.settings.get("cinematics", true)):
+		backdrop.color = Color(0.01, 0.012, 0.035)
+		var stars := ColorRect.new()
+		stars.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stars.material = ShaderMaterial.new()
+		(stars.material as ShaderMaterial).shader = STARFIELD
+		backdrop.add_child(stars)
+		stars.add_child(load("res://scripts/FrigateView.gd").new("hangar", not _hangar_shown))
+		_hangar_shown = true
+		var dim := ColorRect.new()
+		dim.color = Color(0, 0, 0, 0.35)
+		dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		backdrop.add_child(dim)
 	_pointer_screens_changed()  # T497
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -180,6 +180,7 @@ func _build_graphics_page() -> void:
 	_build_toggle_section(graphics_box, "FANCY HANGAR", "fancy_hangar", "Fancy")  # T254
 	_build_toggle_section(graphics_box, "AMBIENT EFFECTS", "map_effects", "MapFx")  # T446: Swamp's fireflies (not "MAP ...": probe sp_map_pick)
 	_build_toggle_section(graphics_box, "CAMERA SHAKE", "camera_shake", "Shake")  # T478: recoil + stomp
+	_build_toggle_section(graphics_box, "CINEMATICS", "cinematics", "Cine")  # T753: frigate + hangar scenes
 	_build_toggle_section(graphics_box, "LONG-LASTING CASINGS", "casings_long", "Casings")  # T263: 1000 / 150
 	_build_toggle_section(graphics_box, "FANCY EFFECTS", "fancy_effects", "FancyFx")  # T523: sparks / smoke / tracers
 	# T428: lower = faster on a weak graphics card, blurrier 3D; the HUD stays sharp
