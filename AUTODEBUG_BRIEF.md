@@ -6,6 +6,9 @@ a prompt. Doesn't need to wait for a batch, because the suite generally runs on 
 whenever a user prompt leaves open §T work (queued rows, or work in flight), start/keep the loop going
 in that same turn -- don't wait to be told, and don't hold a new item back to collect a batch. Batching
 easy rows ALREADY in the queue (below) is still fine; waiting for more to arrive is not.
+**Stop when blocked** (user 2026-12-13: "Go until you need me, then stop; I won't put anything in the
+inbox without starting it"): once every open row waits on the user, end the loop (ScheduleWakeup stop)
+with a final status. No idle inbox-check ticks.
 Queue: SPEC.md §T.
 
 ## One iteration = one task
