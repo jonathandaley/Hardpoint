@@ -56,8 +56,10 @@ func _ready() -> void:
 		get_tree().quit(0)
 		return
 	play.pressed.emit()
-	for i in 4:
+	for i in 900:  # T752: the match loads behind a loading screen first
 		await get_tree().process_frame
+		if get_tree().current_scene != null and get_tree().current_scene.name == "Arena":
+			break
 	var arena: Node = get_tree().current_scene
 	var map: Node = arena.get("_map") if arena != null else null
 	if map == null or map.get_script().resource_path != "res://scripts/maps/Swamp.gd":

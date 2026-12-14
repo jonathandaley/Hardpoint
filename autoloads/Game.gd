@@ -532,7 +532,7 @@ func _on_mp_auth(id: int, data: PackedByteArray) -> void:
 			loadout["map_def"] = md
 		if test_late_ready_delay_s > 0.0:  # T557 test seam: a slow late-join load (a big map on a weak PC)
 			await get_tree().create_timer(test_late_ready_delay_s).timeout
-		get_tree().change_scene_to_file.call_deferred("res://scenes/arena/Arena.tscn")
+		load_arena.call_deferred()  # T752
 		return
 	mp_refused_reason = text
 	_leave_server.call_deferred()  # not from inside the multiplayer poll
@@ -876,7 +876,80 @@ func setup_sp_match(gauntlet := "", pick: Array = []) -> void:
 
 func start_sp_match(gauntlet := "", pick: Array = []) -> void:
 	setup_sp_match(gauntlet, pick)
-	get_tree().change_scene_to_file("res://scenes/arena/Arena.tscn")
+	load_arena()
+
+## T752 (user 2026-12-14: "There's currently no smooth transition from lobby to match, so anything that takes a bit
+## should have a loading bar."): into the match behind a LoadingScreen -- the arena, map and every squad's mech and
+## weapon scenes load on threads (the bar's first 70%), a drawn frame, then the arena builds (one frame) and holds
+## the screen till the bots' nav bake is in (Arena._ready -> hold_until). A dedicated server has no screen: straight in.
+const ARENA_SCENE := "res://scenes/arena/Arena.tscn"
+var loading: Node = null
+var _arena_loads := 0       # a newer load_arena call wins; an older one's coroutine stops
+var _preloaded: Array = []  # held till the arena is in, so its load() calls hit the cache
+
+func load_arena() -> void:
+	if dedicated:
+		get_tree().change_scene_to_file(ARENA_SCENE)
+		return
+	_arena_loads += 1
+	var my_load := _arena_loads
+	if is_instance_valid(loading):
+		loading.queue_free()
+	loading = load("res://scripts/LoadingScreen.gd").new()
+	get_tree().root.add_child(loading)
+	var paths: Array = [ARENA_SCENE]
+	var md = loadout.get("map_def")
+	if md != null and md.get("scene_path"):
+		paths.append(String(md.scene_path))
+	for e in mp_active_match.get("roster", []):
+		for sq in e.get("squad", []):
+			for p in [sq.get("mech", "")] + Array(sq.get("weapons", [])):
+				if p is String and p.begins_with("res://") and not paths.has(p):
+					paths.append(p)
+	var asked: Array = []
+	for p in paths:
+		if ResourceLoader.load_threaded_request(p) == OK:
+			asked.append(p)
+	while true:
+		var got := 0.0
+		var done := true
+		for p in asked:
+			var prog: Array = []
+			if ResourceLoader.load_threaded_get_status(p, prog) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				got += float(prog[0]) if not prog.is_empty() else 0.0
+				done = false
+			else:
+				got += 1.0
+		if is_instance_valid(loading):
+			loading.call("set_step", 0.7 * got / maxf(asked.size(), 1.0), "LOADING MAP AND MECHS")
+		if done:
+			break
+		await get_tree().process_frame
+		if my_load != _arena_loads:
+			return
+	_preloaded.clear()
+	var arena_packed: PackedScene = null
+	for p in asked:
+		var r = ResourceLoader.load_threaded_get(p)
+		_preloaded.append(r)
+		if p == ARENA_SCENE:
+			arena_packed = r as PackedScene
+	if is_instance_valid(loading):
+		loading.call("set_step", 0.75, "BUILDING THE MAP")
+	await get_tree().process_frame  # draw that before the build's long frame
+	await get_tree().process_frame
+	if my_load != _arena_loads:
+		return
+	if arena_packed != null:
+		get_tree().change_scene_to_packed(arena_packed)
+	else:
+		get_tree().change_scene_to_file(ARENA_SCENE)
+
+## T752: the arena is built -- the loading screen stays up till `ready` (the nav bake), then goes. Drops the preloads.
+func arena_built(ready: Callable) -> void:
+	_preloaded.clear()
+	if is_instance_valid(loading):
+		loading.call("hold_until", ready, "PREPARING THE BATTLEFIELD")
 
 # Server broadcasts this; all peers store match data and change scene (V40).
 @rpc("authority", "call_local", "reliable")
@@ -903,7 +976,7 @@ func _rpc_match_start(map_path: String, roster: Array, match_seed: int, mode: St
 		var md = ResourceLoader.load(map_path)
 		if md != null:
 			loadout["map_def"] = md
-	get_tree().change_scene_to_file("res://scenes/arena/Arena.tscn")
+	load_arena()  # T752
 
 # ---- Ready toggle (T114) ----
 

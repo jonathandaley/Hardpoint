@@ -128,6 +128,9 @@ func _ready() -> void:
 		add_child(_movement_logger)
 		_movement_logger.start_session()
 	SoundManager.play_music("match", true, "combat")  # T719: the combat loop rides along, silent till shots
+	Game.arena_built(func() -> bool:  # T752: the loading screen waits for the bots' nav (a client has none)
+		return _nav_region == null or not is_instance_valid(_nav_region) \
+				or (not _nav_region.is_baking() and _nav_region.navigation_mesh.get_polygon_count() > 0))
 	print("[Arena] Match started. Score to drain: %d" % match_node.score_limit)
 
 
