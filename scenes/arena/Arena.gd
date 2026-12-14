@@ -553,8 +553,14 @@ func _spawn_bot_player(mech: CharacterBody3D, team: int, idx: int) -> Node:
 	_players.append(p)
 	return p
 
+## T751 (user 2026-12-14: "Before spawning, should not spectate a teammate who spawned first."): a player with lives
+## left is waiting to spawn, not spectating -- the camera stays on its own death (the pod ride) under the starfield
+## picker; following teammates is for a player out of lives (or with no mech at all).
+func _waiting_to_spawn() -> bool:
+	return _player != null and int(_player.get("lives")) > 0
+
 func _on_spectated_mech_died() -> void:
-	if _match_over:
+	if _match_over or _waiting_to_spawn():
 		return
 	var m := _live_mate(_spectated_mech)
 	if m != null:
@@ -572,7 +578,7 @@ func _live_mate(skip: Node = null) -> Node:
 ## T516: while we have no live mech of our own, a dead / gone spectated mech is swapped for a live
 ## teammate as soon as there is one (the death signal fires once; a mate may only respawn later).
 func _spectate_fallback() -> void:
-	if _match_over or _spec_pivot == null:
+	if _match_over or _spec_pivot == null or _waiting_to_spawn():  # T751
 		return
 	if is_instance_valid(player_mech) and not player_mech.get("is_dead"):
 		return
@@ -657,7 +663,7 @@ func _input(event: InputEvent) -> void:
 		return
 	# T379 (HUMAN_FOUND 2026-11-09: "TAB sometimes starts spectating from a mech"): the spectator rig
 	# outlives a respawn, so TAB cycles only while we have no live mech of our own
-	if _spec_pivot != null and (not is_instance_valid(player_mech) or player_mech.get("is_dead")) \
+	if _spec_pivot != null and (not is_instance_valid(player_mech) or player_mech.get("is_dead")) and not _waiting_to_spawn() \
 			and event is InputEventKey and event.pressed and event.keycode == KEY_TAB:
 		_cycle_spectator()
 		return

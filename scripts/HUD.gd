@@ -108,6 +108,9 @@ var _spawn_ui: Array = []
 const SPAWN_ARM_MS := 400
 var _spawn_shown_ms := -100000
 
+const STARFIELD := preload("res://shaders/starfield.gdshader")
+const STARS_Z := 8  # over the world's name tags / kill feed, under the squad picker (10)
+
 func show_spawn_picker(points: Array, rearm := true) -> void:
 	hide_spawn_picker()
 	if rearm:  # T677: a redraw while it's open keeps the first open's arm time
@@ -120,6 +123,19 @@ func show_spawn_picker(points: Array, rearm := true) -> void:
 	minimap.offset_top = -SPAWN_MAP_PX * 0.5 + 20.0
 	minimap.offset_bottom = SPAWN_MAP_PX * 0.5 + 20.0
 	minimap.bg_alpha = 0.85
+	# T751 (user 2026-12-14: "Before spawning, should not spectate a teammate who spawned first. Instead, have the
+	# minimap be on a background of shifting stars."): a full-screen starfield over the world (and its name tags),
+	# under the map and the banner
+	var stars := ColorRect.new()
+	stars.name = "SpawnStars"
+	stars.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stars.material = ShaderMaterial.new()
+	(stars.material as ShaderMaterial).shader = STARFIELD
+	stars.z_index = STARS_Z
+	add_child(stars)
+	_spawn_ui.append(stars)
+	minimap.z_index = STARS_Z + 1
 	# T410 (HUMAN_FOUND: "\"Select spawn point\" should be more visible, a different color, bigger
 	# across the top when picking mechs in a match"): a banner across the top of the screen
 	var head := Label.new()
@@ -134,6 +150,7 @@ func show_spawn_picker(points: Array, rearm := true) -> void:
 	head.add_theme_constant_override("outline_size", 4)
 	head.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.z_index = STARS_Z + 1
 	add_child(head)
 	_spawn_ui.append(head)
 	var sb := StyleBoxFlat.new()
@@ -234,6 +251,7 @@ func hide_spawn_picker() -> void:
 	_spawn_ui.clear()
 	_pointer_screens_changed()
 	if minimap != null:
+		minimap.z_index = 0
 		minimap.bg_alpha = 0.55
 		_minimap_corner()
 
