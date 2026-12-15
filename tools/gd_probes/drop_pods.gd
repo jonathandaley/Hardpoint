@@ -85,6 +85,7 @@ func _ready() -> void:
 		return
 	var peak := 0.0
 	var t_land := 0.0
+	var t_impact := -1.0
 	var t := 0.0
 	while t < 10.0:
 		await get_tree().process_frame
@@ -94,6 +95,8 @@ func _ready() -> void:
 			if t < 6.5 and pod.call("landed"):
 				_fail("the pod landed early (%.1f s)" % t)
 				return
+			if t_impact < 0.0 and pod.call("landed"):
+				t_impact = t
 		if not me.get_meta("staged", false):
 			t_land = t
 			break
@@ -101,6 +104,12 @@ func _ready() -> void:
 			break
 	if t_land < 7.5 or t_land > 8.6:
 		_fail("the player's mech came into play %.2f s after its pick (want ~8)" % t_land)
+		return
+	if t_impact < 0.0 or t_land - t_impact > 0.4:  # T755: "Time from impact to control should be very short"
+		_fail("%.2f s from impact to control (want <= 0.4)" % (t_land - t_impact))
+		return
+	if float(me.get("_shake_intensity")) <= 0.0:
+		_fail("the impact shake stopped when control came back")
 		return
 	if peak < DropPod.RIDER_SHAKE_MIN * 0.9:
 		_fail("its pilot's camera hardly shook on impact (%.3f)" % peak)
@@ -146,5 +155,5 @@ func _ready() -> void:
 	if t_in < 2.6 or t_in > 3.6:
 		_fail("the respawned mech came into play after %.2f s (want ~3)" % t_in)
 		return
-	print("[probe] drop_pods done (start %.2f s, respawn %.2f s, rider shake %.3f, nearby %.4f)" % [t_land, t_in, peak, near_shake])
+	print("[probe] drop_pods done (impact->control %.2f s, start %.2f s, respawn %.2f s, rider shake %.3f, nearby %.4f)" % [t_land - t_impact, t_land, t_in, peak, near_shake])
 	get_tree().quit(0)

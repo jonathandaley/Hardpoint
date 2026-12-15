@@ -7,12 +7,14 @@ extends Node3D
 ## split open; no impact damage).
 ## The visual of one mech's drop, on every peer but a dedicated server; the gameplay (staged till the server's
 ## _rpc_land) is Arena's. `secs` is the whole drop: full = DROP_HANGAR_S in the frigate (its pilot only) then the fall;
-## the pod lands IMPACT_BEFORE_S before the end and splits open over that last stretch.
+## the pod lands IMPACT_BEFORE_S before the end and bursts open at once (T755, user: "Time from impact to control
+## should be very short ... make sure the pod breaks quickly").
 ## `local`: its pilot's own drop -- the hangar overlay, then a camera riding the pod with heat streaks, a big shake.
 ## Heavier mechs (max health) land deeper and harder: pitch and shake scale with it.
 
 const FrigateView := preload("res://scripts/FrigateView.gd")
-const IMPACT_BEFORE_S := 1.0
+const IMPACT_BEFORE_S := 0.25  # impact -> control
+const BURST_S := 0.15  # the panels slam open
 const FULL_H := 420.0
 const SHORT_H := 160.0
 const NEAR_SHAKE_M := 40.0
@@ -189,7 +191,7 @@ func _step(t: float) -> void:
 		_landed = true
 		_impact()
 	if _landed:  # the shells swing open and the mech is seen inside (still out of play till _rpc_land)
-		set_open(_pod, clampf((t - _impact_t) / (IMPACT_BEFORE_S * 0.6), 0.0, 1.0))
+		set_open(_pod, clampf((t - _impact_t) / BURST_S, 0.0, 1.0))
 		if t > secs + 1.5:
 			queue_free()
 	if _cam != null and is_instance_valid(_cam):
@@ -211,6 +213,8 @@ func _impact() -> void:
 	SoundManager.play_sfx("aval_land", _land, false, lerpf(1.25, 0.65, _weight), 2.0)
 	if local:
 		_shake = lerpf(RIDER_SHAKE_MIN, RIDER_SHAKE_MAX, _weight)
+		if mech.has_method("apply_camera_shake"):
+			mech.apply_camera_shake(_shake, 0.8)  # control comes back mid-shake: it carries on in the mech's own camera
 		return
 	var arena := get_parent()
 	var me = arena.get("player_mech") if arena != null else null
