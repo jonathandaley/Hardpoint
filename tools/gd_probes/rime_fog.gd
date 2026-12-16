@@ -4,7 +4,8 @@ extends Node
 #  - really change size (a particle billboard drops its scale without billboard_keep_scale: T682's grow never showed),
 #    start small at the muzzle and end no bigger than the old 0.3 m puff;
 #  - slow to a stop at the target (damped fog that hangs there), not streak through at a steady speed;
-#  - churn (spin) and some stop short, so they fill the column.
+#  - churn (spin) and some stop short, so they fill the column;
+#  - T757 (user 2026-12-15: "it doesn't look thick enough/opaque enough"): thick -- peak alpha >= 0.5, >= 300 puffs.
 
 func _fail(msg: String) -> void:
 	push_error("[probe] rime_fog FAIL: " + msg)
@@ -37,7 +38,13 @@ func _ready() -> void:
 		if sp.angular_velocity_max <= 0.0 or sp.initial_velocity_min >= sp.initial_velocity_max * 0.9:
 			_fail("%s: no churn / every puff runs the full way (a spray)" % path.get_file())
 			return
-		rows.append("%s %.2f->%.2f m, %d puffs" % [path.get_file().get_basename(), first, biggest, sp.amount])
+		var peak := 0.0  # T757 (user: "it doesn't look thick enough/opaque enough"): a puff at its thickest
+		for i in sp.color_ramp.get_point_count():
+			peak = maxf(peak, sp.color_ramp.get_color(i).a)
+		if peak < 0.5 or sp.amount < 300:
+			_fail("%s: thin fog (peak alpha %.2f, %d puffs; want >= 0.5, >= 300)" % [path.get_file(), peak, sp.amount])
+			return
+		rows.append("%s %.2f->%.2f m, %d puffs, alpha %.2f" % [path.get_file().get_basename(), first, biggest, sp.amount, peak])
 		w.queue_free()
 	print("[probe] rime_fog done (%s)" % ", ".join(rows))
 	get_tree().quit(0)

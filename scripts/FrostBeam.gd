@@ -26,7 +26,7 @@ const SPRAY_LIFE := 0.95    # s a puff lives (it hangs at the end for the rest)
 const SPRAY_PUFF := 0.07    # m, a puff at the muzzle (x SPRAY_GROW at the end: ~0.3 m; was 0.3 all the way)
 const SPRAY_GROW := 4.5
 const SPRAY_SLOWEST := 0.6  # the slowest puff's speed / the fastest's: stops at 0.36 of the way
-const SPRAY_COLOR := Color(0.8, 0.9, 0.97, 0.26)
+const SPRAY_COLOR := Color(0.82, 0.91, 0.98, 0.62)  # T757: thicker (was 0.26)
 
 var _beam_pivot: Node3D   # T682: aimed at the end; the spray follows it
 var _spray: CPUParticles3D
@@ -42,7 +42,7 @@ func _ready() -> void:
 	_spray = CPUParticles3D.new()
 	_spray.top_level = true  # world units: the gun's scale (weapon_scale x body_scale) mustn't stretch the reach
 	_spray.emitting = false
-	_spray.amount = 220
+	_spray.amount = 320
 	_spray.lifetime = SPRAY_LIFE
 	_spray.local_coords = false  # puffs stay where they were blown as the mech turns
 	_spray.direction = Vector3(0, 0, -1)
