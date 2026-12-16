@@ -1,0 +1,2 @@
+Every .wav here is cut from the Kenney "Sci-fi Sounds" pack (kenney.nl), CC0 1.0 (public domain;
+no credit needed, given anyway). Rebuilt by tools/audio/ability_sounds.py from audio/import/Audio.

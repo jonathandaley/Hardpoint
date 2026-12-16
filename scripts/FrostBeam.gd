@@ -11,17 +11,22 @@ extends "res://scripts/WeaponBase.gd"
 # instead of copying the laser."): RIME -- a spray of pale square mist puffs from the muzzle to what it meets,
 # growing and fading as they go (one CPUParticles3D per gun: one draw call while it fires; the laser's path for
 # clients: _rpc_beam_fx through rpc_fx, T462), and its own breathy hiss loop (audio/sfx/weapons/rime_loop.ogg,
-# tools/audio/rime_hiss.py).
+# tools/audio/rime_hiss.py). T756 (user 2026-12-15: "Rime looks too much like a white inferno. Make it more like
+# billowing fog than the current spray, and make the particles smaller."): FOG -- smaller, fainter, churning (spun)
+# puffs that slow to a stop at the end (damping: they cover the distance in SPRAY_REACH_S, then hang and lift for the
+# rest of their life) instead of streaking the whole way; some stop short, so it fills the column like a bank.
 
 @export var cone_deg: float = 5.0  # half-angle
 @export var slow_s: float = 0.5    # T682: the frost holds this long after the spray leaves, then thaws (Mech.FROST_THAW_S)
 @export var build_s: float = 1.5   # T682: held this long on a mech, its frost is full
 
 const BEAM_HOLD_S := 0.2  # the spray runs this long after the last tick (rides out a lost packet)
-const SPRAY_LIFE := 0.45  # s a puff takes from the muzzle to the end
-const SPRAY_PUFF := 0.3   # m, a puff at the muzzle (x SPRAY_GROW at the end)
-const SPRAY_GROW := 7.0
-const SPRAY_COLOR := Color(0.86, 0.96, 1.0, 0.42)
+const SPRAY_REACH_S := 0.5  # s the fastest puff takes to slow to a stop at the end
+const SPRAY_LIFE := 0.95    # s a puff lives (it hangs at the end for the rest)
+const SPRAY_PUFF := 0.07    # m, a puff at the muzzle (x SPRAY_GROW at the end: ~0.3 m; was 0.3 all the way)
+const SPRAY_GROW := 4.5
+const SPRAY_SLOWEST := 0.6  # the slowest puff's speed / the fastest's: stops at 0.36 of the way
+const SPRAY_COLOR := Color(0.82, 0.91, 0.98, 0.62)  # T757: thicker (was 0.26)
 
 var _beam_pivot: Node3D   # T682: aimed at the end; the spray follows it
 var _spray: CPUParticles3D
@@ -37,17 +42,22 @@ func _ready() -> void:
 	_spray = CPUParticles3D.new()
 	_spray.top_level = true  # world units: the gun's scale (weapon_scale x body_scale) mustn't stretch the reach
 	_spray.emitting = false
-	_spray.amount = 48
+	_spray.amount = 320
 	_spray.lifetime = SPRAY_LIFE
 	_spray.local_coords = false  # puffs stay where they were blown as the mech turns
 	_spray.direction = Vector3(0, 0, -1)
-	_spray.spread = 6.0
-	_spray.gravity = Vector3(0, 0.6, 0)  # mist lifts a little
+	_spray.spread = 5.0
+	_spray.gravity = Vector3(0, 0.5, 0)  # mist lifts a little (damped too, so it rises slowly)
+	_spray.angle_min = 0.0
+	_spray.angle_max = 360.0
+	_spray.angular_velocity_min = -120.0  # the puffs churn
+	_spray.angular_velocity_max = 120.0
 	var q := QuadMesh.new()
 	q.size = Vector2(SPRAY_PUFF, SPRAY_PUFF)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true  # T756: without it a particle billboard drops its scale (T682's grow never showed)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.vertex_color_use_as_albedo = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -55,13 +65,16 @@ func _ready() -> void:
 	_spray.mesh = q
 	var grow := Curve.new()
 	grow.add_point(Vector2(0.0, 1.0 / SPRAY_GROW))
+	grow.add_point(Vector2(SPRAY_REACH_S / SPRAY_LIFE, 0.85))  # T756: swells as it slows, then billows a little more
 	grow.add_point(Vector2(1.0, 1.0))
-	_spray.scale_amount_min = SPRAY_GROW
+	_spray.scale_amount_min = SPRAY_GROW * 0.55
 	_spray.scale_amount_max = SPRAY_GROW
 	_spray.scale_amount_curve = grow
 	var g := Gradient.new()
-	g.set_color(0, SPRAY_COLOR)
+	g.set_color(0, Color(SPRAY_COLOR, 0.0))
 	g.set_color(1, Color(SPRAY_COLOR, 0.0))
+	g.add_point(0.12, SPRAY_COLOR)  # fades in off the muzzle, out as it hangs
+	g.add_point(0.6, SPRAY_COLOR)
 	_spray.color_ramp = g
 	add_child(_spray)
 
@@ -140,14 +153,21 @@ func _beam_fx(end: Vector3) -> void:
 	_beam_pivot.look_at(end, up)
 	# T682: the spray from the muzzle, its puffs covering the distance in their life
 	_spray.global_transform = Transform3D(Basis.looking_at(end - global_position, up), global_position)
-	_spray.initial_velocity_min = 0.92 * dist / SPRAY_LIFE
-	_spray.initial_velocity_max = dist / SPRAY_LIFE
+	var v := 2.0 * dist / SPRAY_REACH_S  # decelerating to rest over dist in SPRAY_REACH_S
+	_spray.initial_velocity_min = SPRAY_SLOWEST * v
+	_spray.initial_velocity_max = v
+	_spray.damping_min = v / SPRAY_REACH_S
+	_spray.damping_max = v / SPRAY_REACH_S
 	_spray_end = end
 	_beam_age = 0.0
 	if not _spraying:
 		_spraying = true
 		_spray.emitting = true
 		_start_loop()
+
+## T756: how far the fastest puff gets before it comes to rest (the beam_reach probe): v^2 / 2 damping.
+func spray_reach() -> float:
+	return _spray.initial_velocity_max * _spray.initial_velocity_max / maxf(2.0 * _spray.damping_max, 0.001)
 
 @rpc("authority", "unreliable_ordered")
 func _rpc_beam_fx(end: Vector3) -> void:

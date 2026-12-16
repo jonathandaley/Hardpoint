@@ -116,6 +116,7 @@ var settings: Dictionary = {
 	"fancy_hangar": true,  # T254: the animated repair bay (GRAPHICS > FANCY HANGAR)
 	"map_effects": true,  # T446: ambient map particles, e.g. Swamp's fireflies (GRAPHICS > AMBIENT EFFECTS)
 	"camera_shake": true,  # T478: recoil + stomp shake (GRAPHICS > CAMERA SHAKE)
+	"cinematics": true,  # T753: the frigate behind the loading bar and the hangar behind the mech picker (GRAPHICS > CINEMATICS)
 	"casings_long": true,  # T263: spent casings pool 1000 (ON) or 150 (GRAPHICS > LONG-LASTING CASINGS)
 	"fancy_effects": true,  # T523: GRAPHICS > FANCY EFFECTS; T687 (user 2026-12-10: "All graphics should default to fancy.") on
 	"render_scale": 1.0,  # T428: the match's 3D view at 1.0 / 0.75 / 0.5 of the window (GRAPHICS > RESOLUTION)

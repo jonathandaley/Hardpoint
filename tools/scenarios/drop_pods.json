@@ -1,0 +1,103 @@
+{
+  "name": "drop_pods",
+  "seed": 7540,
+  "port": 8946,
+  "map_path": "res://resources/maps/MathTemple.tres",
+  "mech": "res://resources/mechs/Heron.tres",
+  "weapons": [
+    "res://scenes/weapons/MachineGunLight.tscn",
+    "res://scenes/weapons/MachineGunLight.tscn"
+  ],
+  "start_pick": true,
+  "duration_ticks": 1150,
+  "oracles": [
+    "client_fire",
+    "input_delivery",
+    "health_desync",
+    "spawn_join",
+    "team_assignment",
+    "crash_scan",
+    "log_flood",
+    "rpc_integrity"
+  ],
+  "thresholds": {
+    "min_client_shots": 20
+  },
+  "actions": [
+    {
+      "tick": 20,
+      "peer": "server",
+      "action": "start_pick",
+      "slot": 0,
+      "spawn": 0
+    },
+    {
+      "tick": 25,
+      "peer": "client_1",
+      "action": "start_pick",
+      "slot": 0,
+      "spawn": 0
+    },
+    {
+      "tick": 600,
+      "peer": "server",
+      "action": "place_mech",
+      "slot": "server",
+      "near": "client_1",
+      "ahead": 10
+    }
+  ],
+  "peers": {
+    "server": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "pulses": []
+      }
+    },
+    "client_1": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "tick": 650,
+            "fire_primary": true
+          },
+          {
+            "tick": 950,
+            "fire_primary": false
+          }
+        ],
+        "pulses": [
+          {
+            "tick": 720,
+            "action": "ability"
+          }
+        ]
+      }
+    }
+  },
+  "_comment": "T754 (user 2026-12-14: drop pods -- every mech comes into play in a pod; full drop ~8 s at the start, ~3 s on respawns): start_pick_keep with the pods on. Both peers make their start pick (ticks 20/25), so both mechs drop the full way (staged till the server's _rpc_land ~8 s later, every peer showing the pods); the server's mech is then placed in front of the client, which fires and presses its ability AFTER landing: client_fire >= 20 shots and input_delivery prove the client's mech came into play with its input bound; each landing logs '[Arena] landed'.",
+  "drop_pods": true
+}

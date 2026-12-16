@@ -180,11 +180,21 @@ func _build_graphics_page() -> void:
 	_build_toggle_section(graphics_box, "FANCY HANGAR", "fancy_hangar", "Fancy")  # T254
 	_build_toggle_section(graphics_box, "AMBIENT EFFECTS", "map_effects", "MapFx")  # T446: Swamp's fireflies (not "MAP ...": probe sp_map_pick)
 	_build_toggle_section(graphics_box, "CAMERA SHAKE", "camera_shake", "Shake")  # T478: recoil + stomp
+	_build_toggle_section(graphics_box, "CINEMATICS", "cinematics", "Cine")  # T753: frigate + hangar scenes
 	_build_toggle_section(graphics_box, "LONG-LASTING CASINGS", "casings_long", "Casings")  # T263: 1000 / 150
 	_build_toggle_section(graphics_box, "FANCY EFFECTS", "fancy_effects", "FancyFx")  # T523: sparks / smoke / tracers
 	# T428: lower = faster on a weak graphics card, blurrier 3D; the HUD stays sharp
 	_build_choice_section(graphics_box, "RESOLUTION (IN MATCH)", "render_scale", "Res",
 		[[1.0, "100%"], [0.75, "75%"], [0.5, "50%"]], 1.0)
+
+# T749: what each slider's "i" says it covers (keep in step with the buses SoundManager plays on)
+const VOLUME_INFO := {
+	"Master": "Everything below at once.",
+	"UI": "Menu and button clicks.",
+	"SFX": "Everything in a match: guns, hits, explosions, footsteps, abilities, the reload sound.",
+	"Ambience": "Map background sounds (wind, machinery). No map has any yet.",
+	"Music": "The title, hangar and lobby music, and the match music (calm and combat).",
+}
 
 # T433: AUDIO -- a volume slider per bus (Game.VOLUME_BUSES); master moved here from the main page.
 func _build_audio_page() -> void:
@@ -215,6 +225,28 @@ func _build_audio_page() -> void:
 			Game.save_settings()
 			val.text = "%d%%" % roundi(v * 100.0))
 		box.add_child(row)
+		# T749 (user 2026-12-13: "put a little tag to show what audio sliders affect what, probably an i like the
+		# other stuff"): the hangar's "i" (T466), here opening one line under the slider
+		var tip := Label.new()
+		tip.name = "Info" + bv[0]
+		tip.text = VOLUME_INFO.get(bv[0], "")
+		tip.visible = false
+		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tip.custom_minimum_size = Vector2(520, 0)
+		tip.add_theme_font_size_override("font_size", 12)
+		tip.add_theme_color_override("font_color", Color(0.75, 0.78, 0.8))
+		var ib := Button.new()
+		ib.name = "Info"
+		ib.text = "i"
+		ib.focus_mode = Control.FOCUS_NONE
+		ib.custom_minimum_size = Vector2(18, 0)
+		ib.add_theme_font_size_override("font_size", 13)
+		ib.pressed.connect(func() -> void:
+			SoundManager.play_sfx_2d("ui_click")
+			tip.visible = not tip.visible)
+		row.add_child(ib)
+		row.move_child(ib, 1)  # just after the name, as in the hangar
+		box.add_child(tip)
 	_build_toggle_section(box, "RELOAD SOUND", "reload_sound", "ReloadSnd")  # T717: clunk when the magazine is full
 
 ## A sub-page of Settings (`<name>Page`, opened by `<name>Button` next to CONTROLS); returns its box.

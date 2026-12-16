@@ -72,6 +72,10 @@ var _phase: float = 0.0
 
 ## T712: a foot plants (0 left at phase PI, 1 right at the wrap) -- walking on the ground only.
 signal stepped(side: int)
+## T747: a foot leaves the ground (a beat after the other one plants) -- the servo whir. Left swings
+## over phase 0..PI, right over PI..TAU.
+signal lifted(side: int)
+const LIFT_AT := 0.15 * PI
 var _air_time: float = 0.0
 var _air: float = 0.0  # 0 = walking .. 1 = tucked
 
@@ -109,6 +113,10 @@ func _animate_walk(velocity: Vector3, delta: float, walk_speed := 1.0) -> void:
 			stepped.emit(0)
 		elif _phase < was:
 			stepped.emit(1)
+		if was < LIFT_AT and _phase >= LIFT_AT:
+			lifted.emit(0)
+		elif was < PI + LIFT_AT and _phase >= PI + LIFT_AT:
+			lifted.emit(1)
 	var sl := sin(_phase)
 	var sr := sin(_phase + PI)
 
