@@ -92,6 +92,8 @@ func _ready() -> void:
 		return
 	var peak := 0.0
 	var fell_checked := false
+	var bay_faded := false
+	var cam_before := Transform3D()
 	var t_land := 0.0
 	var t_impact := -1.0
 	var t := 0.0
@@ -100,6 +102,9 @@ func _ready() -> void:
 		t += get_process_delta_time()
 		if is_instance_valid(pod):
 			peak = maxf(peak, float(pod.call("rider_shake")))
+			var stars := pod.find_child("DropBayStars", true, false) as CanvasItem
+			if stars != null and stars.visible and stars.modulate.a > 0.05 and stars.modulate.a < 0.95:
+				bay_faded = true  # T787: the bay view fades into the ride (it was cut)
 			# T781 (user: "Screen streaks as pod is falling don't line up with the falling direction."): mid-fall the
 			# re-entry streaks flow from the screen point straight below (the fall), not up the screen
 			var heat_r := pod.get("_heat") as ColorRect
@@ -119,6 +124,7 @@ func _ready() -> void:
 		if not me.get_meta("staged", false):
 			t_land = t
 			break
+		cam_before = get_viewport().get_camera_3d().global_transform  # (the frame before it comes into play)
 		if t > 1.0 and me.get_meta("staged", false) == false:
 			break
 	if t_land < 5.0 or t_land > 6.1:  # T765: "Both of those animations are a bit too long." (was ~8)
@@ -136,7 +142,30 @@ func _ready() -> void:
 	if peak < DropPod.RIDER_SHAKE_MIN * 0.9:
 		_fail("its pilot's camera hardly shook on impact (%.3f)" % peak)
 		return
-	if get_viewport().get_camera_3d() == null or get_viewport().get_camera_3d().get_parent() == pod:
+	if not bay_faded:
+		_fail("the launch bay view cut to the ride (no fade)")
+		return
+	# T787 (user: "make the camera transition from pod to mech smoother -- it currently jumps"): the view glides from the
+	# pod's camera into the mech's -- no frame moves it more than a step -- then the mech's camera is the one on screen
+	var last := cam_before.origin
+	var last_fwd := -cam_before.basis.z
+	var worst := 0.0
+	var worst_deg := 0.0
+	var waited := 0.0
+	while waited < DropPod.HANDOVER_S + 0.3:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+		var now := get_viewport().get_camera_3d().global_position
+		worst = maxf(worst, now.distance_to(last))
+		var fwd := -get_viewport().get_camera_3d().global_basis.z
+		worst_deg = maxf(worst_deg, rad_to_deg(fwd.angle_to(last_fwd)))
+		last = now
+		last_fwd = fwd
+	print("[probe] drop_pods handover worst step %.2f m, %.1f deg" % [worst, worst_deg])
+	if worst > 1.5:
+		_fail("the view jumped %.1f m in one frame going from the pod to the mech" % worst)
+		return
+	if get_viewport().get_camera_3d() != me.get("camera"):
 		_fail("the camera stayed on the pod after landing")
 		return
 	# T766 (user 2026-12-15: "Pod fragments move with the mech."): the open pod stays where it landed as the mech walks off

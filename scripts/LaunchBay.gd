@@ -24,6 +24,8 @@ var squad: Array = []         # [{mech, weapons}] -- "" mech: an empty bay
 var used: Array = []          # slots already spent: empty bays
 var open_shutter := false     # slide the window's shutter up (the match's first picker)
 var _vp: SubViewport
+var _cam: Camera3D
+var _cam_home := Vector3.ZERO
 var _bay: Node3D
 var _mechs: Array = []        # per bay: the display mech or null
 var _shutter: Node3D
@@ -82,6 +84,8 @@ func _ready() -> void:
 	cam.size = VIEW_W
 	_vp.add_child(cam)
 	cam.look_at_from_position(Vector3(0.0, 4.5, 12.0), Vector3(0.0, 2.2, 0.0))
+	_cam = cam
+	_cam_home = cam.position
 	_bay = HangarBay.new()
 	_bay.set("launch", true)
 	_bay.name = "HangarBay"
@@ -240,3 +244,8 @@ func _process(delta: float) -> void:
 	_hatch_light.light_energy = 2.5 * iris
 	var fall := maxf(0.0, t - 0.7)
 	_pod_root.position.y = -14.0 * fall * fall  # under the floor by ~1.2 s
+	# T787 ("the camera transition from looking at the side of the ship to following the pod"): the view closes in on
+	# the launching bay and sinks after its pod (DropPod then fades it into the ride)
+	var k := smoothstep(0.3, LAUNCH_S, t)
+	_cam.size = lerpf(VIEW_W, VIEW_W * 0.4, k)
+	_cam.position = _cam_home.lerp(Vector3(bay_x(_launch_i), _cam_home.y, _cam_home.z), k) + Vector3.UP * maxf(_pod_root.position.y, -3.0) * 0.6  # (stops at the floor)

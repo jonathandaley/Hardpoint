@@ -12,6 +12,8 @@ extends Node
 
 const SQUAD := ["res://resources/mechs/Kanchenjunga.tres", "res://resources/mechs/Vesuvius.tres"]
 
+const DropPod := preload("res://scripts/DropPod.gd")
+
 func _fail(msg: String) -> void:
 	push_error("[probe] crosshair_height FAIL: " + msg)
 	get_tree().quit(1)
@@ -41,6 +43,7 @@ func _check(me: Node3D, tag: String) -> String:
 	var gap := _pivot_gap(me)
 	if gap < -0.1:
 		return "%s: the camera pivot is %.2f m below the mech's top clearance (measured while it was hidden)" % [tag, -gap]
+	await get_tree().create_timer(DropPod.HANDOVER_S + 0.15).timeout  # T787: the pod's camera glides into the mech's first
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or not me.is_ancestor_of(cam):
 		return "%s: the view isn't the player mech's camera after landing" % tag

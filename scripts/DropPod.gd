@@ -24,6 +24,16 @@ const RIDER_SHAKE_MAX := 0.07  # rad: its pilot, a lot
 # T785 (user 2026-12-16: "Camera shake from drop pod should fall off faster."): the pilot's shake dies in 0.4 s (was 0.8),
 # a bystander's fades with distance (squared) to nothing at NEAR_SHAKE_M (was full strength anywhere inside it)
 const RIDER_SHAKE_S := 0.4
+# T787 (user 2026-12-16: "Seeing all the pods would be cool ... You currently can only see one other"; "make the camera
+# transition from pod to mech smoother -- it currently jumps. Also the camera transition from looking at the side of the
+# ship to following the pod."): the ride camera hangs behind and above the pod, facing the map's middle at a shallow
+# angle -- the team's line of pods beside it, the other team's across the map; near the ground it eases down behind
+# the mech, and once in play glides into the mech's own camera (HANDOVER_S). The launch bay view fades into the ride.
+const RIDE_BACK := 30.0
+const RIDE_UP := 12.0
+const RIDE_AHEAD := 40.0
+const HANDOVER_S := 0.6
+const BAY_FADE_S := 0.35
 
 var mech: Node3D
 var secs := 3.0
@@ -45,6 +55,11 @@ var _landed := false
 var _whooshed := false
 var _shake := 0.0
 var _weight := 0.5  # 0 light .. 1 heavy (max health 175 .. 1000)
+var _toward := Vector3.ZERO  # flat, from the landing spot toward the map's middle (the way the mech faces)
+var _handover: Camera3D = null
+var _ho_t := 0.0
+var _ho_from := Transform3D()
+var _ho_fov := 70.0
 
 func _init(m: Node3D, drop_s: float, is_full: bool, is_local: bool) -> void:
 	mech = m
@@ -193,10 +208,11 @@ func _process(delta: float) -> void:
 
 func _step(t: float) -> void:
 	# the hangar part (its pilot, full drops): the overlay shows the bay; the pod waits out of sight
-	if _overlay != null and _overlay.has_node("DropBayStars"):
-		var bay_on := t < _fall_t0
-		_overlay.get_node("DropBayStars").visible = bay_on
-	_body.visible = t >= _fall_t0
+	if _overlay != null and _overlay.has_node("DropBayStars"):  # T787: the bay view fades into the ride
+		var bay := _overlay.get_node("DropBayStars") as CanvasItem
+		bay.modulate.a = 1.0 - smoothstep(_fall_t0 - BAY_FADE_S * 0.6, _fall_t0 + BAY_FADE_S * 0.4, t)  # as it clears the hatch
+		bay.visible = bay.modulate.a > 0.0
+	_body.visible = t >= _fall_t0 - BAY_FADE_S * 0.6  # T787: in view as the bay fades (still at the top till _fall_t0)
 	if not _whooshed and t >= _fall_t0:
 		_whooshed = true  # the descent rumble, deeper for a heavier mech
 		SoundManager.play_sfx("eject_whoosh", _land, false, lerpf(0.9, 0.55, _weight), -4.0)
@@ -218,11 +234,21 @@ func _step(t: float) -> void:
 		set_open(_pod, clampf((t - _impact_t) / BURST_S, 0.0, 1.0))
 		if t > secs + 1.5:
 			queue_free()
-	if _cam != null and is_instance_valid(_cam):
+	if _cam != null and is_instance_valid(_cam) and _handover != null:  # T787: gliding into the mech's camera
+		_ho_t += get_process_delta_time()
+		var e := smoothstep(0.0, 1.0, _ho_t / HANDOVER_S)
+		if is_instance_valid(_handover):
+			_cam.global_transform = _ho_from.interpolate_with(_handover.global_transform, e)
+			_cam.fov = lerpf(_ho_fov, _handover.fov, e)
+		if _ho_t >= HANDOVER_S or not is_instance_valid(_handover):
+			_finish_handover()
+	elif _cam != null and is_instance_valid(_cam):
 		var p := _body.global_position
-		var back := Vector3(0, 11.0, 6.0) if not _landed else Vector3(0, 7.0, 10.0)
-		_cam.global_position = p + back
-		_cam.look_at(p + (Vector3(0, -40.0, -6.0) if not _landed else Vector3(0, 1.5, 0)))
+		if _toward == Vector3.ZERO:
+			_toward = _ride_toward()
+		var k := smoothstep(_impact_t - 0.6, _impact_t + 0.15, t)  # the ride's framing -> behind the landed mech
+		_cam.global_position = p - _toward * lerpf(RIDE_BACK, 10.0, k) + Vector3.UP * lerpf(RIDE_UP, 6.0, k)
+		_cam.look_at((p + _toward * RIDE_AHEAD + Vector3.DOWN * 8.0).lerp(p + Vector3.UP * 1.5, k))
 		var s := _shake
 		if not _landed and u > 0.0:
 			s = maxf(s, 0.004 + 0.01 * heat)  # the ride rattles, hardest in the hot middle
@@ -257,7 +283,31 @@ func _hud_shown(on: bool) -> void:
 	if hud is CanvasLayer and is_instance_valid(hud):
 		(hud as CanvasLayer).visible = on
 
+## T787: once in play (Arena._rpc_land), the ride camera glides into `cam` (the mech's) over HANDOVER_S, then hands
+## over. Shown only if the ride camera is what's on screen; otherwise straight over.
+func hand_over(cam: Camera3D) -> void:
+	if _cam == null or not is_instance_valid(_cam) or not _cam.current:
+		cam.make_current()
+		return
+	_handover = cam
+	_ho_t = 0.0
+	_ho_from = _cam.global_transform
+	_ho_fov = _cam.fov
+
+func _finish_handover() -> void:
+	if is_instance_valid(_handover) and _handover.is_inside_tree():
+		_handover.make_current()
+	_handover = null
+
+func _ride_toward() -> Vector3:
+	var m := get_tree().get_first_node_in_group("map_scene")
+	var c: Vector2 = m.get("center") if m != null else Vector2.ZERO
+	var d := Vector3(c.x - _land.x, 0.0, c.y - _land.z)
+	return d.normalized() if d.length() > 1.0 else Vector3.FORWARD
+
 func _exit_tree() -> void:
+	if _handover != null:
+		_finish_handover()
 	if local:
 		_hud_shown(true)  # Arena._rpc_land shows it too; this covers a match that ends mid-drop
 

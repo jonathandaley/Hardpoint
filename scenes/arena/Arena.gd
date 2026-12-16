@@ -1599,7 +1599,14 @@ func _rpc_land(team: int, idx: int) -> void:
 	if Game.has_node("MPHarness"):
 		print("[Arena] landed %s" % m.name)  # T754: the drop_pods scenario checks its run had drops
 	if m == player_mech and not m.get("is_dead"):
-		m.make_camera_current()  # off the pod's ride camera
+		var pod: Node = null  # T787: off the pod's ride camera -- a glide, not a cut
+		for c in get_children():
+			if c.get_script() == DropPod and c.get("mech") == m and not c.is_queued_for_deletion():
+				pod = c
+		if pod != null:
+			pod.call("hand_over", m.get("camera"))
+		else:
+			m.make_camera_current()
 		hud.visible = true  # hidden for the ride
 
 # T279 (HUMAN_FOUND 2026-11-05: "Don't spawn the first mech until it's picked (currently spawns the

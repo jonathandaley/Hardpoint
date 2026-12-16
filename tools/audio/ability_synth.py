@@ -166,26 +166,33 @@ def charge_loop():
     return seam(_engine(n, [110.0] * n, r, 0.18), 0.4)
 
 
-def _crinkle(r, n, count, at0, spread):  # paper fibers: soft, dense, high little crackles, nothing tonal
-    return grains(r, n, count, spread, 0.0025, 1500, 6500, at0)
+def _crinkle(r, n, count, at0, spread):  # a few soft paper creaks: low band, slow little attacks (T786: dense fast
+    # cracks read as a rip)
+    return grains(r, n, count, spread, 0.007, 900, 3000, at0)
 
 
-def _press(r, n, attack, decay):  # the fold pressed flat: a breath of muffled air
-    return mul(biquad(biquad(noise(r, n), "hp", 300), "lp", 2200), env(n, attack, decay))
+def _swish(r, n, f0, f1, attack, decay):  # paper sliding on paper: a soft band of air
+    return mul(biquad(noise(r, n), "bp", sweep(n, f0, f1), 0.9), env(n, attack, decay))
 
 
-## T779 (user: "Cloak sounds should be very subtle. Like folding a paper towel in half."): kept quiet by the mix too
+def _press(r, n, attack, decay):  # the fold pressed flat: a muffled pat
+    return mul(biquad(biquad(noise(r, n), "hp", 150), "lp", 900), env(n, attack, decay))
+
+
+## T779 (user: "Cloak sounds should be very subtle. Like folding a paper towel in half."); T786 ("Cesh sounds like a rip
+## instead of a fold"): a slow soft swish, a couple of creaks, a muffled pat as it lies flat. Kept quiet by the mix.
 def cloak_on():
     r = random.Random("cloak_on")
-    n = N(0.45)
-    return fade(at(n, (_crinkle(r, n, 28, 0.0, 0.22), 0.7, 0.0), (_press(r, N(0.2), 0.02, 0.05), 0.6, 0.2)), 0.002, 0.06)
+    n = N(0.5)
+    return fade(at(n, (_swish(r, N(0.35), 900, 1500, 0.1, 0.09), 1.0, 0.0), (_crinkle(r, n, 5, 0.05, 0.2), 0.35, 0.0),
+                   (_press(r, N(0.15), 0.006, 0.035), 0.8, 0.28)), 0.01, 0.06)
 
 
-def cloak_off():  # unfolding: the press lets go, then the paper opens out
+def cloak_off():  # unfolding: a lighter swish opening out, a couple of creaks, no pat
     r = random.Random("cloak_off")
     n = N(0.45)
-    fwip = mul(biquad(noise(r, N(0.2)), "bp", sweep(N(0.2), 900, 3500), 1.5), env(N(0.2), 0.03, 0.05))  # opening out
-    return fade(at(n, (fwip, 0.5, 0.0), (_crinkle(r, n, 16, 0.08, 0.3), 0.7, 0.0)), 0.002, 0.06)
+    return fade(at(n, (_swish(r, N(0.4), 1100, 1900, 0.08, 0.12), 1.0, 0.0), (_crinkle(r, n, 4, 0.03, 0.25), 0.35, 0.0)),
+                0.01, 0.06)
 
 
 def _hiss(r, n, lo, hi, attack, decay):
