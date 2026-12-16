@@ -112,6 +112,8 @@ var settings: Dictionary = {
 	"bot_difficulty": 1,  # 0=Easy  1=Normal  2=Medium  3=Hard  4=Elite
 	"master_volume": 0.5,
 	"ui_volume": 1.0, "sfx_volume": 1.0, "ambience_volume": 1.0, "music_volume": 1.0,  # T433
+	"guns_volume": 1.0, "launchers_volume": 1.0, "beams_volume": 1.0, "impacts_volume": 1.0,  # T762
+	"abilities_volume": 1.0, "footsteps_volume": 1.0, "servos_volume": 1.0,
 	"view": "center",   # T252: "center" (raised, crosshair over the mech) or "shoulder"
 	"fancy_hangar": true,  # T254: the animated repair bay (GRAPHICS > FANCY HANGAR)
 	"map_effects": true,  # T446: ambient map particles, e.g. Swamp's fireflies (GRAPHICS > AMBIENT EFFECTS)
@@ -482,8 +484,17 @@ func save_settings() -> void:
 # T433 (user 2026-11-16: "Multiple volume sliders, probably under an \"Audio\" tag: master, UI, SFX,
 # ambiance, music (stub)"): [bus, settings key, label]. Every bus but Master sends to Master. No
 # music or ambience sounds exist yet: their buses + sliders wait for them (players set .bus).
-const VOLUME_BUSES := [["Master", "master_volume", "MASTER"], ["UI", "ui_volume", "UI"],
-	["SFX", "sfx_volume", "EFFECTS"], ["Ambience", "ambience_volume", "AMBIENCE"], ["Music", "music_volume", "MUSIC"]]
+# [bus, setting, label, sends to]. T762 (user 2026-12-15: "The footstep sounds are annoying ... Maybe just a separate
+# slider?" + "I think audio needs a lot more sliders in general, because the sound issues might just be mixing
+# issues."): the effects split into groups, each its own bus sending into SFX (EFFECTS still scales them all);
+# SoundManager.bus_for says which key plays on which. A parent comes before its groups.
+const VOLUME_BUSES := [["Master", "master_volume", "MASTER", "Master"], ["UI", "ui_volume", "UI", "Master"],
+	["SFX", "sfx_volume", "EFFECTS", "Master"],
+	["Guns", "guns_volume", "  GUNS", "SFX"], ["Launchers", "launchers_volume", "  LAUNCHERS", "SFX"],
+	["Beams", "beams_volume", "  BEAMS", "SFX"], ["Impacts", "impacts_volume", "  HITS + BLASTS", "SFX"],
+	["Abilities", "abilities_volume", "  ABILITIES", "SFX"], ["Footsteps", "footsteps_volume", "  FOOTSTEPS", "SFX"],
+	["Servos", "servos_volume", "  LEG SERVOS", "SFX"],
+	["Ambience", "ambience_volume", "AMBIENCE", "Master"], ["Music", "music_volume", "MUSIC", "Master"]]
 
 func apply_volumes() -> void:
 	for bv in VOLUME_BUSES:
@@ -492,5 +503,6 @@ func apply_volumes() -> void:
 			i = AudioServer.bus_count
 			AudioServer.add_bus(i)
 			AudioServer.set_bus_name(i, bv[0])
-			AudioServer.set_bus_send(i, "Master")
+		if i > 0:
+			AudioServer.set_bus_send(i, bv[3])
 		AudioServer.set_bus_volume_db(i, linear_to_db(float(settings.get(bv[1], 1.0))))

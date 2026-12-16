@@ -32,7 +32,7 @@ func launch(from: Vector3, seed_val: int) -> void:
 	if st != null and not Game.dedicated:
 		var p := AudioStreamPlayer3D.new()
 		p.stream = st
-		p.bus = "SFX"
+		p.bus = SoundManager.bus_for("eject_whoosh")  # T762
 		p.volume_db = -6.0
 		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		p.unit_size = 10.0

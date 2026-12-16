@@ -11,7 +11,7 @@ albedo_color = Color(0.10, 0.10, 0.12, 1)
 [node name="FrostBeamLight" type="Node3D"]
 script = ExtResource("1")
 slot_size = 0
-damage = 0.4
+damage = 0.7
 fire_rate = 10.0
 range = 40.0
 max_ammo = 50
@@ -22,7 +22,7 @@ impact_sound_enabled = false
 muzzle_color = Color(0.72, 0.95, 1.0, 1)
 cone_deg = 5.0
 slow_s = 0.5
-build_s = 1.8
+build_s = 4.5
 
 [node name="Body" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0, -0.2)

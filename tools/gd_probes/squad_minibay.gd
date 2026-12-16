@@ -38,42 +38,45 @@ func _ready() -> void:
 	if row == null:
 		_fail("the picker has no mech cards (plain buttons?)")
 		return
-	var cards: Array = row.get_children()
+	# T765: with CINEMATICS on (the default) the cards are the launch bay's columns -- the mechs stand in the bay
+	var bay: Node = hud.get("_squad_picker").find_child("LaunchBay", true, false)
+	if bay == null:
+		_fail("the picker isn't the launch bay (CINEMATICS on)")
+		return
+	var cards: Array = row.get_children().filter(func(c: Node) -> bool: return String(c.name).begins_with("Card"))
 	if cards.size() != 2:
 		_fail("%d cards for a 2-mech squad" % cards.size())
 		return
-	var g0 := _guns(cards[0])
-	var g1 := _guns(cards[1])
+	var g0 := _guns(bay.call("mech_at", 0))
+	var g1 := _guns(bay.call("mech_at", 1))
 	if g0.is_empty() or g1.is_empty():
-		_fail("a card shows no weapons (%s / %s)" % [g0, g1])
+		_fail("a bay's mech shows no weapons (%s / %s)" % [g0, g1])
 		return
 	if g0 == g1:
 		_fail("two Pegasus with different guns look the same (%s)" % [g0])
 		return
 	if not g0.has("RifleLight.tscn") or not g1.has("LaserCannonLight.tscn"):
-		_fail("cards carry %s / %s, not their slots' weapons" % [g0, g1])
+		_fail("bays carry %s / %s, not their slots' weapons" % [g0, g1])
 		return
-	if cards[0].find_children("*", "SubViewport", true, false).is_empty():
-		_fail("card 0 has no 3D view")
-		return
-	# T641: a card's display mech stays out of physics -- each card has its own World3D, and Jolt builds a whole
-	# physics system (~34 MB) for any world a body joins: five cards were +138 MB on the first death (soak)
-	for c in cards:
-		for co in c.find_children("*", "CollisionObject3D", true, false):
-			var rid: RID = (co as CollisionObject3D).get_rid()
-			var sp: RID = PhysicsServer3D.area_get_space(rid) if co is Area3D else PhysicsServer3D.body_get_space(rid)
-			if sp.is_valid():
-				_fail("a card's %s joined a physics world (~34 MB of Jolt per card world)" % co.name)
-				return
+	# T641: a display mech stays out of physics -- Jolt builds a whole physics system (~34 MB) for any world a
+	# body joins
+	for co in bay.find_children("*", "CollisionObject3D", true, false):
+		var rid: RID = (co as CollisionObject3D).get_rid()
+		var sp: RID = PhysicsServer3D.area_get_space(rid) if co is Area3D else PhysicsServer3D.body_get_space(rid)
+		if sp.is_valid():
+			_fail("the bay's %s joined a physics world (~34 MB of Jolt per world)" % co.name)
+			return
 	var picked := [-1]
 	hud.squad_slot_selected.connect(func(i: int) -> void: picked[0] = i)
-	(cards[1].find_children("*", "Button", true, false)[0] as Button).pressed.emit()
+	for nb in cards[1].get_children():  # the name button
+		if nb is Button and nb.name != "Pick":
+			(nb as Button).pressed.emit()
 	if picked[0] != 1:
 		_fail("card 1's button picked slot %d" % picked[0])
 		return
-	# T344: clicking a card's picture picks that slot too
+	# T344: clicking a mech's picture picks that slot too
 	picked[0] = -1
-	var pic := cards[0].find_children("*", "SubViewport", true, false)[0].get_parent() as Control  # T529: a TextureRect now
+	var pic := cards[0].find_child("Pick", true, false) as Control
 	for down in [true, false]:
 		var ev := InputEventMouseButton.new()
 		ev.button_index = MOUSE_BUTTON_LEFT
@@ -82,7 +85,7 @@ func _ready() -> void:
 		ev.global_position = ev.position
 		get_viewport().push_input(ev, true)
 	if picked[0] != 0:
-		_fail("clicking card 0's picture picked slot %d (want 0)" % picked[0])
+		_fail("clicking mech 0 in the bay picked slot %d (want 0)" % picked[0])
 		return
 	print("[probe] squad_minibay done (%s | %s)" % [g0, g1])
 	get_tree().quit(0)

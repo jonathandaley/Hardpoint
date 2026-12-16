@@ -12,7 +12,7 @@ extends Node3D
 ## `local`: its pilot's own drop -- the hangar overlay, then a camera riding the pod with heat streaks, a big shake.
 ## Heavier mechs (max health) land deeper and harder: pitch and shake scale with it.
 
-const FrigateView := preload("res://scripts/FrigateView.gd")
+const LaunchBay := preload("res://scripts/LaunchBay.gd")
 const IMPACT_BEFORE_S := 0.25  # impact -> control
 const BURST_S := 0.15  # the panels slam open
 const FULL_H := 420.0
@@ -55,7 +55,7 @@ func _ready() -> void:
 	_weight = clampf((float(mech.get("max_health")) - 175.0) / 825.0, 0.0, 1.0)
 	# a full drop falls after its pilot's hangar part; that pilot with CINEMATICS off has no hangar, so the fall fills the time
 	var no_bay := local and not bool(Game.settings.get("cinematics", true))
-	_fall_t0 = FrigateView.DROP_HANGAR_S if full and not no_bay else 0.0
+	_fall_t0 = LaunchBay.LAUNCH_S if full and not no_bay else 0.0
 	_impact_t = maxf(secs - IMPACT_BEFORE_S, _fall_t0 + 0.5)
 	_height = FULL_H if full else SHORT_H
 	_build_pod()
@@ -74,10 +74,8 @@ func _ready() -> void:
 		(_heat.material as ShaderMaterial).shader = preload("res://shaders/reentry.gdshader")
 		_overlay.add_child(_heat)
 		if full and bool(Game.settings.get("cinematics", true)):
-			var md = _mech_def()
-			var bay := FrigateView.new("drop")
-			bay.mech_def = md
-			bay.weapons = _weapon_paths()
+			# T765 (user: "whichever you pick gets enclosed and dropped"): the squad's launch bay, its pod going
+			var bay := _launch_bay()
 			bay.name = "DropBay"
 			var stars := ColorRect.new()
 			stars.name = "DropBayStars"
@@ -91,16 +89,39 @@ func _ready() -> void:
 		_cam.make_current()
 		_hud_shown(false)
 
-func _mech_def() -> Resource:
+## T765: the launch bay with its pilot's squad (the HUD's picker args), the slot it picked (or the first with this
+## mech) launching; without a squad, this mech alone in the middle bay.
+func _launch_bay() -> Control:
 	var sp = mech.get_meta("spawn", [])  # [mech_def path, weapon paths] (T206)
-	return load(String(sp[0])) if sp is Array and not sp.is_empty() else null
-
-func _weapon_paths() -> Array:
-	var sp = mech.get_meta("spawn", [])
-	return Array(sp[1]) if sp is Array and sp.size() > 1 else []
+	var path := String(sp[0]) if sp is Array and not sp.is_empty() else ""
+	var hud = get_parent().get("hud") if get_parent() != null else null
+	var args = hud.get("_squad_args") if hud != null else null
+	var squad: Array = []
+	var used: Array = []
+	var slot := -1
+	if args is Array and args.size() >= 2:
+		squad = args[0]
+		used = (args[1] as Array).duplicate()
+		var picked := int(hud.get("_picked_slot"))
+		if picked >= 0 and picked < squad.size() and String(squad[picked].get("mech", "")) == path:
+			slot = picked
+		else:
+			for i in squad.size():
+				if String(squad[i].get("mech", "")) == path:
+					slot = i
+					break
+		if slot >= 0 and slot < used.size():
+			used[slot] = false
+	if slot < 0:
+		squad = [{}, {}, {"mech": path, "weapons": Array(sp[1]) if sp is Array and sp.size() > 1 else []}, {}, {}]
+		used = []
+		slot = 2
+	var bay := LaunchBay.new(squad, used, false)
+	bay.ready.connect(func(): bay.call("launch", slot), CONNECT_ONE_SHOT)
+	return bay
 
 ## The pod: four panels hinged at the base round a 2.4 m square, a squat cap on top; `set_open` swings the panels
-## out like petals (0 closed .. 1 open) and drops the cap. Shared with the frigate bay (FrigateView "drop").
+## out like petals (0 closed .. 1 open) and drops the cap. Shared with the launch bay (LaunchBay).
 const POD_W := 2.4
 const POD_H := 4.0
 const OPEN_RAD := 1.35  # petals stay tilted up a little: never buried on a slope

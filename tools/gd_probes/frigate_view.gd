@@ -57,35 +57,59 @@ func _ready() -> void:
 	if not arena.get("_start_pick_open"):
 		_fail("no start pick (squad of 1?) -- setup")
 		return
+	# T765 (user 2026-12-15: "make the bay have all five ... The picker should look like the hangar, just not a repair
+	# bay and instead in the side of the frigate."): the squad stands in the launch bay (the hangar's bay, no repair
+	# dressing), the window's shutter rising on the first picker; a column per bay picks it
 	var pick: Node = hud.get("_squad_picker")
-	var hangar := _find_view(pick) if pick != null else null
-	if hangar == null or hangar.get("view") != "hangar":
-		_fail("the start mech picker isn't over the hangar")
+	var bay: Node = pick.find_child("LaunchBay", true, false) if pick != null else null
+	if bay == null:
+		_fail("the start mech picker isn't the launch bay")
 		return
-	if float(hangar.call("door_open")) > 0.05:
-		_fail("the bay door is already open at the match's first picker (%.2f)" % float(hangar.call("door_open")))
+	var squad: Array = arena.call("_my_squad")
+	var shown := 0
+	for i in 5:
+		if bay.call("mech_at", i) != null:
+			shown += 1
+	if shown != squad.size() or shown < 2:
+		_fail("the launch bay shows %d mechs for a squad of %d" % [shown, squad.size()])
+		return
+	var hb: Node = bay.find_child("HangarBay", true, false)
+	if hb == null or not hb.get("launch") or hb.find_children("Cables", "", true, false).size() > 0:
+		_fail("the launch bay isn't the hangar's bay without its repair dressing")
+		return
+	if float(bay.call("shutter_open")) > 0.05:
+		_fail("the window is already open at the match's first picker (%.2f)" % float(bay.call("shutter_open")))
 		return
 	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 4000 and float(hangar.call("door_open")) < 0.95:  # DOOR_DELAY_S 0.4 + DOOR_OPEN_S 1.6
+	while Time.get_ticks_msec() - t0 < 3000 and float(bay.call("shutter_open")) < 0.95:
 		await get_tree().process_frame
-	if float(hangar.call("door_open")) < 0.95:
-		_fail("the bay door didn't open (%.2f)" % float(hangar.call("door_open")))
+	if float(bay.call("shutter_open")) < 0.95:
+		_fail("the window's shutter didn't open (%.2f)" % float(bay.call("shutter_open")))
+		return
+	var picked := [-1]
+	hud.squad_slot_selected.connect(func(i: int) -> void: picked[0] = i)
+	(pick.find_child("Card1", true, false).find_child("Pick", true, false) as Button).pressed.emit()
+	if picked[0] != 1:
+		_fail("bay 1's column picked slot %d" % picked[0])
 		return
 	hud.squad_slot_selected.emit(0)
 	await get_tree().process_frame
 	hud.spawn_selected.emit(0)
 	for i in 10:
 		await get_tree().physics_frame
-	hud.call("show_squad_picker_mp", arena.call("_my_squad"), [true, false], "SELECT NEXT MECH")
+	hud.call("show_squad_picker_mp", squad, [true, false], "SELECT NEXT MECH")
 	await get_tree().process_frame
-	hangar = _find_view(hud.get("_squad_picker"))
-	if hangar == null or float(hangar.call("door_open")) < 0.99:
-		_fail("a later mech picker: no hangar, or its door not already open")
+	bay = hud.get("_squad_picker").find_child("LaunchBay", true, false)
+	if bay == null or float(bay.call("shutter_open")) < 0.99:
+		_fail("a later mech picker: no launch bay, or its window not already open")
+		return
+	if bay.call("mech_at", 0) != null or bay.call("mech_at", 1) == null:
+		_fail("a later picker: the spent slot's bay isn't empty, or the next one is")
 		return
 	Game.settings["cinematics"] = false
-	hud.call("show_squad_picker_mp", arena.call("_my_squad"), [true, false], "SELECT NEXT MECH")
+	hud.call("show_squad_picker_mp", squad, [true, false], "SELECT NEXT MECH")
 	await get_tree().process_frame
-	if _find_view(hud.get("_squad_picker")) != null:
+	if hud.get("_squad_picker").find_child("LaunchBay", true, false) != null:
 		_fail("CINEMATICS off, the mech picker still built the hangar")
 		return
 	Game.settings["cinematics"] = true

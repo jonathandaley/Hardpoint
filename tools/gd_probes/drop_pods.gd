@@ -80,8 +80,15 @@ func _ready() -> void:
 	if get_viewport().get_camera_3d() == null or get_viewport().get_camera_3d().get_parent() != pod:
 		_fail("the player's view isn't riding its pod")
 		return
-	if pod.find_child("DropBay", true, false) == null:
+	var bay: Node = pod.find_child("DropBay", true, false)
+	if bay == null:
 		_fail("no frigate bay (pod closing, hatch) before the fall")
+		return
+	# T765 (user: "make the bay have all five, then whichever you pick gets enclosed and dropped"): the squad's bay,
+	# the picked slot's pod launching
+	await get_tree().process_frame
+	if int(bay.get("_launch_i")) != 0 or bay.call("mech_at", 0) == null:
+		_fail("the launch bay isn't dropping the picked slot (bay %d)" % int(bay.get("_launch_i")))
 		return
 	var peak := 0.0
 	var t_land := 0.0
@@ -92,7 +99,7 @@ func _ready() -> void:
 		t += get_process_delta_time()
 		if is_instance_valid(pod):
 			peak = maxf(peak, float(pod.call("rider_shake")))
-			if t < 6.5 and pod.call("landed"):
+			if t < 4.5 and pod.call("landed"):
 				_fail("the pod landed early (%.1f s)" % t)
 				return
 			if t_impact < 0.0 and pod.call("landed"):
@@ -102,8 +109,8 @@ func _ready() -> void:
 			break
 		if t > 1.0 and me.get_meta("staged", false) == false:
 			break
-	if t_land < 7.5 or t_land > 8.6:
-		_fail("the player's mech came into play %.2f s after its pick (want ~8)" % t_land)
+	if t_land < 5.0 or t_land > 6.1:  # T765: "Both of those animations are a bit too long." (was ~8)
+		_fail("the player's mech came into play %.2f s after its pick (want ~5.5)" % t_land)
 		return
 	if t_impact < 0.0 or t_land - t_impact > 0.4:  # T755: "Time from impact to control should be very short"
 		_fail("%.2f s from impact to control (want <= 0.4)" % (t_land - t_impact))

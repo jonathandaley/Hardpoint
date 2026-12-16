@@ -1560,7 +1560,7 @@ func _process_start_pick(sender: int, slot: int, spawn: int) -> void:
 # collision, not a target, no input: T279's state) for DROP_START_S / DROP_RESPAWN_S, then the server's _rpc_land
 # puts it in play. Every peer but a dedicated server shows the pod (DropPod); its pilot rides it.
 const DropPod := preload("res://scripts/DropPod.gd")
-const DROP_START_S := 8.0
+const DROP_START_S := 5.5  # T765 (user: "Both of those animations are a bit too long."): was 8
 const DROP_RESPAWN_S := 3.0
 var drops := false  # real matches (Game.load_arena); probes / harness runs opt in
 var _start_swaps: Dictionary = {}  # peer -> its start pick swapped mechs (the next spawn is its full drop)

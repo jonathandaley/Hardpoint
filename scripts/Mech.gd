@@ -212,6 +212,11 @@ func center_mass() -> Vector3:
 	return to_global(_cm_local)
 
 func _center_pivot_y() -> float:
+	# T761 (user 2026-12-15: "Crosshair is too low, right on or inside the top of the mech."): a hidden mech (staged
+	# for the start pick, riding a drop pod) has no visible mesh to measure -- it cached a pivot at its feet. Measure
+	# (and cache) only once it's shown; until then the arm's own height.
+	if _center_y < 0.0 and not is_visible_in_tree():
+		return _arm_y
 	if _center_y < 0.0:
 		var top := 0.0
 		var reach := 0.0
@@ -1976,8 +1981,12 @@ func _tick_burn(delta: float) -> void:
 # tick adds its share (RIME LT full in ~1.8 s held, HV ~1.2 s), it holds `hold` s after the last tick, then thaws
 # to none over FROST_THAW_S; walk speed eases from 1 to FROST_SLOW_K with it. An energy shield up takes the tick
 # instead (a slab shield already does: the spray meets it first). The server's level rides the snapshots ("fz").
-const FROST_SLOW_K := 0.6        # walk speed at full frost (calibration knob)
-const FROST_THAW_S := 2.0        # full frost to none (calibration knob)
+# T771 (user 2026-12-15: "Rime is sufficiently weak that I want to buff it more than that. Keep the damage, but remove
+# the cap on movement speed. (Can totally freeze after long enough)."): full frost is a standstill; the RIMEs' build_s
+# went x2.5 (LT 4.5 s, HV 3 s) so the first seconds slow as before (60% speed 1.8 / 1.2 s in) and keep going.
+const FROST_SLOW_K := 0.0        # walk speed at full frost (calibration knob; T682-T768: 0.6)
+const FROST_THAW_S := 5.0        # full frost to none (calibration knob; T774, user: "Frozen should wear off a little
+                                 # longer (2s from 60% is good)" -- 60% speed is frost 0.4: 0.4 x 5 = 2 s; was 2)
 const FROST_FLECK_TICKS := 3     # one fleck every this many physics ticks while frosted
 var frost_lv := 0.0
 var _frost_hold := 0.0
@@ -2108,6 +2117,9 @@ func _stomp_land() -> void:
 		m.call("take_damage", STOMP_DMG * (1.0 - STOMP_FALLOFF * d / STOMP_R), self)
 		if not m.get("is_dead"):
 			m.rpc(&"_rpc_boost", "slow", STOMP_SLOW_S)
+			# T774 (user 2026-12-15: "Kanch should also fully freeze on impact."): frozen solid, thawing as RIME's
+			# frost does (the level rides the snapshots); a shield doesn't stop it (T682: "not avalanche")
+			m.set("frost_lv", 1.0)
 
 ## Server -> every peer: it came down -- the white ring races out to the reach, snow thrown along it.
 @rpc("authority", "call_local", "reliable")
@@ -3032,7 +3044,7 @@ func _ability_sounds() -> void:
 			st.loop_end = int(st.get_length() * st.mix_rate)
 			_ab_loop = AudioStreamPlayer3D.new()
 			_ab_loop.stream = st
-			_ab_loop.bus = "SFX"
+			_ab_loop.bus = &"Abilities"  # T762
 			_ab_loop.volume_db = ABILITY_LOOP_DB
 			_ab_loop.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 			_ab_loop.unit_size = 10.0
@@ -3049,9 +3061,11 @@ func _ability_sounds() -> void:
 # as each leg lifts (BipedLegs.lifted), pitched by weight class and kept under the steps.
 const STEP_SOUND := {"light": [1.0, -14.0, 0.0],  # T726: quieter (they step often)
 	 "medium": [1.0, -6.0, 0.0], "heavy": [1.0, -3.0, 0.004]}  # pitch, dB, shake rad
-const FLOOR_STEP := {"metal": [1.12, 2.0, "metal"], "concrete": [1.04, 0.0, "grit"], "rock": [1.0, 0.0, "grit"],
+# T763 (user 2026-12-15: "The floor-specific noises on metal are too high-pitched."): metal's thud was the highest
+# (1.12) and its clang layer ran at full pitch -- now 0.92 and the layer at 0.7 (the optional 4th: layer pitch).
+const FLOOR_STEP := {"metal": [0.92, 2.0, "metal", 0.7], "concrete": [1.04, 0.0, "grit"], "rock": [1.0, 0.0, "grit"],
 	"dirt": [0.95, -1.5, "dirt"], "sand": [0.9, -4.0, "soft"], "snow": [0.88, -4.0, "soft"], "mud": [0.82, -2.0, "wet"],
-	"ice": [1.15, 0.0, "ice"], "water": [0.75, 0.0, "wet"]}  # pitch, dB, surface layer
+	"ice": [1.15, 0.0, "ice"], "water": [0.75, 0.0, "wet"]}  # pitch, dB, surface layer[, layer pitch]
 const STEP_LAYER_DB := -6.0
 const SERVO_SOUND := {"light": [1.35, -26.0], "medium": [1.0, -18.0], "heavy": [0.75, -15.0]}  # pitch, dB
 const SERVO_HEAR_M := 25.0
@@ -3075,7 +3089,7 @@ func _on_step(_side: int) -> void:
 		w[0] * f[0] * randf_range(0.94, 1.06), w[1] + f[1])
 	if f[2] != "":
 		SoundManager.play_sfx("step_%s_%d" % [f[2], randi() % 2], global_position, false,
-			randf_range(0.94, 1.06), w[1] + STEP_LAYER_DB)
+			(float(f[3]) if f.size() > 3 else 1.0) * randf_range(0.94, 1.06), w[1] + STEP_LAYER_DB)
 	if w[2] > 0.0 and cam != null and d < STEP_SHAKE_M:
 		var n: Node = cam
 		while n != null and not n.has_method("apply_camera_shake"):

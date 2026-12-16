@@ -2,7 +2,7 @@ extends Node
 # T664 probe (FROST BEAM in the game's lists; user 2026-12-09 picked "Frost beam (light + heavy)" from: "Low
 # damage, slows the target while it's held on ... Nothing counters very fast lights today except hitscan
 # guns."): RIME LT / RIME HV are in Lobby.WEAPON_CATALOG (names, long names, slot sizes) as FrostBeam
-# scenes of the right size; low damage (burst DPS under half the laser's of the same size) and a shorter
+# scenes of the right size; low damage (burst DPS under the laser's of the same size; T768: was under half) and a shorter
 # reach than the laser, the heavy out-hitting and out-reaching the light; the hangar "i" box, the TRY IT
 # drill, the HUD icon and the kit model all know it; and bots carry it only on mechs it suits (the shield
 # mechs and brawlers, never the snipers / missile boats / medic / Denali).
@@ -44,8 +44,9 @@ func _ready() -> void:
 		guns[want[2]] = w
 		if not (w is FrostBeam) or int(w.get("slot_size")) != want[2]:
 			bad.append("%s: %s is not a slot-%d FrostBeam" % [want[0], e["path"], want[2]])
-		if _burst(w) >= 0.5 * _burst(laser):
-			bad.append("%s burst %.1f DPS, not well under %s's %.1f" % [want[0], _burst(w), want[3], _burst(laser)])
+		# T768 (user 2026-12-15: "Rime is too weak."): x1.75 -- still under the laser's (it slows too), was under half
+		if _burst(w) >= 0.85 * _burst(laser):
+			bad.append("%s burst %.1f DPS, not under %s's %.1f" % [want[0], _burst(w), want[3], _burst(laser)])
 		if float(w.get("range")) >= float(laser.get("range")):
 			bad.append("%s reaches %.0f m, the laser %.0f" % [want[0], w.get("range"), laser.get("range")])
 		var tip := H.weapon_tip(i)

@@ -140,8 +140,9 @@ func _ready() -> void:
 	var p_mid := Vector3.ZERO
 	var slowed_ws := 0.0
 	var lv_half := 0.0
-	for k in int(2.0 * wf):
-		if k == int(1.0 * wf):
+	var hold := float(gun.get("build_s")) * 1.3  # T771: frozen solid by ~build_s (a tick misses now and then), then held
+	for k in int(hold * wf):
+		if k == int((hold - 0.4) * wf):
 			p_mid = n.global_position
 		if k == int(0.5 * wf):
 			lv_half = float(n.get("frost_lv"))
@@ -149,21 +150,21 @@ func _ready() -> void:
 		gun.call("fire")
 		await get_tree().physics_frame
 		slowed_ws = float(n.get("walk_speed"))
-	var held_v: float = _flat(n.global_position - p_mid).length() / 1.0
+	var held_v: float = _flat(n.global_position - p_mid).length() / 0.4
 	# T682: the frost builds (RIME LT full in build_s 1.8 s): ~0.28 at 0.5 s, full by 2 s
 	var want_half := 0.5 / float(gun.get("build_s"))
 	if absf(lv_half - want_half) > 0.12:
 		bad.append("0.5 s into the spray N's frost was %.2f (want ~%.2f: it builds)" % [lv_half, want_half])
 	if absf(float(n.get("frost_lv")) - 1.0) > 0.001:
-		bad.append("2 s into the spray N's frost is %.2f (want full, capped at 1)" % float(n.get("frost_lv")))
+		bad.append("%.1f s into the spray N's frost is %.2f (want full, capped at 1)" % [hold, float(n.get("frost_lv"))])
 	var took: float = hp0 - float(n.get("health"))
-	var ticks := 2.0 * float(gun.get("fire_rate"))
+	var ticks := hold * float(gun.get("fire_rate"))
 	if took < 0.8 * ticks * float(gun.get("damage")) or took > 1.2 * ticks * float(gun.get("damage")) + 0.01:
 		bad.append("N took %.2f from ~%d ticks of %.2f" % [took, int(ticks), gun.get("damage")])
 	if absf(slowed_ws - ws_n * Mech.FROST_SLOW_K) > 0.01:
 		bad.append("held, N's walk_speed peaked at %.2f (want %.2f x %.2f = %.2f)" % [slowed_ws, ws_n, Mech.FROST_SLOW_K, ws_n * Mech.FROST_SLOW_K])
-	if held_v > 0.85 * ws_n or held_v < (Mech.FROST_SLOW_K - 0.08) * ws_n:
-		bad.append("held 1-2 s, N walked %.2f m/s (want between %.2f full frost and %.2f)" % [held_v, ws_n * Mech.FROST_SLOW_K, 0.85 * ws_n])
+	if held_v > (Mech.FROST_SLOW_K + 0.05) * ws_n:  # T771: full frost is a standstill
+		bad.append("frozen solid, N still walked %.2f m/s (want ~%.2f)" % [held_v, ws_n * Mech.FROST_SLOW_K])
 	# --- after: slowed for slow_s more, then full speed ---
 	var flecks0: Array = []
 	for k in int(0.35 * wf):
@@ -268,8 +269,18 @@ func _ready() -> void:
 	var lbl := arena.get("hud").find_child("Frosted", true, false) as Label
 	if lbl == null or not lbl.is_visible_in_tree() or not lbl.text.begins_with("FROSTED"):
 		bad.append("a frosted player's HUD doesn't say FROSTED")
+	# T773 (user: "Frozen should get a blue hud overlay at high levels of freeze." + "Like the damaged tint, but blue."):
+	# frozen solid, the screen wears a blue tint as strong as the damage tint; light frost: none
+	var hud: Node = arena.get("hud")
+	var ft := hud.find_child("FrostTint", true, false) as ColorRect
+	if ft == null or ft.color.b <= ft.color.r or absf(ft.modulate.a - float(hud.get("TINT_A"))) > 0.01:
+		bad.append("frozen solid, no blue tint like the damage one (%s)" % [ft.modulate.a if ft != null else "none"])
+	me.set("frost_lv", 0.3)
+	await get_tree().process_frame
+	if ft != null and ft.modulate.a > 0.0:
+		bad.append("at frost 0.3 the blue tint already shows (%.2f)" % ft.modulate.a)
 	if not bad.is_empty():
 		_fail("; ".join(bad))
 		return
-	print("[probe] frost_beam done (N took %.1f in 2 s, walked %.2f held / %.2f after of %.2f m/s, %d flecks, bot at %.2f s)" % [took, held_v, after_v, ws_n, flecks, b_at])
+	print("[probe] frost_beam done (N took %.1f in the hold, walked %.2f held / %.2f after of %.2f m/s, %d flecks, bot at %.2f s)" % [took, held_v, after_v, ws_n, flecks, b_at])
 	_quit(0)

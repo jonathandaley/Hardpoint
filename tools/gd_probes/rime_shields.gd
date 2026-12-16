@@ -44,8 +44,9 @@ func _ready() -> void:
 	me.global_position = foe.global_position + Vector3(4, 0, 0)
 	foe.set("slow_s", 0.0)
 	me.call("_stomp_land")
-	if float(foe.get("slow_s")) <= 0.0:
-		bad.append("AVALANCHE's landing didn't slow the energy-shielded mech")
+	if float(foe.get("slow_s")) <= 0.0 or float(foe.get("frost_lv")) < 0.99:
+		bad.append("AVALANCHE's landing didn't slow and freeze the energy-shielded mech")
+	foe.set("frost_lv", 0.0)
 	foe.set("_energy_shield", keep)
 	es.queue_free()
 	foe.set("slow_s", 0.0)

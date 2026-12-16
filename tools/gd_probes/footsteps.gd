@@ -65,6 +65,10 @@ func _ready() -> void:
 			fams[e[2]] = true
 	if fams.size() < 5:
 		_fail("only %d distinct floor layers" % fams.size())
+	# T763 (user 2026-12-15: "The floor-specific noises on metal are too high-pitched."): metal's thud and layer low
+	var me: Array = fs.get("metal", [])
+	if me.size() < 4 or float(me[0]) > 1.0 or float(me[3]) > 0.8:
+		_fail("metal steps pitched high (thud %s, layer %s; want <= 1.0, <= 0.8)" % [me[0] if me.size() > 0 else "?", me[3] if me.size() > 3 else "1.0"])
 	var mapn: Node = get_tree().get_first_node_in_group("map_scene")
 	var ex: Array[RID] = []
 	ex.assign(m.get_exclude_rids())

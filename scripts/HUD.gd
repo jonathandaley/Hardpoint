@@ -450,6 +450,7 @@ func register_reload() -> void:
 		SoundManager.play_sfx_2d("reload_done", -6.0)
 
 func _ready() -> void:
+	squad_slot_selected.connect(func(i: int) -> void: _picked_slot = i)  # T765
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# T626 (HUMAN_FOUND 2026-12-03: "Name tags are currently pretty jittery. Make them move smoothly"): the HUD is
 	# made before the mechs, so its _process ran first and placed the over-head bars and name tags from the camera
@@ -645,6 +646,7 @@ func _exit_tree() -> void:
 	Game.ui_needs_pointer = false
 
 var _hangar_shown := false  # T753: the bay door opens once a match
+var _picked_slot := -1  # T765: the squad slot last picked (DropPod launches that bay)
 
 func show_squad_picker_mp(squad: Array, slot_used: Array, heading := "SELECT NEXT MECH") -> void:
 	hide_squad_picker_mp()
@@ -659,6 +661,10 @@ func show_squad_picker_mp(squad: Array, slot_used: Array, heading := "SELECT NEX
 	# T753 (user 2026-12-14: "the hangar door opening, and the mech selector being the visual (basically just
 	# changing the background in the mech picker)"): the frigate's hangar bay behind the cards -- the bay door opens
 	# on the match's first picker, stands open on the rest -- under a light dim; CINEMATICS off: the black as before
+	# T765 (user 2026-12-15: "Instead of the mech picker overlaying a single bay, make the bay have all five ... The
+	# picker should look like the hangar, just not a repair bay and instead in the side of the frigate."): the squad
+	# stands in the frigate's launch bay (LaunchBay: the hangar lineup, the window's shutter rising on the match's
+	# first picker); the cards are its five columns -- click a mech or its name
 	if bool(Game.settings.get("cinematics", true)):
 		backdrop.color = Color(0.01, 0.012, 0.035)
 		var stars := ColorRect.new()
@@ -667,13 +673,12 @@ func show_squad_picker_mp(squad: Array, slot_used: Array, heading := "SELECT NEX
 		stars.material = ShaderMaterial.new()
 		(stars.material as ShaderMaterial).shader = STARFIELD
 		backdrop.add_child(stars)
-		stars.add_child(load("res://scripts/FrigateView.gd").new("hangar", not _hangar_shown))
+		var bay := LaunchBay.new(squad, slot_used, not _hangar_shown)
+		stars.add_child(bay)
 		_hangar_shown = true
-		var dim := ColorRect.new()
-		dim.color = Color(0, 0, 0, 0.35)
-		dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		backdrop.add_child(dim)
+		_pointer_screens_changed()  # T497
+		_bay_columns(backdrop, bay, squad, slot_used, heading)
+		return
 	_pointer_screens_changed()  # T497
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -731,6 +736,77 @@ func show_squad_picker_mp(squad: Array, slot_used: Array, heading := "SELECT NEX
 		card.add_child(wl)
 
 const CARD_PX := Vector2i(108, 140)  # HUD px; the 3D renders at 2x (the window's pixels)
+const LaunchBay := preload("res://scripts/LaunchBay.gd")
+
+## T765: the picker over the launch bay -- the heading on top, then a column per bay (LaunchBay.COLUMN of the width,
+## from LaunchBay.MARGIN) holding a see-through button over the mech and its name + loadout under it; a spent or
+## empty bay's column stays empty. Same node names as the cards (MechCards / Card<i>) for the harness and probes.
+func _bay_columns(backdrop: Control, bay: Node, squad: Array, slot_used: Array, heading: String) -> void:
+	var title := Label.new()
+	title.text = heading
+	title.add_theme_font_size_override("font_size", 24)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	title.offset_top = 24.0
+	title.offset_bottom = 60.0
+	backdrop.add_child(title)
+	var row := HBoxContainer.new()
+	row.name = "MechCards"
+	row.add_theme_constant_override("separation", 0)
+	row.anchor_left = LaunchBay.MARGIN
+	row.anchor_right = 1.0 - LaunchBay.MARGIN
+	row.anchor_top = 0.2
+	row.anchor_bottom = 0.97
+	backdrop.add_child(row)
+	var hover := StyleBoxFlat.new()
+	hover.bg_color = Color(1, 1, 1, 0.08)
+	hover.border_color = Color(1.0, 0.78, 0.28, 0.9)
+	hover.set_border_width_all(2)
+	var clear := StyleBoxEmpty.new()
+	for i in 5:
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 2)
+		row.add_child(col)
+		var m: Node = bay.call("mech_at", i)
+		if m == null:
+			continue
+		col.name = "Card%d" % i
+		var idx := i
+		var pick := Button.new()  # over the mech
+		pick.name = "Pick"
+		pick.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		pick.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		pick.focus_mode = Control.FOCUS_NONE
+		for st in ["normal", "pressed", "focus", "disabled"]:
+			pick.add_theme_stylebox_override(st, clear)
+		pick.add_theme_stylebox_override("hover", hover)
+		pick.pressed.connect(func(): squad_slot_selected.emit(idx))
+		col.add_child(pick)
+		var md = load(String(squad[i].get("mech", "")))
+		var btn := Button.new()
+		btn.text = String(md.display_name).to_upper() if md != null else "?"
+		btn.add_theme_font_size_override("font_size", 12)
+		btn.pressed.connect(func(): squad_slot_selected.emit(idx))
+		col.add_child(btn)
+		var wl := Label.new()
+		wl.text = " / ".join(_gun_names(m))
+		wl.add_theme_font_size_override("font_size", 8)
+		wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(wl)
+
+## The short names of the weapons a display mech carries (the catalog's).
+func _gun_names(m: Node) -> Array:
+	var names: Array = []
+	for w in m.get_weapons():
+		var p := String(w.scene_file_path)
+		var nm := p.get_file().get_basename()
+		for e in _Lobby.WEAPON_CATALOG:
+			if e["path"] == p:
+				nm = e["name"]
+		names.append(nm)
+	return names
 
 const _Lobby := preload("res://scripts/Lobby.gd")
 
@@ -780,15 +856,23 @@ func _mini_bay(card: Node, md: Resource, weapon_paths: Array) -> Array:
 	vp.add_child(cam)
 	cam.look_at_from_position(Vector3(0.0, 2.6, 8.0) * maxf(1.0, md.body_scale), Vector3(0.0, 1.5 * md.body_scale, 0.0))
 	cam.current = true  # not the mech's own chase camera
-	var names: Array = []
-	for w in m.get_weapons():
-		var p := String(w.scene_file_path)
-		var nm := p.get_file().get_basename()
-		for e in _Lobby.WEAPON_CATALOG:
-			if e["path"] == p:
-				nm = e["name"]
-		names.append(nm)
-	return names
+	return _gun_names(m)
+
+# T773 (user 2026-12-15: "Frozen should get a blue hud overlay at high levels of freeze." + "Like the damaged tint,
+# but blue."): DamageFlash's twin in ice blue, from FROST_OVERLAY_FROM up to the damage tint's TINT_A frozen solid
+const FROST_OVERLAY_FROM := 0.5
+var _frost_tint: ColorRect
+
+func _frost_overlay(lv: float) -> void:
+	var k := clampf((lv - FROST_OVERLAY_FROM) / (1.0 - FROST_OVERLAY_FROM), 0.0, 1.0)
+	if _frost_tint == null:
+		if k <= 0.0:
+			return
+		_frost_tint = damage_flash.duplicate() as ColorRect
+		_frost_tint.name = "FrostTint"
+		_frost_tint.color = Color(0.35, 0.7, 1.0)
+		damage_flash.add_sibling(_frost_tint)
+	_frost_tint.modulate.a = k * TINT_A
 
 func hide_squad_picker_mp() -> void:
 	if _squad_picker != null and is_instance_valid(_squad_picker):
@@ -976,6 +1060,7 @@ func _update_boost_status() -> void:
 	if fr.visible:  # T682: as deep as the frost is
 		fr.text = "FROSTED -%d%% SPEED" % maxi(1, roundi((1.0 - Mech.FROST_SLOW_K) * float(_player_mech.get("frost_lv")) * 100.0))
 	any = any or fr.visible
+	_frost_overlay(float(_player_mech.get("frost_lv")) if fr.visible else 0.0)
 	if not any or minimap == null or not minimap.visible:
 		boost_status.visible = false
 		return

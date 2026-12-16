@@ -135,7 +135,7 @@ func _start_mg_loop() -> void:
 		return
 	if _loop_player == null:
 		_loop_player = AudioStreamPlayer3D.new()
-		_loop_player.bus = "SFX"
+		_loop_player.bus = SoundManager.bus_for("machinegun_fire")  # T762
 		_loop_player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		_loop_player.unit_size = 10.0
 		_loop_player.max_distance = 80.0

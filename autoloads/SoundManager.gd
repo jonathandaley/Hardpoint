@@ -73,7 +73,32 @@ const _MUSIC_PATHS: Dictionary = {  # T719: tools/audio/music_prep.py makes them
 
 var _streams: Dictionary = {}
 
-# Buses (Master / UI / SFX / Ambience / Music): Game.apply_volumes (T433) makes and sets them.
+# Buses (Master / UI / SFX / Ambience / Music, T762: SFX's groups): Game.apply_volumes (T433) makes and sets them.
+
+## T762: the mixer group a key plays on (Game.VOLUME_BUSES); anything unlisted plays on SFX itself.
+const GROUP_KEYS := {
+	"Guns": ["rifle_fire", "shotgun_fire", "machinegun_fire", "sniper_fire", "patience_shot"],
+	"Launchers": ["missile_launch", "rocket_launch", "aerial_strike", "orbital_ping", "mortar_fire"],
+	"Beams": ["laser_loop", "arc_loop", "flamer_loop", "rime_loop"],
+	"Impacts": ["hit_impact", "damage_hit", "missile_explosion", "mech_death", "eject_pop", "eject_whoosh"],
+	"Abilities": ["dash", "charge_start", "charge_loop", "jump_heal", "cloak_on", "cloak_off", "anchor_lock",
+		"anchor_release", "repair_on", "repair_loop", "aval_windup", "aval_land", "wall_raise", "wall_sink"],
+}
+## T764 (user 2026-12-15: "Rifle is too loud compared to the other weapons."): a key's level against its sample
+## (the rifle's sample peaks at -1.4 dB over 100 ms and it fires several times a second; the MG sits at -16).
+const KEY_DB := {"rifle_fire": -8.0}
+
+static func bus_for(key: String) -> StringName:
+	if key.begins_with("ui_"):
+		return &"UI"
+	if key.begins_with("footstep_") or key.begins_with("step_"):
+		return &"Footsteps"
+	if key.begins_with("servo_"):
+		return &"Servos"
+	for g in GROUP_KEYS:
+		if key in GROUP_KEYS[g]:
+			return StringName(g)
+	return &"SFX"
 
 const SFX_MAX_M := 80.0
 
@@ -95,10 +120,10 @@ func play_sfx(key: String, pos: Vector3 = Vector3.ZERO, broadcast: bool = false,
 		music_danger()  # T719
 	var player := AudioStreamPlayer3D.new()
 	player.stream = stream
-	player.bus = "SFX"
+	player.bus = bus_for(key)
 	player.position = pos
 	player.pitch_scale = pitch
-	player.volume_db = volume_db
+	player.volume_db = volume_db + float(KEY_DB.get(key, 0.0))
 	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 	player.unit_size = 10.0
 	player.max_distance = SFX_MAX_M
@@ -119,13 +144,17 @@ func _rpc_play_sfx(key: String, pos: Vector3) -> void:
 func play_sfx_2d(key: String, volume_db: float = 0.0, broadcast: bool = false) -> void:
 	if broadcast and multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		_rpc_play_sfx_2d.rpc(key, volume_db)
+	if key == "ui_click":  # T759: the button hook and a handler's own click in one frame: one click
+		if _click_frame == Engine.get_process_frames():
+			return
+		_click_frame = Engine.get_process_frames()
 	var stream := _load_sfx(key)
 	if stream == null:
 		return
 	var player := AudioStreamPlayer.new()
 	player.stream = stream
-	player.bus = "UI" if key.begins_with("ui_") else "SFX"  # T433
-	player.volume_db = volume_db
+	player.bus = bus_for(key)  # T433, T762
+	player.volume_db = volume_db + float(KEY_DB.get(key, 0.0))
 	get_tree().root.add_child(player)
 	player.play()
 	player.finished.connect(player.queue_free)
@@ -255,8 +284,15 @@ func _apply_music_volumes() -> void:
 # T746 (user 2026-12-13: "Make the game music continue in the pause menu."): a single-player pause pauses the tree;
 # the music players are this node's children, so this node runs on regardless. The SFX players hang off the root
 # and still pause with the match.
+var _click_frame := -1
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# T759 (HUMAN_FOUND 2026-12-15: "The back buttons don't make any noise."): every button clicks when pressed --
+	# the clicks were played by hand in each handler and the back buttons' handlers had none
+	get_tree().node_added.connect(func(n: Node) -> void:
+		if n is BaseButton:
+			(n as BaseButton).pressed.connect(play_sfx_2d.bind("ui_click")))
 
 func _process(delta: float) -> void:
 	_music_t += delta

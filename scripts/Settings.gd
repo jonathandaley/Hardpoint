@@ -191,7 +191,14 @@ func _build_graphics_page() -> void:
 const VOLUME_INFO := {
 	"Master": "Everything below at once.",
 	"UI": "Menu and button clicks.",
-	"SFX": "Everything in a match: guns, hits, explosions, footsteps, abilities, the reload sound.",
+	"SFX": "Everything in a match: all the groups under it at once, plus the reload sound.",
+	"Guns": "Rifle, machine gun, shotgun, sniper and Patience shots.",
+	"Launchers": "Missiles, rockets, the mortar and orbital / aerial strikes.",
+	"Beams": "Laser, arc, flamer and Rime loops while they fire.",
+	"Impacts": "Hits on mechs, explosions, mech deaths and the escape pod.",
+	"Abilities": "Dash, charge, jump, cloak, anchor, repair, avalanche and wall sounds.",
+	"Footsteps": "Every mech's footsteps and the floor texture under them.",
+	"Servos": "The whir as each leg lifts.",
 	"Ambience": "Map background sounds (wind, machinery). No map has any yet.",
 	"Music": "The title, hangar and lobby music, and the match music (calm and combat).",
 }

@@ -49,12 +49,22 @@ var _bounds := {}           # bay -> AABB of its mech, in this node's space
 var _gantries: Array = []   # per bay: the overhead parts (beam, arm, lamp, light, cables)
 var _posts: Array = []      # per bay: its two posts
 
+# T765 (user 2026-12-15: "The picker should look like the hangar, just not a repair bay and instead in the side of the
+# frigate."): `launch` -- the same bay as the frigate's launch bay (LaunchBay): no repair dressing (all downlights
+# cool, no umbilicals, no conveyor, no drones) and a long window onto space in the back wall (WINDOW_Y / WINDOW_H,
+# the ribs its mullions); LaunchBay adds the shutter, the hatches and the planet.
+var launch := false
+const WINDOW_Y := 3.0
+const WINDOW_H := 3.0
+
 func _ready() -> void:
-	fancy = bool(Game.settings.get("fancy_hangar", true))
+	fancy = bool(Game.settings.get("fancy_hangar", true)) and not launch
 	_rng.seed = 254
 	_room()
 	for i in BAYS:
 		_bay(i, (float(i) - (BAYS - 1) * 0.5) * SPACING)
+	if launch:
+		return
 	_conveyor()
 	_deck()
 	if fancy:
@@ -152,14 +162,20 @@ func _room() -> void:
 	floor_mat.uv1_scale = Vector3(24, 12, 1)
 	floor_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	_box(Vector3(26, 0.1, 14), Vector3(0, -0.05, -1.0), floor_mat)
-	_box(Vector3(28, 10, 0.4), Vector3(0, 4.0, -5.2), _mat(Color("#151821")))
+	if launch:  # the wall above and below the window
+		var lo := WINDOW_Y - WINDOW_H * 0.5
+		var hi := WINDOW_Y + WINDOW_H * 0.5
+		_box(Vector3(28, lo + 1.0, 0.4), Vector3(0, (lo - 1.0) * 0.5, -5.2), _mat(Color("#151821")))
+		_box(Vector3(28, 9.0 - hi, 0.4), Vector3(0, (hi + 9.0) * 0.5, -5.2), _mat(Color("#151821")))
+	else:
+		_box(Vector3(28, 10, 0.4), Vector3(0, 4.0, -5.2), _mat(Color("#151821")))
 	for k in 10:  # wall ribs
 		_box(Vector3(0.35, 10, 0.3), Vector3(-13.5 + k * 3.0, 4.0, -4.9), _mat(STEEL_2))
 	_box(Vector3(28, 0.45, 0.6), Vector3(0, 5.2, -4.6), _mat(STEEL_3))   # girder
 	_box(Vector3(28, 0.12, 0.2), Vector3(0, 0.6, -4.95), _mat(Color("#f7c948"), true, 0.25))  # hazard strip
 
 func _bay(i: int, x: float) -> void:
-	var repairing := i in REPAIRING
+	var repairing := i in REPAIRING and not launch
 	var beam_y := BEAM_Y
 	var gan := Node3D.new()  # T748: everything overhead, raised as one over a tall mech
 	gan.name = "Gantry%d" % i
@@ -215,6 +231,8 @@ func _bay(i: int, x: float) -> void:
 	_pools.append(pm)
 	if repairing:
 		_repair_pools.append(pm)
+	if launch:  # T765: no umbilicals in the launch bay
+		return
 	var cables := Node3D.new()
 	cables.name = "Cables"
 	gan.add_child(cables)

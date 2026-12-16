@@ -152,8 +152,9 @@ func _ready() -> void:
 	if float(n.get("slow_s")) <= 0.0:
 		bad.append("N isn't slowed (slow_s 0)")
 	Game.settings["camera_shake"] = true
-	if absf(slowed - ws_n * Mech.STOMP_SLOW_K) > 0.01:
-		bad.append("N walks at %.2f after the stomp (want %.2f)" % [slowed, ws_n * Mech.STOMP_SLOW_K])
+	# T774 (user: "Kanch should also fully freeze on impact."): frozen solid, not just stomp's slow
+	if float(n.get("frost_lv")) < 0.99 or slowed > 0.01:
+		bad.append("N walks at %.2f after the stomp, frost %.2f (want frozen solid: 0, 1)" % [slowed, float(n.get("frost_lv"))])
 	if absf(float(f.get("walk_speed")) - float(f.get("base_walk_speed"))) > 0.01 and float(f.get("terrain_speed")) == 1.0:
 		bad.append("F (out of reach) slowed")
 	# T478: stomped, N's hits deal x STOMP_WEAKEN_K; after the slow, full again

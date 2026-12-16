@@ -183,7 +183,7 @@ func _start_loop() -> void:
 		return
 	if _loop_player == null:
 		_loop_player = AudioStreamPlayer3D.new()
-		_loop_player.bus = "SFX"
+		_loop_player.bus = SoundManager.bus_for("rime_loop")  # T762
 		_loop_player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		_loop_player.unit_size = 10.0
 		_loop_player.max_distance = 80.0
@@ -194,4 +194,4 @@ func _start_loop() -> void:
 	_loop_player.play()
 
 func damage_text() -> String:
-	return "%s a tick  + frost builds to %d%% speed in %s s, thaws in %s s" % [num(damage), roundi(Mech.FROST_SLOW_K * 100.0), num(build_s), num(Mech.FROST_THAW_S)]
+	return "%s a tick  + frost builds to %d%% speed in %s s, thaws in %s s" % [num(damage), roundi(Mech.FROST_SLOW_K * 100.0), num(build_s), num(Mech.FROST_THAW_S)]  # T771: 0% -- frozen
