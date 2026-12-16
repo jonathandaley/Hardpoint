@@ -14,6 +14,11 @@ const HOLD_MAX_S := 15.0  # never stuck behind a bake that doesn't finish
 const LIFE_MAX_S := 60.0  # nor behind a load whose arena never arrived (a match aborted mid-load)
 var _life := 0.0
 var _holding := false
+var _stars: Control
+var _box: Control
+var _frigate: Node = null
+var outro := DisplayServer.get_name() != "headless"  # T788: the zoom + door (tests skip the extra second; a probe sets it)
+var _outro_t := -1.0
 
 func _init() -> void:
 	layer = 120
@@ -27,9 +32,12 @@ func _ready() -> void:
 	(stars.material as ShaderMaterial).shader = preload("res://shaders/starfield.gdshader")
 	stars.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(stars)
+	_stars = stars
 	if bool(Game.settings.get("cinematics", true)):  # T753: the frigate cruising past, behind the bar
-		stars.add_child(load("res://scripts/FrigateView.gd").new("fly"))
+		_frigate = load("res://scripts/FrigateView.gd").new("fly")
+		stars.add_child(_frigate)
 	var box := VBoxContainer.new()
+	_box = box
 	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	box.offset_left = -150.0
 	box.offset_right = 150.0
@@ -81,6 +89,15 @@ func _process(delta: float) -> void:
 	if _life > LIFE_MAX_S:
 		queue_free()
 		return
+	if _outro_t >= 0.0:  # T788: zooming on the bay door; the screen fades out as it opens, onto the picker
+		_outro_t += delta
+		const FV := preload("res://scripts/FrigateView.gd")
+		_stars.modulate.a = 1.0 - smoothstep(FV.ZOOM_S + FV.OPEN_S * 0.25, FV.ZOOM_S + FV.OPEN_S + 0.1, _outro_t)
+		if _stars.modulate.a < 0.5:
+			_stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if _stars.modulate.a <= 0.0:
+			queue_free()
+		return
 	if _frames_left > 0:
 		_frames_left -= 1
 		if _frames_left == 0:
@@ -94,4 +111,9 @@ func _process(delta: float) -> void:
 		_holding = false
 		_until = Callable()
 		set_step(1.0, "")
-		_frames_left = 2
+		if _frigate != null and is_instance_valid(_frigate) and outro:
+			_outro_t = 0.0
+			_box.visible = false
+			_frigate.call("zoom_in")
+		else:
+			_frames_left = 2

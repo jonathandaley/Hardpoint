@@ -25,5 +25,5 @@ void fragment() {
 			col = max(col, tint * b);
 		}
 	}
-	COLOR = vec4(col, 1.0);
+	COLOR = vec4(col, COLOR.a);  // T788: the modulate alpha fades it (the loading screen fading onto the picker)
 }

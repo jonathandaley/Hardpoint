@@ -13,6 +13,15 @@ var _vp: SubViewport
 var _cam: Camera3D
 var _ship: Node3D
 var _t := 0.0
+# T788 (user 2026-12-16: "The loading screen frigate flyby: the camera zooms in on its flank, then the hangar door opens
+# into the mech picker."): zoom_in() -- the camera closes on the bay door (ZOOM_S), its two leaves slide apart (OPEN_S);
+# LoadingScreen fades out over the opening, onto the picker (the bay inside).
+const ZOOM_S := 0.7
+const OPEN_S := 0.45
+const DOOR_AT := Vector3(-2.06, 0.0, -1.0)  # the bay door's middle on the port flank, ship space
+const CAM_HOME := Vector3(-40.0, -4.0, 0.0)
+var _zoom_t := -1.0
+var _leaves: Array[Node3D] = []
 func _init(v := "fly") -> void:
 	view = v
 	name = "FrigateView"
@@ -95,7 +104,6 @@ func _frigate() -> Node3D:
 	_box(s, Vector3(2.0, 1.6, 3.2), Vector3(0, 1.9, 4.6), hull)             # bridge tower
 	_box(s, Vector3(2.2, 0.35, 0.6), Vector3(0, 2.2, 3.0), _mat(Color(0.6, 0.85, 1.0), 2.5))  # bridge windows
 	_box(s, Vector3(0.12, 0.9, 4.2), Vector3(-2.02, 0.0, -1.0), _mat(Color(1.0, 0.75, 0.3), 2.0))  # hangar bay light
-	_box(s, Vector3(0.1, 1.6, 4.0), Vector3(-2.04, 0.0, -1.0), dark)       # bay door
 	for x in [-1.3, 0.0, 1.3]:
 		var eng := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
@@ -117,6 +125,9 @@ func _frigate() -> Node3D:
 func _build_fly() -> void:
 	_ship = _merged(_frigate())  # T784: ~25 boxes -> one mesh per material (6 draws)
 	_vp.add_child(_ship)
+	var dark := _mat(Color(0.18, 0.2, 0.24))
+	for side in [-1.0, 1.0]:  # T788: the bay door, two leaves (opened by zoom_in)
+		_leaves.append(_box(_ship, Vector3(0.1, 1.6, 2.0), DOOR_AT + Vector3(0.0, 0.0, side), dark))
 	_planet(Vector3(320, -230, -60), 220.0)  # T782: its limb across the lower frame
 
 ## T784 (user 2026-12-16: "Make sure draw calls, etc for all the new stuff is optimized."): the ship's parts folded
@@ -143,7 +154,16 @@ func _merged(src: Node3D) -> Node3D:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _zoom_t >= 0.0:
+		_zoom_t += delta
 	_step(_t)
+
+func zoom_in() -> void:
+	_zoom_t = 0.0
+
+## How far the door is open, 0..1.
+func door_open() -> float:
+	return smoothstep(ZOOM_S, ZOOM_S + OPEN_S, _zoom_t) if _zoom_t >= 0.0 else 0.0
 
 ## T782 (user 2026-12-16: "The ship should fly from right to left instead of rotating."): a still camera off the port
 ## flank (the lit hangar bay toward it); the ship crosses right to left, bow first, with a slow swell in its flight,
@@ -155,5 +175,10 @@ func _step(t: float) -> void:
 	var u := fmod(t, CROSS_S) / CROSS_S
 	_ship.position = Vector3(0, 0.8 * sin(t * 0.9), lerpf(CROSS_M * 0.5, -CROSS_M * 0.5, u))
 	_ship.rotation = Vector3(0.03 * sin(t * 0.9 + 0.6), 0.0, 0.04 * sin(t * 0.7))
-	_cam.position = Vector3(-40.0, -4.0, 0.0)
-	_cam.look_at(Vector3(0, 2.0, 0))
+	var k := smoothstep(0.0, ZOOM_S, _zoom_t) if _zoom_t >= 0.0 else 0.0
+	var door := _ship.to_global(DOOR_AT)
+	_cam.position = CAM_HOME.lerp(door + Vector3(-2.8, 0.0, 0.0), k)  # the door and its frame fill the view
+	_cam.look_at(Vector3(0, 2.0, 0).lerp(door, k))
+	var o := door_open()
+	for i in _leaves.size():
+		_leaves[i].position.z = DOOR_AT.z + (-1.0 if i == 0 else 1.0) * (1.0 + 2.0 * o)

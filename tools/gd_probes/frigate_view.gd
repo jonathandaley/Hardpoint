@@ -40,6 +40,33 @@ func _ready() -> void:
 	if x1 > x0 - 2.0 or not cam.global_transform.is_equal_approx(cam_at):
 		_fail("the frigate isn't crossing right to left under a still camera (screen x %.0f -> %.0f)" % [x0, x1])
 		return
+	# T788 (user: "the camera zooms in on its flank, then the hangar door opens into the mech picker"): once loaded
+	# the camera closes on the bay door, the door opens, and only then does the screen fade away
+	ls.set("outro", true)
+	ls.call("hold_until", func() -> bool: return true, "")
+	var t := 0.0
+	var near_door := false
+	var opened := false
+	var faded := false
+	while is_instance_valid(ls) and t < 4.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if not is_instance_valid(ls):
+			break
+		var door: Vector3 = ship.to_global(fly.get("DOOR_AT"))
+		near_door = near_door or cam.global_position.distance_to(door) < 4.0
+		opened = opened or float(fly.call("door_open")) >= 1.0
+		faded = faded or (ls.get_child(0) as CanvasItem).modulate.a < 0.9
+		if t < 0.6 and faded:
+			_fail("the loading screen faded before the camera reached the bay door (%.2f s)" % t)
+			return
+	if not near_door or not opened or not faded or is_instance_valid(ls):
+		_fail("loading done: near the door %s, door opened %s, faded %s, screen gone %s (after %.1f s)" % [near_door, opened, faded, not is_instance_valid(ls), t])
+		return
+	print("[probe] frigate_view: zoom + door + fade, screen gone %.2f s after the load" % t)
+	ls = load("res://scripts/LoadingScreen.gd").new()
+	get_tree().root.add_child(ls)
+	await get_tree().process_frame
 	ls.queue_free()
 	Game.settings["cinematics"] = false
 	ls = load("res://scripts/LoadingScreen.gd").new()
