@@ -98,39 +98,23 @@ def save(name, s):
 
 
 def build():
-    thr1, thr3, thr4 = load("thrusterFire_001"), load("thrusterFire_003"), load("thrusterFire_004")
+    # T776 (user 2026-12-16: "Most of the ability sounds don't make any sense"): only the kept ones are cut from the
+    # pack now -- Heron's activation, Pegasus, the avalanche impact, the death and the eject rocket; the rest are
+    # synthesized by ability_synth.py. "Remove the eject-pop sound entirely": gone.
+    from ability_synth import snow_blast
+    thr3 = load("thrusterFire_003")
     out = {}
-    # SWIFT dash: a short bright thruster burst
-    out["dash"] = norm(fade(highpass(pitch(cut(thr4, 1.3, 1.9), 1.6), 300), 0.004, 0.12))
-    # TAURUS charge: a thruster kick into a low engine loop (while charging)
-    out["charge_start"] = norm(fade(highpass(cut(thr1, 1.2, 1.9), 120), 0.004, 0.25))
-    out["charge_loop"] = norm(seam(cut(load("spaceEngineLow_001"), 0.0, 5.0)))
     # PEGASUS jump heal: a thruster kick + a rising force-field chime (the heal)
     ff2 = trim_lead(load("forceField_002"))
     out["jump_heal"] = norm(fade(mix((cut(thr3, 1.2, 1.7), 1.0, 0.0), (pitch(ff2, 1.3), 0.5, 0.08)), 0.004, 0.15))
-    # CESH stealth: the shimmer swells in (reversed) / out (forward)
-    ff4 = trim_lead(load("forceField_004"))
-    out["cloak_on"] = norm(fade(trim_lead(list(reversed(pitch(ff4, 0.85)))), 0.01, 0.05))
-    out["cloak_off"] = norm(fade(pitch(ff4, 0.85), 0.004, 0.1))
-    # DENALI anchor: a heavy clank + a hydraulic hiss (lock) / the hiss alone, lower (release)
-    out["anchor_lock"] = norm(fade(mix((load("impactMetal_002"), 1.0, 0.0), (trim_lead(load("doorClose_000")), 0.35, 0.05)), 0.002, 0.1))
-    out["anchor_release"] = norm(fade(pitch(load("doorOpen_000"), 0.8), 0.004, 0.1), -20.0)
-    # HERON field repair: a chirp as the drone starts, then its hum (loop while it runs)
+    # HERON field repair: a chirp as the drone starts (its hum: ability_synth.repair_loop)
     out["repair_on"] = norm(fade(cut(load("computerNoise_001"), 0.0, 0.45), 0.004, 0.1))
-    out["repair_loop"] = norm(seam(cut(load("engineCircular_002"), 0.0, 5.0)))
-    # KANCHENJUNGA avalanche: the windup + leap whoosh (rising) / the landing: a deep boom + debris
-    out["aval_windup"] = norm(fade(highpass(pitch(cut(load("spaceEngineLarge_002"), 0.3, 1.3), 1.4), 150), 0.05, 0.15))
-    out["aval_land"] = norm(fade(mix((load("impactMetal_001"), 1.0, 0.0),
-                                    (highpass(load("explosionCrunch_002"), 120), 0.6, 0.0)), 0.002, 0.3))
-    # EIGER wall: a force-field thunk as it rises / lower as it sinks
-    ff1 = trim_lead(load("forceField_001"))
-    out["wall_raise"] = norm(fade(highpass(mix((ff1, 1.0, 0.0), (load("impactMetal_003"), 0.5, 0.0)), 90), 0.002, 0.15))
-    out["wall_sink"] = norm(fade(pitch(trim_lead(load("forceField_003")), 0.75), 0.004, 0.2), -19.0)
-    # T716 death / eject beats (all at the death: it is instant). The pod: a two-beep warning alarm with the
-    # pyro bang under it, then the rocket's whoosh riding the canister. The wreck: a deep boom + metal debris.
-    beep = fade(pitch(load("laserRetro_004"), 0.8), 0.003, 0.04)
-    out["eject_pop"] = norm(fade(mix((beep, 0.35, 0.0), (beep, 0.35, 0.18),
-                                     (highpass(cut(load("explosionCrunch_002"), 0.0, 0.35), 200), 1.0, 0.04)), 0.002, 0.08))
+    # KANCHENJUNGA avalanche landing: the deep boom + debris (the drop pod's impact keeps just that: pod_land) and,
+    # T776 ("more hissy (snowstorm) but also keep the rumble"), the snow blast over it
+    boom = fade(mix((load("impactMetal_001"), 1.0, 0.0), (highpass(load("explosionCrunch_002"), 120), 0.6, 0.0)), 0.002, 0.3)
+    out["pod_land"] = norm(boom)
+    out["aval_land"] = norm(fade(mix((boom, 1.0, 0.0), (snow_blast(), 0.8, 0.0)), 0.002, 0.4))
+    # T716 death beats: the rocket's whoosh riding the eject canister; the wreck: a deep boom + metal debris
     out["eject_whoosh"] = norm(fade(highpass(cut(load("thrusterFire_002"), 1.2, 2.5), 150), 0.03, 0.5), -19.0)
     out["death_boom"] = norm(fade(mix((trim_lead(load("lowFrequency_explosion_000")), 1.0, 0.0),
                                       (load("explosionCrunch_000"), 0.6, 0.0),

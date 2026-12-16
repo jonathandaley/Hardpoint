@@ -206,6 +206,7 @@ const VOLUME_INFO := {
 # T433: AUDIO -- a volume slider per bus (Game.VOLUME_BUSES); master moved here from the main page.
 func _build_audio_page() -> void:
 	var box := _build_page("Audio", "AUDIO")
+	var sliders := {}  # setting -> slider (T777's reset)
 	for bv in Game.VOLUME_BUSES:
 		var row := HBoxContainer.new()
 		row.name = "Vol" + bv[0]
@@ -222,6 +223,7 @@ func _build_audio_page() -> void:
 		sl.step = 0.05
 		sl.value = float(Game.settings.get(bv[1], 1.0))
 		row.add_child(sl)
+		sliders[bv[1]] = sl
 		var val := Label.new()
 		val.text = "%d%%" % roundi(sl.value * 100.0)
 		val.add_theme_font_size_override("font_size", 14)
@@ -254,6 +256,17 @@ func _build_audio_page() -> void:
 		row.add_child(ib)
 		row.move_child(ib, 1)  # just after the name, as in the hangar
 		box.add_child(tip)
+	# T777 (user 2026-12-16: "Add a 'reset to default' button in the audio settings."): every volume back to how it
+	# shipped (each slider's own handler applies and saves it)
+	var reset := Button.new()
+	reset.name = "ResetAudio"
+	reset.text = "RESET TO DEFAULT"
+	reset.add_theme_font_size_override("font_size", 14)
+	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	reset.pressed.connect(func() -> void:
+		for key in sliders:
+			(sliders[key] as HSlider).value = float(Game.setting_defaults.get(key, 1.0)))
+	box.add_child(reset)
 	_build_toggle_section(box, "RELOAD SOUND", "reload_sound", "ReloadSnd")  # T717: clunk when the magazine is full
 
 ## A sub-page of Settings (`<name>Page`, opened by `<name>Button` next to CONTROLS); returns its box.

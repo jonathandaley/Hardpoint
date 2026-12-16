@@ -3010,7 +3010,7 @@ func _rpc_ability_deactivated(slot: int) -> void:
 # the jump heal's activation). The charge and the repair drone hum while they run. A stealthed mech is silent
 # except its own cloak going on / off. Stand-ins cut from the Kenney Sci-fi pack (tools/audio/ability_sounds.py).
 const ABILITY_SFX_DB := -4.0
-const ABILITY_LOOP_DB := -12.0
+const ABILITY_LOOP_DB := -6.0  # T777: under the mix's loop level (was -12 on untrimmed files)
 const ABILITY_HEAR_M := 60.0
 var _ab_seen := {}  # edge key -> the state last seen
 var _ab_loop: AudioStreamPlayer3D = null
@@ -3054,7 +3054,7 @@ func _ability_sounds() -> void:
 			_ab_loop = AudioStreamPlayer3D.new()
 			_ab_loop.stream = st
 			_ab_loop.bus = &"Abilities"  # T762
-			_ab_loop.volume_db = ABILITY_LOOP_DB
+			_ab_loop.volume_db = ABILITY_LOOP_DB + SoundManager.trim(want)  # T777
 			_ab_loop.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 			_ab_loop.unit_size = 10.0
 			_ab_loop.max_distance = ABILITY_HEAR_M
@@ -3069,14 +3069,20 @@ func _ability_sounds() -> void:
 # under the thud (FLOOR_STEP's layer: step_<layer>_*, STEP_LAYER_DB below the step), and a servo whir plays
 # as each leg lifts (BipedLegs.lifted), pitched by weight class and kept under the steps.
 const STEP_SOUND := {"light": [1.0, -14.0, 0.0],  # T726: quieter (they step often)
-	 "medium": [1.0, -6.0, 0.0], "heavy": [1.0, -3.0, 0.004]}  # pitch, dB, shake rad
+	 "medium": [1.0, -7.0, 0.0], "heavy": [1.0, -5.0, 0.004]}  # pitch, dB, shake rad (T777: on the mix's trimmed files)
 # T763 (user 2026-12-15: "The floor-specific noises on metal are too high-pitched."): metal's thud was the highest
 # (1.12) and its clang layer ran at full pitch -- now 0.92 and the layer at 0.7 (the optional 4th: layer pitch).
 const FLOOR_STEP := {"metal": [0.92, 2.0, "metal", 0.7], "concrete": [1.04, 0.0, "grit"], "rock": [1.0, 0.0, "grit"],
 	"dirt": [0.95, -1.5, "dirt"], "sand": [0.9, -4.0, "soft"], "snow": [0.88, -4.0, "soft"], "mud": [0.82, -2.0, "wet"],
 	"ice": [1.15, 0.0, "ice"], "water": [0.75, 0.0, "wet"]}  # pitch, dB, surface layer[, layer pitch]
 const STEP_LAYER_DB := -6.0
-const SERVO_SOUND := {"light": [1.35, -26.0], "medium": [1.0, -18.0], "heavy": [0.75, -15.0]}  # pitch, dB
+const STEP_LAYER_TAKES := 5  # tools/audio/footstep_sounds.py LAYER_TAKES
+var _layer_take := 0
+
+func next_layer_take() -> int:  # T776: any take but the last one
+	_layer_take = (_layer_take + 1 + randi() % (STEP_LAYER_TAKES - 1)) % STEP_LAYER_TAKES
+	return _layer_take
+const SERVO_SOUND := {"light": [1.35, -22.0], "medium": [1.0, -15.0], "heavy": [0.75, -12.0]}  # pitch, dB (T777: trimmed files)
 const SERVO_HEAR_M := 25.0
 const STEP_HEAR_M := 40.0
 const STEP_SHAKE_M := 20.0
@@ -3097,8 +3103,10 @@ func _on_step(_side: int) -> void:
 	SoundManager.play_sfx("footstep_%s_%d" % [step_weight, randi() % 3], global_position, false,
 		w[0] * f[0] * randf_range(0.94, 1.06), w[1] + f[1])
 	if f[2] != "":
-		SoundManager.play_sfx("step_%s_%d" % [f[2], randi() % 2], global_position, false,
-			(float(f[3]) if f.size() > 3 else 1.0) * randf_range(0.94, 1.06), w[1] + STEP_LAYER_DB)
+		# T776 (user: "Floor-specifics are ok, increase the variation."): one of STEP_LAYER_TAKES, never the last
+		# one again, pitched wider
+		SoundManager.play_sfx("step_%s_%d" % [f[2], next_layer_take()], global_position, false,
+			(float(f[3]) if f.size() > 3 else 1.0) * randf_range(0.88, 1.12), w[1] + STEP_LAYER_DB)
 	if w[2] > 0.0 and cam != null and d < STEP_SHAKE_M:
 		var n: Node = cam
 		while n != null and not n.has_method("apply_camera_shake"):

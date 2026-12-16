@@ -50,9 +50,39 @@ func _ready() -> void:
 			cfg.load("user://settings.cfg")
 			if absf(float(cfg.get_value("settings", bv[1], -1.0)) - 0.25) > 0.001:
 				bad.append("%s not saved (%s)" % [bv[1], cfg.get_value("settings", bv[1], null)])
+		# T777 (user 2026-12-16: "Add a 'reset to default' button in the audio settings."): every slider (all at 25%
+		# now) back to how it shipped, applied and saved
+		var reset := page.find_child("ResetAudio", true, false) as Button
+		if reset == null:
+			bad.append("no RESET TO DEFAULT on the AUDIO page")
+		else:
+			reset.pressed.emit()
+			var cfg := ConfigFile.new()
+			cfg.load("user://settings.cfg")
+			for bv in Game.VOLUME_BUSES:
+				var want := float(Game.setting_defaults[bv[1]])
+				var i := AudioServer.get_bus_index(bv[0])
+				if absf(float(Game.settings[bv[1]]) - want) > 0.001 or absf(AudioServer.get_bus_volume_db(i) - linear_to_db(want)) > 0.01 \
+						or absf(float(cfg.get_value("settings", bv[1], -1.0)) - want) > 0.001:
+					bad.append("RESET TO DEFAULT left %s at %s (want %s, applied and saved)" % [bv[2], Game.settings[bv[1]], want])
 		for k in keep:
 			Game.settings[k] = keep[k]
 		Game.apply_volumes()
+	# T777 (user: "work on the mix ... all the sound levels should make sense with no modification"): every sound
+	# has its role's trim (tools/audio/mix.py), landing within reach of its role's level, and a limiter guards Master
+	var mix: Dictionary = load("res://audio/mix_trims.gd").TRIMS
+	for key in SoundManager._SFX_PATHS:
+		if key in ["theme", "hangar", "match", "combat", "countdown"] or not ResourceLoader.exists(SoundManager._SFX_PATHS[key]):
+			continue
+		if not mix.has(key):
+			bad.append("%s has no mix trim (run tools/audio/mix.py)" % key)
+		elif absf(float(mix[key][1]) + float(mix[key][0]) - float(mix[key][2])) > 6.0:
+			bad.append("%s sits %.1f dB off its role's level" % [key, float(mix[key][1]) + float(mix[key][0]) - float(mix[key][2])])
+	var lim := false
+	for e in AudioServer.get_bus_effect_count(0):
+		lim = lim or AudioServer.get_bus_effect(0, e) is AudioEffectHardLimiter
+	if not lim:
+		bad.append("no limiter on the Master bus")
 		Game.save_settings()
 	# T762 (user 2026-12-15: "Maybe just a separate slider?" for footsteps + "audio needs a lot more sliders in general"):
 	# footsteps, servos and each effect group have their own slider and bus under EFFECTS

@@ -231,7 +231,7 @@ func _step(t: float) -> void:
 
 func _impact() -> void:
 	mech.visible = true  # seen in the opening pod; still staged (no collision, not a target) till _rpc_land
-	SoundManager.play_sfx("aval_land", _land, false, lerpf(1.25, 0.65, _weight), 2.0)
+	SoundManager.play_sfx("pod_land", _land, false, lerpf(1.25, 0.65, _weight), 2.0)
 	if local:
 		_shake = lerpf(RIDER_SHAKE_MIN, RIDER_SHAKE_MAX, _weight)
 		if mech.has_method("apply_camera_shake"):

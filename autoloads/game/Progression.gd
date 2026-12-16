@@ -125,6 +125,8 @@ var settings: Dictionary = {
 	"record_matches": false,  # T389: the T157 session recorder on a player's machine (Settings, for bug reports)
 	"reload_sound": true,  # T717: AUDIO > RELOAD SOUND (a clunk when your magazine is full again)
 }
+## T777: the settings as shipped (the AUDIO page's RESET TO DEFAULT reads its volumes)
+var setting_defaults: Dictionary = settings.duplicate()
 
 # M0.1: central seeded RNG for all gameplay randomness (weapon spread, etc.).
 # Seeded from the match_seed in Match.start() (MP: the _rpc_match_start payload) so the server
@@ -506,3 +508,9 @@ func apply_volumes() -> void:
 		if i > 0:
 			AudioServer.set_bus_send(i, bv[3])
 		AudioServer.set_bus_volume_db(i, linear_to_db(float(settings.get(bv[1], 1.0))))
+	# T777 (the mix): a limiter on Master catches the summed peaks, so quiet, peaky sounds can be brought up to their
+	# role's level (tools/audio/mix.py lets a trim push a file's peak to +2 dBFS) without clipping
+	if AudioServer.get_bus_effect_count(0) == 0:
+		var lim := AudioEffectHardLimiter.new()
+		lim.ceiling_db = -0.5
+		AudioServer.add_bus_effect(0, lim)

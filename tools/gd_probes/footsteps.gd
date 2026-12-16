@@ -129,5 +129,22 @@ func _ready() -> void:
 	await _walk(3.0)
 	if _sounds.is_empty() or not String(_sounds[0][0]).begins_with("footstep_light_"):
 		_fail("as a Light: %s" % str(_sounds.slice(0, 2)))
+	# T776 (user 2026-12-16: "Floor-specifics are ok, increase the variation."): five takes per floor, never the same
+	# one twice running, all of them used
+	for fam in ["metal", "grit", "dirt", "soft", "ice", "wet"]:
+		for k in Mech.STEP_LAYER_TAKES:
+			if not SoundManager._SFX_PATHS.has("step_%s_%d" % [fam, k]):
+				_fail("no step_%s_%d take" % [fam, k])
+	var takes := {}
+	var prev := -1
+	for i in 60:
+		var t: int = m.call("next_layer_take")
+		if t == prev:
+			_fail("the same floor take played twice running")
+			break
+		prev = t
+		takes[t] = true
+	if Mech.STEP_LAYER_TAKES < 5 or takes.size() < Mech.STEP_LAYER_TAKES:
+		_fail("only %d floor takes in use (want 5)" % takes.size())
 	print("[probe] footsteps done (%d plants in 7 s, %d variants, layer %s, %d whirs, shake %.4f)" % [n, variants.size(), want, walked_servos, max_shake])
 	get_tree().quit(0)

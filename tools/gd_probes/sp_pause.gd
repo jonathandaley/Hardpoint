@@ -32,6 +32,34 @@ func _ready() -> void:
 		push_error("[probe] sp_pause: mechs moved while paused: %s" % str(moved))
 	if not arena.get_node("PauseMenu").visible:
 		push_error("[probe] sp_pause: pause menu not shown")
+	# T778 (HUMAN_FOUND 2026-12-16: "Audio settings should be available in pause menu."): AUDIO opens the AUDIO page
+	# over the paused match, its sliders work paused, Esc backs out to the pause menu (still paused)
+	var pm: Node = arena.get_node("PauseMenu")
+	var ab := pm.find_child("AudioButton", true, false) as Button
+	if ab == null:
+		push_error("[probe] sp_pause: no AUDIO on the pause menu")
+	else:
+		ab.pressed.emit()
+		await get_tree().process_frame
+		var page := pm.find_child("AudioPage", true, false) as Control
+		var sl: HSlider = page.find_child("VolMusic", true, false).get_node("Slider") if page != null else null
+		if page == null or not page.is_visible_in_tree() or sl == null:
+			push_error("[probe] sp_pause: AUDIO didn't open the audio page over the pause menu")
+		else:
+			var keep := sl.value
+			sl.value = 0.3
+			var bi := AudioServer.get_bus_index("Music")
+			if absf(AudioServer.get_bus_volume_db(bi) - linear_to_db(0.3)) > 0.01:
+				push_error("[probe] sp_pause: the music slider did nothing while paused")
+			sl.value = keep
+			var back := InputEventAction.new()
+			back.action = "ui_cancel"
+			back.pressed = true
+			Input.parse_input_event(back)
+			for i in 10:
+				await get_tree().physics_frame
+			if pm.find_child("PauseAudio", true, false) != null or not get_tree().paused or not (pm.get_node("Panel") as Control).visible:
+				push_error("[probe] sp_pause: Esc on the audio page didn't return to the (still paused) pause menu")
 	var esc := InputEventAction.new()  # resume the way a player does: Esc while paused
 	esc.action = "ui_cancel"
 	esc.pressed = true

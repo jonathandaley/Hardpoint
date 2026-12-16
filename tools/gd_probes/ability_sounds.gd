@@ -99,7 +99,9 @@ func _ready() -> void:
 	m.is_stealthy = false
 	await _expect("stealth off", ["cloak_off"])
 	m.invincible = false
-	m.call("_die")  # T716: the wreck's boom, the pod's alarm + pyro bang and its rocket's whoosh
-	await _expect("death", ["death_boom", "eject_pop", "eject_whoosh"])
+	m.call("_die")  # T716: the wreck's boom and the pod's rocket whoosh (T776: no eject pop)
+	await _expect("death", ["death_boom", "eject_whoosh"])
+	if "eject_pop" in _heard or SoundManager._SFX_PATHS.has("eject_pop"):
+		_fail("the eject pop still plays (user: \"Remove the eject-pop sound entirely.\")")
 	print("[probe] ability_sounds done")
 	get_tree().quit(0)
