@@ -99,9 +99,9 @@ var _shake_timer: float = 0.0
 var _shake_len := _SHAKE_DURATION  # T478: this shake's length (a stomp shakes longer)
 
 var walk_speed: float:
-	# T664: stomp's slow and RIME's don't stack -- the stronger one wins; T682: RIME's by its frost level
-	get: return base_walk_speed * _modifiers.get("walk_speed", 1.0) * terrain_speed \
-		* minf(STOMP_SLOW_K if slow_s > 0.0 else 1.0, lerpf(1.0, FROST_SLOW_K, frost_lv))
+	# T682: RIME's slow by its frost level. T775 (user 2026-12-16: "Stomp's additional slow should not apply to
+	# avalanche."): the avalanche's freeze (T774) is its only slow -- slow_s now carries just the weakening
+	get: return base_walk_speed * _modifiers.get("walk_speed", 1.0) * terrain_speed * lerpf(1.0, FROST_SLOW_K, frost_lv)
 var terrain_speed := 1.0  # T225: set by the map each tick (swamp water slows wading mechs)
 
 # ---- T462: respawned mechs and unreliable RPCs ----
@@ -157,6 +157,8 @@ var _shoulder_x := 0.0
 var _shoulder_reach := -1.0
 
 func _side_offset() -> float:
+	if _shoulder_reach < 0.0 and not is_visible_in_tree():
+		return SHOULDER_X  # T775: hidden (staged in its pod) there's nothing to measure -- don't cache 0 (T761's twin)
 	if _shoulder_reach < 0.0:
 		_shoulder_reach = 0.0
 		var inv := torso.global_transform.affine_inverse()
@@ -1987,7 +1989,9 @@ func _tick_burn(delta: float) -> void:
 const FROST_SLOW_K := 0.0        # walk speed at full frost (calibration knob; T682-T768: 0.6)
 const FROST_THAW_S := 5.0        # full frost to none (calibration knob; T774, user: "Frozen should wear off a little
                                  # longer (2s from 60% is good)" -- 60% speed is frost 0.4: 0.4 x 5 = 2 s; was 2)
-const FROST_FLECK_TICKS := 3     # one fleck every this many physics ticks while frosted
+const FROST_FLECKS_S := Vector2(5.0, 70.0)  # flecks / s, barely frosted .. frozen solid (T775; was 20 flat)
+const FROST_FLECK_MIN_LV := 0.15  # the stomp's weakening without frost: flecks as at this frost level
+var _fleck_acc := 0.0
 var frost_lv := 0.0
 var _frost_hold := 0.0
 static var _frost_rng := RandomNumberGenerator.new()  # cosmetic; keeps the global RNG untouched
@@ -2009,11 +2013,17 @@ func _tick_frost(delta: float) -> void:
 			frost_lv = maxf(frost_lv - delta / FROST_THAW_S, 0.0)
 	if frost_lv <= 0.0 and slow_s <= 0.0:  # T680 (user): avalanche's slow wears the frost beam's frozen look
 		return
-	if is_dead or is_stealthy or Engine.get_physics_frames() % FROST_FLECK_TICKS != 0 or not is_visible_in_tree():
+	if is_dead or is_stealthy or not is_visible_in_tree():
 		return
+	# T775 (user 2026-12-16: "make the white particles increase with freeze level"): FROST_FLECKS_S per second from a
+	# light frost up to frozen solid (the stomp's weakening alone: the lightest)
+	var lv := maxf(frost_lv, FROST_FLECK_MIN_LV if slow_s > 0.0 else 0.0)
+	_fleck_acc += lerpf(FROST_FLECKS_S.x, FROST_FLECKS_S.y, lv) * delta
 	var r := 0.7 * scale.x
-	VFX.frost_fleck(center_mass() + Vector3(_frost_rng.randf_range(-r, r), _frost_rng.randf_range(-r, r),
-		_frost_rng.randf_range(-r, r)), 0.07 * scale.x)
+	while _fleck_acc >= 1.0:
+		_fleck_acc -= 1.0
+		VFX.frost_fleck(center_mass() + Vector3(_frost_rng.randf_range(-r, r), _frost_rng.randf_range(-r, r),
+			_frost_rng.randf_range(-r, r)), 0.07 * scale.x)
 
 # ---- T680: Kanchenjunga AVALANCHE (effect_key "avalanche"; was T456's STOMP) ----
 # User 2026-12-10: "kanchenjunga stomp should become a jump-slam, named something catchy ... Copy Pegasus jump,
@@ -2025,13 +2035,12 @@ func _tick_frost(delta: float) -> void:
 # Pegasus's launch, AVAL_FWD along its move (standing still: straight up) -- on the server and in the owner's
 # prediction (_handle_movement). Where the server sees it touch down, T456's stomp lands at once: every living
 # enemy within STOMP_R takes STOMP_DMG at its feet falling to half at the edge (take_damage: shields and the kill
-# feed as any hit) and walks at STOMP_SLOW_K for STOMP_SLOW_S (_rpc_boost "slow", call_local: the owner's
-# prediction slows with it), hitting x STOMP_WEAKEN_K meanwhile, frost flecks rising off it (_tick_frost).
+# feed as any hit), is frozen solid (T774; T775: no longer also at half speed) and for STOMP_SLOW_S (_rpc_boost
+# "slow", call_local) hits x STOMP_WEAKEN_K, frost flecks rising off it (_tick_frost).
 # Every peer sees the white ring and the snow thrown out (_rpc_aval_land). Calibration knobs.
 const STOMP_R := 12.0
 const STOMP_DMG := 80.0
 const STOMP_FALLOFF := 0.5       # share of STOMP_DMG lost at the edge
-const STOMP_SLOW_K := 0.5
 const STOMP_SLOW_S := 10.0  # T478 (user: "length 10s (and increase Slow duration)"; was 3)
 # T478 (user 2026-11-18, on "How expensive would making Etna's stomp suppress opponents' damage be?":
 # "Amount good, length 10s ... flamer burn is good."): a stomped mech's hits deal x STOMP_WEAKEN_K

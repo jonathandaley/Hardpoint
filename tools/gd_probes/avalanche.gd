@@ -2,7 +2,7 @@ extends Node
 # T680 probe (Kanchenjunga AVALANCHE, was T456's STOMP; user 2026-12-10: "Copy Pegasus jump, reuse the stomp for
 # an instant effect on landing (no heal) ... jump in any direction or straight up"): the press crouches it for
 # Mech.AVAL_WINDUP_S, then it leaps; where it comes down the stomp lands -- every living enemy within STOMP_R takes
-# STOMP_DMG falling to half at the edge, walks at STOMP_SLOW_K for STOMP_SLOW_S and hits x STOMP_WEAKEN_K; the
+# STOMP_DMG falling to half at the edge, is frozen solid (T774) -- no extra half-speed slow (T775) -- and for STOMP_SLOW_S hits x STOMP_WEAKEN_K; the
 # HUD says FROZEN. On a deck:
 #  S (standing still) avalanches: nothing lands before it leaves the ground; it goes straight up and comes down on
 #    the spot, no heal; enemy N at 4 m takes ~the falloff damage and walks at half speed, back to full after the
@@ -172,7 +172,13 @@ func _ready() -> void:
 	var lbl := arena.get("hud").find_child("Stomped", true, false) as Label  # under the minimap (T371's list)
 	if lbl == null or not lbl.is_visible_in_tree() or not lbl.text.begins_with("FROZEN"):
 		bad.append("a stomped player's HUD doesn't say FROZEN")
-	for k in int((Mech.STOMP_SLOW_S + 0.2) * wf):
+	for k in int((Mech.FROST_THAW_S + 0.2) * wf):
+		await get_tree().physics_frame
+	# T775 (user 2026-12-16: "Stomp's additional slow should not apply to avalanche."): thawed, N walks at full
+	# speed while the stomp's weakening still runs
+	if float(n.get("slow_s")) <= 0.0 or absf(float(n.get("walk_speed")) - ws_n) > 0.01:
+		bad.append("thawed but still weakened, N walks %.2f (want the full %.2f; slow_s %.1f)" % [n.get("walk_speed"), ws_n, n.get("slow_s")])
+	for k in int((Mech.STOMP_SLOW_S - Mech.FROST_THAW_S) * wf):
 		await get_tree().physics_frame
 	if absf(float(n.get("walk_speed")) - ws_n) > 0.01:
 		bad.append("N still at %.2f after the slow (want %.2f)" % [n.get("walk_speed"), ws_n])

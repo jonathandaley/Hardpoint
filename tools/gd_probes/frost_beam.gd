@@ -54,6 +54,25 @@ func _place(m: Node3D, at: Vector3) -> void:
 func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
 
+## New frost flecks near `m` in 0.5 s with its frost held at `lv`.
+func _fleck_count(m: Node, fx: Node, lv: float) -> int:
+	m.set("slow_s", 0.0)
+	var seen := {}
+	for s in fx.spheres():
+		seen[s["id"]] = false
+	var count := 0
+	for k in 30:
+		m.set("frost_lv", lv)
+		m.set("_frost_hold", 1.0)
+		await get_tree().physics_frame
+		var c: Vector3 = m.call("center_mass")
+		for s in fx.spheres():
+			if not seen.has(s["id"]):
+				seen[s["id"]] = true
+				if (s["pos"] as Vector3).distance_to(c) < 2.5:
+					count += 1
+	return count
+
 func _ready() -> void:
 	Game.mp_active_match["roster"] = []
 	Game.loadout["team_size"] = 5
@@ -239,8 +258,9 @@ func _ready() -> void:
 	if absf((f0 - float(f.get("health"))) - dmg) > 0.01:
 		bad.append("frosted N's %.2f hit dealt %.2f (frost must not weaken)" % [dmg, f0 - float(f.get("health"))])
 	n.set("slow_s", 5.0)
-	if absf(float(n.get("walk_speed")) - ws_n * minf(Mech.STOMP_SLOW_K, Mech.FROST_SLOW_K)) > 0.01:
-		bad.append("stomped + frosted N walks %.2f (want the stronger slow: %.2f)" % [n.get("walk_speed"), ws_n * minf(Mech.STOMP_SLOW_K, Mech.FROST_SLOW_K)])
+	var frost_ws := ws_n * lerpf(1.0, Mech.FROST_SLOW_K, float(n.get("frost_lv")))  # T775: the stomp adds no slow
+	if absf(float(n.get("walk_speed")) - frost_ws) > 0.01:
+		bad.append("stomped + frosted N walks %.2f (want the frost's alone: %.2f)" % [n.get("walk_speed"), frost_ws])
 	n.set("slow_s", 0.0)
 
 	# --- bot: a Hard bot B with a RIME LT and an enemy 20 m off -- it holds the beam on it ---
@@ -260,6 +280,15 @@ func _ready() -> void:
 	_set_input(b, InputSource.new())
 	if b_at < 0.0:
 		bad.append("the bot never frosted an enemy 20 m off in 4 s")
+
+	# T775 (user 2026-12-16: "make the white particles increase with freeze level"): frozen solid N throws off
+	# several times the flecks a light frost does
+	var fl_hi := await _fleck_count(n, fx, 1.0)
+	var fl_lo := await _fleck_count(n, fx, 0.2)
+	if fl_hi < 3 * maxi(fl_lo, 1):
+		bad.append("frozen solid N threw %d flecks in 0.5 s, lightly frosted %d (want several times more)" % [fl_hi, fl_lo])
+	n.set("frost_lv", 0.0)
+	n.set("_frost_hold", 0.0)
 
 	# --- the frosted player's HUD ---
 	me.set("frost_lv", 1.0)
