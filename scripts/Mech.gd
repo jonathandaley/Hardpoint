@@ -622,14 +622,17 @@ func request_damage(amount: float, source: Node3D = null) -> void:
 
 var _last_hurt_sfx := -3
 
-func _apply_damage(amount: float, source: Node3D = null) -> void:
+## `raw` (T770, HUMAN_FOUND 2026-12-15: "Denali while anchored doesn't self destruct."): the whole amount, past anchor /
+## charge armor / the energy shield -- self-destruct only.
+func _apply_damage(amount: float, source: Node3D = null, raw := false) -> void:
 	if health <= 0.0 or invincible:
 		return
-	if anchored:  # T430: planted, it shrugs off half
+	if anchored and not raw:  # T430: planted, it shrugs off half
 		amount *= ANCHOR_DAMAGE_IN
-	amount *= charge_damage_in()
+	if not raw:
+		amount *= charge_damage_in()
 	var actual := amount
-	if _energy_shield != null:
+	if _energy_shield != null and not raw:
 		var overflow: float = _energy_shield.call("absorb", amount)
 		shield_blocked_total += amount - maxf(0.0, overflow)
 		if overflow < amount:

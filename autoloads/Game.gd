@@ -887,6 +887,8 @@ var loading: Node = null
 var _arena_loads := 0       # a newer load_arena call wins; an older one's coroutine stops
 var _preloaded: Array = []  # held till the arena is in, so its load() calls hit the cache
 
+var threaded_loads := 0  # T758: how many paths the last load_arena loaded on worker threads (probe)
+
 func load_arena() -> void:
 	arena_drops = true  # T754: a real match drops its mechs in pods
 	if dedicated:
@@ -908,9 +910,15 @@ func load_arena() -> void:
 				if p is String and p.begins_with("res://") and not paths.has(p):
 					paths.append(p)
 	var asked: Array = []
-	for p in paths:
-		if ResourceLoader.load_threaded_request(p) == OK:
-			asked.append(p)
+	# T758: never threaded under --headless (only test peers): the dummy renderer's RID tables aren't thread-safe, and
+	# worker threads creating meshes beside the main thread logged "Attempting to initialize the wrong RID" once (a
+	# dedicated_server client at its match-2 load). A real renderer's are; players keep the threaded load.
+	threaded_loads = 0
+	if DisplayServer.get_name() != "headless":
+		for p in paths:
+			if ResourceLoader.load_threaded_request(p) == OK:
+				asked.append(p)
+		threaded_loads = asked.size()
 	while true:
 		var got := 0.0
 		var done := true

@@ -176,7 +176,7 @@ func _step(t: float) -> void:
 	if not _whooshed and t >= _fall_t0:
 		_whooshed = true  # the descent rumble, deeper for a heavier mech
 		SoundManager.play_sfx("eject_whoosh", _land, false, lerpf(0.9, 0.55, _weight), -4.0)
-	if is_instance_valid(mech):
+	if is_instance_valid(mech) and not _landed:  # T766 ("Pod fragments move with the mech."): fixed once down
 		_land = mech.global_position  # a staged mech still settles onto the ground under it
 	var u := clampf((t - _fall_t0) / maxf(_impact_t - _fall_t0, 0.01), 0.0, 1.0)
 	var y := _height * (1.0 - u) * (1.0 - 0.35 * u)  # quick from the start, still fast at the ground

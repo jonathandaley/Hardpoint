@@ -14,7 +14,8 @@ extends Node
 #    it's at rest within CHARGE_TOP / CHARGE_DECEL; the distance matches the curve;
 #  P charges 6 s, pulls up, turns 30 deg and presses again 0.1 s later: it sets off well above
 #    walking pace (the boost it kept);
-#  B is a Hard bot with the charge and a target 15 m ahead: it charges on its own, without flicking
+#  B is a Hard bot with the charge and a target 15 m ahead: it charges on its own and never pulls up (T769: only an
+#  impact ends one, then it sets off again)
 #    the toggle on and off.
 
 const Charge := preload("res://resources/abilities/Charge.tres")
@@ -144,6 +145,7 @@ func _ready() -> void:
 	var p_pull_v := -1.0
 	var b_starts := 0
 	var b_was := false
+	var b_pullups := 0  # T769: a charge that ended without an impact
 	for k in int(9.0 * wf):  # T483: a slow build (0.9 m/s per s)
 		await get_tree().physics_frame
 		var t := (k + 1) / wf
@@ -174,6 +176,8 @@ func _ready() -> void:
 		var bc: bool = b.call("charging")
 		if bc and not b_was:
 			b_starts += 1
+		if b_was and not bc and not b.get("_lunge_hit"):
+			b_pullups += 1
 		b_was = bc
 	var bad: Array = []
 	if hits.size() != 1:
@@ -228,8 +232,8 @@ func _ready() -> void:
 		bad.append("P set off again at %.1f m/s 0.1 s after a pull-up at %.1f (want ~%.1f: the boost it kept along the new heading)" % [p_v0, p_pull_v, p_want])
 	if b_starts < 1:
 		bad.append("the Hard bot never charged a target 15 m straight ahead")
-	elif b_starts > 3:
-		bad.append("the bot set off %d times in 6 s (flicking the toggle)" % b_starts)
+	elif b_pullups > 0:  # T769 (user: "they should use it continually like a human would"): re-sets after impacts only
+		bad.append("the bot pulled up %d of its %d charges in 6 s (want it on continually)" % [b_pullups, b_starts])
 	# T499 (user: "Reenable steering, but make steering decelerate based on how much you turn (momentum
 	# simulation)" / "90 deg turn means fully killed speed boost" / "Taurus takes its own damage"): three
 	# fresh runs at the top speed, 70 m clear of everyone --

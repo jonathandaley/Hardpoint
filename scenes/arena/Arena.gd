@@ -720,7 +720,7 @@ func _self_destruct(pid: int) -> void:
 	for t in 2:
 		for m in _team_mechs[t]:
 			if is_instance_valid(m) and not m.is_dead and int(m.owner_peer_id) == pid:
-				m.request_damage(m.health + m.max_health, null)  # no source: unclamped, server-side
+				m._apply_damage(m.health + 1.0, null, true)  # T770: raw -- anchor / charge armor / shield don't save it
 				return
 
 func _on_pause_quit() -> void:

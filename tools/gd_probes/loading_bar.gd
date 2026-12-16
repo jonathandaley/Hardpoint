@@ -55,6 +55,9 @@ func _ready() -> void:
 	if not saw_arena_under:
 		_fail("the arena was never built under the loading screen (it showed the build's frozen frame)")
 		return
+	if DisplayServer.get_name() == "headless" and int(Game.get("threaded_loads")) != 0:
+		_fail("T758: %d threaded loads under --headless (the dummy renderer's RIDs aren't thread-safe)" % int(Game.get("threaded_loads")))
+		return
 	if last < 0.99:
 		_fail("the bar ended at %.2f" % last)
 		return

@@ -117,6 +117,19 @@ func _ready() -> void:
 	if get_viewport().get_camera_3d() == null or get_viewport().get_camera_3d().get_parent() == pod:
 		_fail("the camera stayed on the pod after landing")
 		return
+	# T766 (user 2026-12-15: "Pod fragments move with the mech."): the open pod stays where it landed as the mech walks off
+	if is_instance_valid(pod) and pod.call("landed"):
+		var body: Node3D = pod.get("_body")
+		var at := body.global_position
+		me.global_position += Vector3(6, 0, 0)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if is_instance_valid(pod) and body.global_position.distance_to(at) > 0.05:
+			_fail("the opened pod followed the mech (%.1f m)" % body.global_position.distance_to(at))
+			return
+	else:
+		_fail("setup: the pod was gone right after landing")
+		return
 	# a pod landing near someone else: a small shake only
 	await get_tree().create_timer(1.0).timeout
 	me.set("_shake_timer", 0.0)

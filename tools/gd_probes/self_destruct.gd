@@ -6,6 +6,7 @@ extends Node
 # T584 (HUMAN_FOUND 2026-11-28: "Death animation only shows on self-destruct if it's your first robot."):
 # the death shows -- explosion, the escape pod, the camera riding it -- on the first AND the second
 # squad mech's self-destruct, the second one hurt first (user: "Might be only before taking damage.").
+# T770: the first one anchored behind a full energy shield.
 
 ## The death's show right after `me` died: [explosion pieces in the FX pool, a pod, the ride camera current].
 func _death_show(arena: Node, me: Node, fx0: int) -> Array:
@@ -47,6 +48,10 @@ func _ready() -> void:
 	if me.get("is_dead") or others.any(func(m): return m.get("is_dead")):
 		_fail("a stranger's self-destruct killed a mech")
 		return
+	# T770 (HUMAN_FOUND 2026-12-15: "Denali while anchored doesn't self destruct."): planted (half damage in) with a
+	# full energy shield, at full health -- self-destruct still kills it
+	me.set("anchored", true)
+	me.call("configure_energy_shield", true, 400.0, 0.0, 5.0)
 	var lives0: int = arena.get("_player").get("lives")
 	arena.call("_toggle_pause")
 	var btn := arena.get("pause_menu").find_child("SelfDestructButton", true, false) as Button

@@ -1737,13 +1737,7 @@ func wall_wanted(bot_mech: Node3D, has_target: bool, dist: float, own_hp_pct: fl
 const DASH_GAP_TICKS := 90  # T454: 1.5 s at 60 Hz -- a bot doesn't spend both dash charges at once
 var _last_dash_frame := -100000
 
-## T473: set off at a target straight ahead with a clear line (the LoS check doubles as "no wall in
-## the way"), not point-blank, where it barely gets going; pull up once the target is no longer
-## ahead (dodged, passed, or lost). Presses spaced CHARGE_GAP_TICKS: a pull-up isn't a set-off.
-const CHARGE_MIN_M := 6.0
-const CHARGE_MAX_M := 40.0
-const CHARGE_AIM_RAD := 0.12
-const CHARGE_QUIT_RAD := 0.6
+## Presses spaced CHARGE_GAP_TICKS (T769: the charge stays on, see charge_wanted).
 const CHARGE_GAP_TICKS := 60
 var _last_charge_frame := -100000
 
@@ -1760,14 +1754,6 @@ func jump_travel_wanted(bot_mech: Node3D, has_target: bool, own_hp_pct: float) -
 		return false
 	return bot_mech.global_position.distance_to((_claimed_beacon as Node3D).global_position) > JUMP_TRAVEL_M
 
-## T619 (HUMAN_FOUND 2026-12-03: "Taurus bots do not use charge for mobility."): with nothing to fight, a bot
-## heading somewhere charges when its nav path runs straight ahead (within CHARGE_TRAVEL_RAD of its facing) for
-## CHARGE_TRAVEL_M or more, and pulls up CHARGE_TRAVEL_END_M before that straight run ends (a turn or the goal).
-const CHARGE_TRAVEL_M := 25.0      # calibration knob
-const CHARGE_TRAVEL_END_M := 8.0   # calibration knob
-const CHARGE_TRAVEL_RAD := 0.35
-var _travel_charge := false  # the running charge is a trip, not an attack
-
 ## T619: the mech has CHARGE (an array of one or two: no cache, a respawn can change the mech)
 func _can_charge(bot_mech: Node) -> bool:
 	for ab in bot_mech.get("_abilities"):
@@ -1775,55 +1761,19 @@ func _can_charge(bot_mech: Node) -> bool:
 			return true
 	return false
 
-func charge_wanted(bot_mech: Node3D, has_target: bool, dist: float) -> bool:
+## T769 (user 2026-12-15: "Taurus bots turn off charge sometimes, they should use it continually like a human would
+## (no penalty anyway)."): going anywhere or fighting, a Taurus bot keeps CHARGE on -- sets off as soon as it can and
+## never pulls up; it steers by its facing like a player (turns cost speed, Mech._charge_steer), and after an impact
+## ends one it sets off again.
+func charge_wanted(bot_mech: Node3D, has_target: bool, _dist: float) -> bool:
 	if Engine.get_physics_frames() - _last_charge_frame < CHARGE_GAP_TICKS:
 		return false
-	var want := false
-	if bot_mech.call("charging") and _travel_charge and not has_target:
-		want = straight_run(bot_mech, bot_mech.get("_lunge_dir")) < CHARGE_TRAVEL_END_M  # T619: pull up before the turn
-	elif bot_mech.call("charging"):
-		want = not has_target
-		if has_target:
-			var to := _target.global_position - bot_mech.global_position
-			to.y = 0.0
-			var dir: Vector3 = bot_mech.get("_lunge_dir")
-			want = to.length() < 0.01 or dir.angle_to(to) > CHARGE_QUIT_RAD
-	elif not bot_mech.get("lunging") and has_target and _has_clear_shot and dist >= CHARGE_MIN_M and dist <= CHARGE_MAX_M:
-		var to := _target.global_position - bot_mech.global_position
-		to.y = 0.0
-		var fwd: Vector3 = -(bot_mech.get_aim_basis() as Basis).z
-		fwd.y = 0.0
-		want = to.length() > 0.01 and fwd.angle_to(to) < CHARGE_AIM_RAD
-		_travel_charge = false
-	elif not bot_mech.get("lunging") and not has_target and _move_dir.length() > 0.5:  # T619: a trip
-		var fwd: Vector3 = -(bot_mech.get_aim_basis() as Basis).z
-		want = straight_run(bot_mech, fwd) >= CHARGE_TRAVEL_M
-		_travel_charge = want
+	if bot_mech.get("lunging"):  # on (or still rolling to a stop from an impact): never the pull-up press
+		return false
+	var want := has_target or _move_dir.length() > 0.5
 	if want:
 		_last_charge_frame = Engine.get_physics_frames()
 	return want
-
-## T619: meters of the bot's nav path ahead that run within CHARGE_TRAVEL_RAD of `heading` (flat), from where it
-## stands; 0 with no path.
-func straight_run(bot_mech: Node3D, heading: Vector3) -> float:
-	var agent := bot_mech.get_node_or_null("NavAgent") as NavigationAgent3D
-	if agent == null or agent.is_navigation_finished():
-		return 0.0
-	var path: PackedVector3Array = agent.get_current_navigation_path()
-	var at := bot_mech.global_position
-	var h := Vector3(heading.x, 0.0, heading.z)
-	if h.length_squared() < 0.0001:
-		return 0.0
-	var run := 0.0
-	for i in range(agent.get_current_navigation_path_index(), path.size()):
-		var seg := Vector3(path[i].x - at.x, 0.0, path[i].z - at.z)
-		if seg.length() < 0.5:
-			continue
-		if seg.angle_to(h) > CHARGE_TRAVEL_RAD:
-			break
-		run += seg.length()
-		at = path[i]
-	return run
 
 ## T295 (HUMAN_FOUND 2026-11-05 late: "Cesh bots should use stealth more intelligently"): cloak
 ## for a reason, not whenever a fight is on (24 s on, 24 s off) -- to close in on a target still
