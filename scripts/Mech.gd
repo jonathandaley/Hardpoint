@@ -1253,6 +1253,8 @@ func _update_legs_impl(delta: float) -> void:
 	else:
 		airborne = not is_on_floor() and _step_up_remaining <= 0.0
 	_anchor_pose = move_toward(_anchor_pose, ANCHOR_CROUCH if anchored else 0.0, 4.0 * delta)
+	if not _charge and (_aura != null or _anchor_pose > 0.0):  # T780: the anchor halo eases in with the crouch
+		_charge_aura(ANCHOR_HALO_K * _anchor_pose / ANCHOR_CROUCH, ANCHOR_HALO_TINT)
 	var pose := lunge_pose()
 	if pose == Vector3.ZERO and _anchor_pose > 0.0:
 		pose = Vector3(_anchor_pose, 0.0, 0.0)
@@ -2417,6 +2419,10 @@ func repair(amount: float) -> float:
 const ANCHOR_DAMAGE_IN := 0.2  # T607: was 0.35 (T600: 0.5)
 const ANCHOR_DAMAGE_OUT := 1.3
 const ANCHOR_CROUCH := 0.6   # leg pose crouch (0..1)
+# T780 (user 2026-12-16: "a subtle emissive brown halo (copy taurus at medium charge)"): the charge aura, brown, at half
+# a full charge's strength. A state readout (anchored = half damage), like the charge aura: no off-switch.
+const ANCHOR_HALO_K := 0.5
+const ANCHOR_HALO_TINT := Color(0.6, 0.3, 0.08)
 var anchored := false
 var _anchor_pose := 0.0
 
@@ -2931,7 +2937,7 @@ func _set_lunge_glow(k: float) -> void:
 	for g in _lunge_glow:
 		(g[0] as StandardMaterial3D).emission_energy_multiplier = float(g[1]) * (1.0 + LUNGE_GLOW_K * k)
 
-func _charge_aura(k: float) -> void:
+func _charge_aura(k: float, tint := Color(1.0, 0.08, 0.03)) -> void:
 	if _aura == null:
 		if DisplayServer.get_name() == "headless":
 			return
@@ -2950,7 +2956,9 @@ func _charge_aura(k: float) -> void:
 		_aura.position = Vector3(0.0, CHARGE_AURA_Y, 0.0)
 		add_child(_aura)
 	_aura.visible = k > 0.02
-	(_aura.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("k", clampf(k, 0.0, 1.0))
+	var am := _aura.mesh.surface_get_material(0) as ShaderMaterial
+	am.set_shader_parameter("k", clampf(k, 0.0, 1.0))
+	am.set_shader_parameter("tint", tint)  # T780: brown for the anchor
 
 func _jump_launch() -> void:
 	velocity.y = 15.0
@@ -3040,7 +3048,7 @@ func _ability_sounds() -> void:
 	_ability_edge("dash", lunging and _dash, "dash", "")
 	var want := ""
 	if not is_dead and not is_stealthy:
-		want = "charge_loop" if charging() else "repair_loop" if field_repair else ""
+		want = "charge_loop" if charging() else "repair_loop" if field_repair else "anchor_loop" if anchored else ""  # T780
 	if want != _ab_loop_key:
 		_ab_loop_key = want
 		if _ab_loop != null:

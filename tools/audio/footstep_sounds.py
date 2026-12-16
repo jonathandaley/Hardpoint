@@ -97,17 +97,30 @@ def surface(fam, var):
         tf, td = r.uniform(2100, 3300), r.uniform(0.008, 0.018)
         tick = [0.6 * math.sin(2 * math.pi * tf * i / RATE) * env(i / RATE, 0.0005, td) for i in range(n)]
         return [a + b for a, b in zip(tick, grains(r, n, r.randint(3, 8), 0.1, 0.006, 1200, 3500))]
-    if fam == "wet":  # mud / water: a splash, its band falling
-        n = int(0.28 * RATE)
-        top, fall = r.uniform(2600, 4400), r.uniform(0.06, 0.12)
-        out, lp, px, hp = [], 0.0, 0.0, 0.0
+    if fam == "wet":  # T779 (user: wet "is transient and not squelchy"): mud sucking at the foot -- a soft splat, a
+        # resonant gurgle sweeping up as the foot pulls free, a few bubbles popping
+        n = int(r.uniform(0.34, 0.42) * RATE)
+        f0, f1, rise = r.uniform(180, 260), r.uniform(600, 900), r.uniform(0.18, 0.26)
+        src = bp_noise(r, n, 80, 2500)
+        out, low, band, gur = [], 0.0, 0.0, 0.0
         for i in range(n):
             t = i / RATE
-            hi = top * math.exp(-t / fall) + 400
-            lp += (1 - math.exp(-2 * math.pi * hi / RATE)) * (r.uniform(-1, 1) - lp)
-            hp = 0.97 * (hp + lp - px)
-            px = lp
-            out.append(hp * env(t, 0.006, 0.08))
+            fc = f0 * (f1 / f0) ** min(1.0, t / rise)
+            f = 2 * math.sin(math.pi * fc / RATE)
+            high = src[i] - low - 0.18 * band  # Chamberlin state-variable filter, Q ~5.5
+            band += f * high
+            low += f * band
+            gur += 0.02 * (r.uniform(-1, 1) - gur)  # a slow wobble in the suck
+            suck = math.sin(math.pi * min(1.0, t / (rise + 0.06))) if t < rise + 0.06 else 0.0
+            splat = env(t, 0.004, 0.03) * src[i] * 0.6
+            out.append(0.35 * band * suck * (0.6 + 6.0 * abs(gur)) + splat)
+        for _ in range(r.randint(2, 5)):  # bubbles: a short upward chirp each
+            at, bf = int(r.uniform(0.06, rise + 0.08) * RATE), r.uniform(350, 900)
+            ph = 0.0
+            for i in range(at, min(n, at + int(0.05 * RATE))):
+                u = (i - at) / RATE
+                ph += 2 * math.pi * bf * (1.0 + 12.0 * u) / RATE
+                out[i] += r.uniform(0.15, 0.35) * math.sin(ph) * env(u, 0.001, 0.012)
         return out
     raise ValueError(fam)
 

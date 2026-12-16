@@ -50,9 +50,21 @@ func _ready() -> void:
 	await _frames(5)
 	_heard.clear()
 	m.anchored = true
-	await _expect("anchor on", ["anchor_lock"])
+	await _expect("anchor on", ["anchor_lock", "anchor_loop"])
+	# T780 (user: "Anchor should have a piston squat/unsquat sound, an ongoing low hum, a subtle emissive brown halo"):
+	# the hum loops while planted; the brown halo eases in with the crouch (headless: the pose drives it, no mesh)
+	var hum = m.get("_ab_loop")
+	if hum == null or not (hum as AudioStreamPlayer3D).playing or m.get("_ab_loop_key") != "anchor_loop":
+		_fail("anchored: no low hum while planted")
+	for i in 40:
+		await get_tree().physics_frame
+	if float(m.get("_anchor_pose")) < 0.5 or m.get("ANCHOR_HALO_TINT") == null:
+		_fail("anchored: no crouch / halo")
 	m.anchored = false
 	await _expect("anchor off", ["anchor_release"])
+	await _frames(3)
+	if m.get("_ab_loop") != null:
+		_fail("anchor off: the hum goes on")
 	m.field_repair = true
 	await _expect("field repair on", ["repair_on", "repair_loop"])
 	var loop = m.get("_ab_loop")

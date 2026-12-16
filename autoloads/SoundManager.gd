@@ -56,6 +56,7 @@ const _SFX_PATHS: Dictionary = {
 	"anchor_release": "res://audio/sfx/abilities/anchor_release.wav",
 	"repair_on": "res://audio/sfx/abilities/repair_on.wav",
 	"repair_loop": "res://audio/sfx/abilities/repair_loop.wav",
+	"anchor_loop": "res://audio/sfx/abilities/anchor_loop.wav",  # T780
 	"aval_windup": "res://audio/sfx/abilities/aval_windup.wav",
 	"aval_land": "res://audio/sfx/abilities/aval_land.wav",  # T776: + the snow blast
 	"pod_land": "res://audio/sfx/abilities/pod_land.wav",  # T776: the drop pod's impact (the old avalanche landing)
@@ -83,7 +84,7 @@ const GROUP_KEYS := {
 	"Beams": ["laser_loop", "arc_loop", "flamer_loop", "rime_loop"],
 	"Impacts": ["hit_impact", "damage_hit", "missile_explosion", "mech_death", "eject_whoosh", "pod_land"],
 	"Abilities": ["dash", "charge_start", "charge_loop", "jump_heal", "cloak_on", "cloak_off", "anchor_lock",
-		"anchor_release", "repair_on", "repair_loop", "aval_windup", "aval_land", "wall_raise", "wall_sink"],
+		"anchor_release", "anchor_loop", "repair_on", "repair_loop", "aval_windup", "aval_land", "wall_raise", "wall_sink"],
 }
 ## T764 (user 2026-12-15: "Rifle is too loud compared to the other weapons."): a key's level against its sample
 ## (the rifle's sample peaks at -1.4 dB over 100 ms and it fires several times a second; the MG sits at -16).

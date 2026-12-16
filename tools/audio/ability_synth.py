@@ -2,16 +2,17 @@
 redone from scratch" -- Heron's activation, Pegasus and the death / eject rocket stay, ability_sounds.py; "Eiger is
 especially bad"): ability sounds synthesized to match what each ability does. Standard library only; mono 44.1 kHz,
 sound from the first sample, loops with a crossfaded seam, every sound at the same RMS (norm).
-  dash          Swift: a thruster burst whooshing past, a small kick under it
+  dash          Swift: a thruster whoosh swelling in and rushing past (T779: no sharp start)
   charge_start  Taurus: a metal clank, the engine revving up, the ignition roar
   charge_loop   Taurus: the engine held at full, a throb in it
-  cloak_on/off  Cesh: a shimmer gliding down to nothing / up out of nothing and a soft pop
-  anchor_lock   Denali: a hydraulic hiss, then two heavy clamps biting the ground
-  anchor_release  Denali: the hydraulics letting go, a lighter unlatch
+  cloak_on/off  Cesh: barely there -- a paper towel folded in half / unfolded (T779)
+  anchor_lock   Denali: pistons squatting (T780): a pneumatic hiss falling as the legs compress, a dull chunk at the bottom
+  anchor_release  Denali: pistons extending: the hiss rising, a lighter knock as they top out
+  anchor_loop   Denali: a low hum held while anchored (T780)
   repair_loop   Heron: a soft electric hum with sparkles (under the kept repair_on)
   aval_windup   Kanchenjunga: a wind gust swirling up
-  wall_raise    Eiger: a hydraulic ram shoving a steel slab up through the ground, a clang as it locks, the frame's hum
-  wall_sink     Eiger: the slab grinding back down, a thud
+  wall_raise    Eiger: a hydraulic ram shoving a steel slab up through the ground, a dead chunk as it locks (T779: no ring)
+  wall_sink     Eiger: the slab grinding back down, a thunk
     python3 tools/audio/ability_synth.py
 """
 import math, os, random, struct, wave
@@ -130,12 +131,15 @@ def norm(s, rms_db=-17.0, peak=0.89):
     return [x * g for x in s]
 
 
-def dash():
+def dash():  # T779 (user: "starts a little too sharply, make it more of a whoosh"): a swell, a pass, a fade
     r = random.Random("dash")
-    n = N(0.5)
-    whoosh = mul(biquad(noise(r, n), "bp", sweep(n, 3200, 500, 0.6), 1.4), env(n, 0.006, 0.16))
-    air = mul(biquad(noise(r, n), "lp", 900), env(n, 0.01, 0.25))
-    return fade(at(n, (whoosh, 1.0, 0.0), (air, 0.25, 0.0), (thud(N(0.2), 130, 70, 0.04), 0.2, 0.0)), 0.001, 0.1)
+    n = N(0.6)
+    swell = [math.sin(0.5 * math.pi * min(1.0, (i / RATE) / 0.14)) ** 2 * (1.0 if i / RATE < 0.14 else
+             math.exp(-(i / RATE - 0.14) / 0.16)) for i in range(n)]
+    swell = [0.03 + 0.97 * x for x in swell]
+    whoosh = mul(biquad(noise(r, n), "bp", [900 * (1 + 1.8 * x) for x in swell], 1.2), swell)
+    air = mul(biquad(noise(r, n), "lp", 700), swell)
+    return fade(at(n, (whoosh, 1.0, 0.0), (air, 0.35, 0.0)), 0.001, 0.12)
 
 
 def _engine(n, freqs, r, throb=0.0, throb_hz=7.0):
@@ -162,53 +166,67 @@ def charge_loop():
     return seam(_engine(n, [110.0] * n, r, 0.18), 0.4)
 
 
-def _shimmer(n, f0, f1, r, rise):
-    glide = osc(sweep(n, f0, f1, 0.8), (1.0, 0.0, 0.3))
-    glide = [x * (0.6 + 0.4 * math.sin(TAU * 17 * i / RATE)) for i, x in enumerate(glide)]  # the flutter
-    hush = biquad(noise(r, n), "bp", sweep(n, f0 * 2.2, f1 * 2.2, 0.8), 2.5)
-    shape = [0.2 + 0.8 * (i / n) ** 1.5 if rise else (1 - i / n) ** 1.8 for i in range(n)]
-    return mul([0.5 * a + 0.8 * b for a, b in zip(glide, hush)], shape)
+def _crinkle(r, n, count, at0, spread):  # paper fibers: soft, dense, high little crackles, nothing tonal
+    return grains(r, n, count, spread, 0.0025, 1500, 6500, at0)
 
 
+def _press(r, n, attack, decay):  # the fold pressed flat: a breath of muffled air
+    return mul(biquad(biquad(noise(r, n), "hp", 300), "lp", 2200), env(n, attack, decay))
+
+
+## T779 (user: "Cloak sounds should be very subtle. Like folding a paper towel in half."): kept quiet by the mix too
 def cloak_on():
     r = random.Random("cloak_on")
-    n = N(0.8)
-    return fade(at(n, (_shimmer(n, 1900, 260, r, False), 1.0, 0.0)), 0.01, 0.05)
+    n = N(0.45)
+    return fade(at(n, (_crinkle(r, n, 28, 0.0, 0.22), 0.7, 0.0), (_press(r, N(0.2), 0.02, 0.05), 0.6, 0.2)), 0.002, 0.06)
 
 
-def cloak_off():
+def cloak_off():  # unfolding: the press lets go, then the paper opens out
     r = random.Random("cloak_off")
-    n = N(0.65)
-    body = _shimmer(N(0.5), 300, 1700, r, True)
-    pop = at(N(0.15), (thud(N(0.15), 160, 70, 0.03), 1.0, 0.0),
-             (mul(biquad(noise(r, N(0.15)), "hp", 2500), env(N(0.15), 0.0005, 0.008)), 0.5, 0.0))
-    return fade(at(n, (body, 1.0, 0.0), (pop, 0.9, 0.5)), 0.02, 0.05)
+    n = N(0.45)
+    fwip = mul(biquad(noise(r, N(0.2)), "bp", sweep(N(0.2), 900, 3500), 1.5), env(N(0.2), 0.03, 0.05))  # opening out
+    return fade(at(n, (fwip, 0.5, 0.0), (_crinkle(r, n, 16, 0.08, 0.3), 0.7, 0.0)), 0.002, 0.06)
 
 
 def _hiss(r, n, lo, hi, attack, decay):
     return mul(biquad(biquad(noise(r, n), "hp", lo), "lp", hi), env(n, attack, decay))
 
 
-def _clamp(r, n, f, decay):
-    return at(n, (thud(n, f * 0.5, f * 0.35, 0.08), 0.45, 0.0),
-              (ring(n, [(f, 0.7), (f * 2.41, 0.8), (f * 5.07, 0.5), (f * 8.5, 0.3)], decay, r), 0.8, 0.0),
-              (grains(r, n, 14, 0.08, 0.006, 600, 4000), 0.7, 0.0))
+def _chunk(r, n, f, decay):  # T779: a dead, damped knock -- a thud and a burst of low-mid noise, no ringing partials
+    burst = mul(biquad(biquad(noise(r, n), "lp", f * 6), "hp", f * 0.8), env(n, 0.0008, decay * 0.6))
+    return at(n, (thud(n, f, f * 0.7, decay * 0.6), 0.3, 0.0), (burst, 1.3, 0.0), (grains(r, n, 8, 0.04, 0.004, 500, 3000), 0.4, 0.0))
 
 
-def anchor_lock():
+def _piston(r, n, f0, f1, curve):  # pneumatic: a hiss band sliding f0 -> f1, a little valve flutter
+    band = biquad(noise(r, n), "bp", sweep(n, f0, f1, curve), 2.0)
+    return [x * (0.85 + 0.15 * math.sin(TAU * 31 * i / RATE)) for i, x in enumerate(band)]
+
+
+def anchor_lock():  # T780: "a piston squat" -- the legs compress (falling hiss), bottom out with a chunk
     r = random.Random("anchor_lock")
-    n = N(1.0)
-    return fade(at(n, (_hiss(r, N(0.35), 1800, 7000, 0.02, 0.12), 0.8, 0.0),
-                     (_clamp(r, N(0.7), 175, 0.3), 1.0, 0.12), (_clamp(r, N(0.6), 160, 0.25), 0.85, 0.3)), 0.003, 0.15)
+    n = N(0.8)
+    down = N(0.4)
+    hiss = mul(_piston(r, down, 2600, 700, 0.8), [min(1.0, (i / RATE) / 0.03) * (1 - 0.5 * i / down) for i in range(down)])
+    body = mul(_engine(down, sweep(down, 70, 45), r), env(down, 0.03, 0.2))
+    return fade(at(n, (hiss, 0.9, 0.0), (body, 0.15, 0.0), (_chunk(r, N(0.4), 110, 0.09), 1.0, 0.36)), 0.002, 0.12)
 
 
-def anchor_release():
+def anchor_release():  # "unsquat": the pistons extend (rising hiss), a lighter knock as they top out
     r = random.Random("anchor_release")
     n = N(0.7)
-    hiss = mul(biquad(noise(r, n), "bp", sweep(n, 900, 3200), 1.2), env(n, 0.05, 0.2))
-    latch = at(N(0.4), (ring(N(0.4), [(420, 1.0), (1010, 0.5), (2200, 0.25)], 0.08, r), 0.7, 0.0),
-               (thud(N(0.4), 120, 80, 0.04), 0.6, 0.0))
-    return fade(at(n, (latch, 0.5, 0.0), (hiss, 1.0, 0.05)), 0.001, 0.12)
+    up = N(0.38)
+    hiss = mul(_piston(r, up, 800, 2400, 1.2), [min(1.0, (i / RATE) / 0.05) * (0.6 + 0.4 * i / up) for i in range(up)])
+    body = mul(_engine(up, sweep(up, 45, 75), r), env(up, 0.05, 0.2))
+    return fade(at(n, (hiss, 0.9, 0.0), (body, 0.3, 0.0), (_chunk(r, N(0.3), 130, 0.05), 0.6, 0.36)), 0.002, 0.12)
+
+
+def anchor_loop():  # T780 ("an ongoing low hum"): the planted frame humming -- a 55 Hz drone carried by its harmonics
+    r = random.Random("anchor_loop")
+    n = N(2.4)
+    hum = osc([55.0] * n, (0.15, 0.6, 0.8, 0.6, 0.45, 0.3, 0.15))
+    hum = [x * (0.85 + 0.15 * math.sin(TAU * 0.8333 * i / RATE)) for i, x in enumerate(hum)]  # a slow breath (2 per loop)
+    air = biquad(biquad(noise(r, n), "lp", 500), "hp", 120)
+    return seam([a + 0.25 * b for a, b in zip(hum, air)], 0.4)
 
 
 def repair_loop():
@@ -257,15 +275,12 @@ def _grind(r, n, f0, f1):  # steel on steel and rock: a scraping band, a low gri
 
 def wall_raise():
     r = random.Random("wall_raise")
-    n = N(1.3)
+    n = N(1.2)
     up = N(0.75)
     grind = mul(_grind(r, up, 180, 520), [min(1.0, (i / RATE) / 0.08) for i in range(up)])
     ram = mul(_engine(up, sweep(up, 55, 85), r), [0.5] * up)
-    lock = at(N(0.6), (thud(N(0.6), 110, 60, 0.1), 0.6, 0.0),
-              (ring(N(0.6), [(190, 0.8), (458, 0.8), (963, 0.5), (1630, 0.35), (2710, 0.2)], 0.35, r), 1.0, 0.0))
-    hum = mul(osc([120.0] * N(0.55), (0.0, 1.0, 0.6, 0.4)), env(N(0.55), 0.1, 0.25))  # the frame lighting up
     return fade(at(n, (grind, 0.9, 0.0), (ram, 0.6, 0.0), (grains(r, up, 18, 0.7, 0.005, 400, 3000), 0.5, 0.0),
-                    (lock, 1.0, 0.72), (hum, 0.35, 0.75)), 0.004, 0.12)
+                    (_chunk(r, N(0.45), 95, 0.11), 1.2, 0.72)), 0.004, 0.12)
 
 
 def wall_sink():
@@ -274,12 +289,11 @@ def wall_sink():
     down = N(0.85)
     grind = mul(_grind(r, down, 480, 160), [min(1.0, (i / RATE) / 0.05) * (1 - 0.6 * i / down) for i in range(down)])
     return fade(at(n, (grind, 1.0, 0.0), (grains(r, down, 12, 0.8, 0.006, 300, 2400), 0.5, 0.0),
-                    (thud(N(0.4), 100, 60, 0.08), 0.25, 0.82), (ring(N(0.4), [(230, 0.6), (560, 0.4), (1210, 0.2)], 0.12, r), 0.5, 0.82)),
-                0.004, 0.12)
+                    (_chunk(r, N(0.3), 120, 0.08), 0.5, 0.82)), 0.004, 0.12)
 
 
 SOUNDS = {"dash": dash, "charge_start": charge_start, "charge_loop": charge_loop, "cloak_on": cloak_on,
-          "cloak_off": cloak_off, "anchor_lock": anchor_lock, "anchor_release": anchor_release,
+          "cloak_off": cloak_off, "anchor_lock": anchor_lock, "anchor_release": anchor_release, "anchor_loop": anchor_loop,
           "repair_loop": repair_loop, "aval_windup": aval_windup, "wall_raise": wall_raise, "wall_sink": wall_sink}
 
 

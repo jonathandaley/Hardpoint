@@ -25,9 +25,11 @@ ROLES = [
     (-16.0, ["missile_explosion", "pod_land", "shotgun_fire", "sniper_fire"]),
     (-17.0, ["rocket_launch", "machinegun_fire", "aval_land"]),
     (-18.0, ["rifle_fire", "missile_launch", "wall_raise", "anchor_lock", "charge_start", "eject_whoosh"]),
-    (-19.0, ["damage_hit", "dash", "jump_heal", "cloak_on", "cloak_off", "anchor_release", "repair_on",
+    (-19.0, ["damage_hit", "dash", "jump_heal", "anchor_release", "repair_on",
              "aval_windup", "wall_sink", "orbital_ping"]),
     (-21.0, ["laser_loop", "arc_loop", "flamer_loop", "rime_loop", "charge_loop", "repair_loop"]),
+    (-24.0, ["anchor_loop"]),  # T780: an ongoing hum, under the moment-to-moment loops
+    (-26.0, ["cloak_on", "cloak_off"]),  # T779 (user: "Cloak sounds should be very subtle.")
     (-22.0, ["hit_impact", "reload_done", "pickup"]),
     (-18.0, ["footstep_*", "step_*", "servo_whir_*"]),  # quiet in play: Mech.STEP_SOUND / STEP_LAYER_DB / SERVO_SOUND
     (-20.0, ["ui_click"]),

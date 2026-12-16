@@ -21,6 +21,9 @@ const NEAR_SHAKE_M := 40.0
 const NEAR_SHAKE := 0.0025   # rad: bystanders, very minor
 const RIDER_SHAKE_MIN := 0.025
 const RIDER_SHAKE_MAX := 0.07  # rad: its pilot, a lot
+# T785 (user 2026-12-16: "Camera shake from drop pod should fall off faster."): the pilot's shake dies in 0.4 s (was 0.8),
+# a bystander's fades with distance (squared) to nothing at NEAR_SHAKE_M (was full strength anywhere inside it)
+const RIDER_SHAKE_S := 0.4
 
 var mech: Node3D
 var secs := 3.0
@@ -225,9 +228,14 @@ func _step(t: float) -> void:
 			s = maxf(s, 0.004 + 0.01 * heat)  # the ride rattles, hardest in the hot middle
 		if s > 0.0 and bool(Game.settings.get("camera_shake", true)):
 			_cam.rotation += Vector3(randf_range(-s, s), randf_range(-s, s), randf_range(-s, s) * 0.5)
-		_shake = maxf(0.0, _shake - get_process_delta_time() * (RIDER_SHAKE_MAX / 0.8))
+		_shake = maxf(0.0, _shake - get_process_delta_time() * (RIDER_SHAKE_MAX / RIDER_SHAKE_S))
 	if _heat != null:
 		(_heat.material as ShaderMaterial).set_shader_parameter("heat", heat if t >= _fall_t0 else 0.0)
+		if _cam != null and is_instance_valid(_cam) and _cam.is_inside_tree():  # T781: the streaks flow from where it falls
+			var ahead := _cam.global_position + Vector3.DOWN * 500.0
+			if not _cam.is_position_behind(ahead):
+				(_heat.material as ShaderMaterial).set_shader_parameter("focus",
+					_cam.unproject_position(ahead) / _cam.get_viewport().get_visible_rect().size)
 
 func _impact() -> void:
 	mech.visible = true  # seen in the opening pod; still staged (no collision, not a target) till _rpc_land
@@ -235,13 +243,14 @@ func _impact() -> void:
 	if local:
 		_shake = lerpf(RIDER_SHAKE_MIN, RIDER_SHAKE_MAX, _weight)
 		if mech.has_method("apply_camera_shake"):
-			mech.apply_camera_shake(_shake, 0.8)  # control comes back mid-shake: it carries on in the mech's own camera
+			mech.apply_camera_shake(_shake, RIDER_SHAKE_S)  # control comes back mid-shake: it carries on in the mech's own camera
 		return
 	var arena := get_parent()
 	var me = arena.get("player_mech") if arena != null else null
 	if me is Node3D and is_instance_valid(me) and not me.get("is_dead") and me != mech \
 			and (me as Node3D).global_position.distance_to(_land) < NEAR_SHAKE_M and me.has_method("apply_camera_shake"):
-		me.apply_camera_shake(NEAR_SHAKE * lerpf(0.6, 1.0, _weight), 0.35)
+		var near := 1.0 - (me as Node3D).global_position.distance_to(_land) / NEAR_SHAKE_M
+		me.apply_camera_shake(NEAR_SHAKE * lerpf(0.6, 1.0, _weight) * near * near, 0.35)
 
 func _hud_shown(on: bool) -> void:
 	var hud = get_parent().get("hud") if get_parent() != null else null

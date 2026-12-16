@@ -91,6 +91,7 @@ func _ready() -> void:
 		_fail("the launch bay isn't dropping the picked slot (bay %d)" % int(bay.get("_launch_i")))
 		return
 	var peak := 0.0
+	var fell_checked := false
 	var t_land := 0.0
 	var t_impact := -1.0
 	var t := 0.0
@@ -99,6 +100,17 @@ func _ready() -> void:
 		t += get_process_delta_time()
 		if is_instance_valid(pod):
 			peak = maxf(peak, float(pod.call("rider_shake")))
+			# T781 (user: "Screen streaks as pod is falling don't line up with the falling direction."): mid-fall the
+			# re-entry streaks flow from the screen point straight below (the fall), not up the screen
+			var heat_r := pod.get("_heat") as ColorRect
+			var cam := pod.get("_cam") as Camera3D
+			if not fell_checked and heat_r != null and float((heat_r.material as ShaderMaterial).get_shader_parameter("heat")) > 0.3:
+				fell_checked = true
+				var f = (heat_r.material as ShaderMaterial).get_shader_parameter("focus")
+				var want := cam.unproject_position(cam.global_position + Vector3.DOWN * 500.0) / cam.get_viewport().get_visible_rect().size
+				if not f is Vector2 or (f as Vector2).distance_to(want) > 0.03 or want.distance_to(Vector2(0.5, 0.5)) < 0.05:
+					_fail("re-entry streaks don't flow from the fall direction (focus %s, the fall at %s on screen)" % [f, want])
+					return
 			if t < 4.5 and pod.call("landed"):
 				_fail("the pod landed early (%.1f s)" % t)
 				return
@@ -117,6 +129,9 @@ func _ready() -> void:
 		return
 	if float(me.get("_shake_intensity")) <= 0.0:
 		_fail("the impact shake stopped when control came back")
+		return
+	if float(me.get("_shake_len")) > 0.45:  # T785 ("Camera shake from drop pod should fall off faster.")
+		_fail("the impact shake lasts %.2f s (want <= 0.4)" % float(me.get("_shake_len")))
 		return
 	if peak < DropPod.RIDER_SHAKE_MIN * 0.9:
 		_fail("its pilot's camera hardly shook on impact (%.3f)" % peak)
@@ -151,7 +166,7 @@ func _ready() -> void:
 	if near_shake <= 0.0:
 		_fail("a pod landing 10 m away didn't shake the player at all")
 		return
-	if near_shake > DropPod.NEAR_SHAKE * 1.01:
+	if near_shake > DropPod.NEAR_SHAKE * 0.6:  # T785: ~10 m off, it has faded to about half (squared distance falloff)
 		_fail("a pod landing nearby shook the player hard (%.4f)" % near_shake)
 		return
 	await _until(func() -> bool: return not mate.get_meta("dropping", false), 3.0)
@@ -174,6 +189,9 @@ func _ready() -> void:
 	var t_in := await _until(func() -> bool: return not nm.get_meta("staged", false), 6.0)
 	if t_in < 2.6 or t_in > 3.6:
 		_fail("the respawned mech came into play after %.2f s (want ~3)" % t_in)
+		return
+	if not fell_checked:
+		_fail("never saw the hot middle of the fall (re-entry heat > 0.3)")
 		return
 	print("[probe] drop_pods done (impact->control %.2f s, start %.2f s, respawn %.2f s, rider shake %.3f, nearby %.4f)" % [t_land - t_impact, t_land, t_in, peak, near_shake])
 	get_tree().quit(0)
