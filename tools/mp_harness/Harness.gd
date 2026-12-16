@@ -86,7 +86,6 @@ func _ready() -> void:
 	_matches = int(_scenario.get("matches", 1))
 	Game.test_skip_arena_ack = _role == "client" and bool(_scenario.get("skip_ack_client", false))  # T511
 	Game.harness_start_pick = bool(_scenario.get("start_pick", false))  # T519: run the real start pick
-	Game.harness_drop_pods = bool(_scenario.get("drop_pods", false))  # T754: scripted runs normally skip the drop pods
 	Game.harness_client_nav = _role != "server" and bool(_scenario.get("peers", {}).get(_sync_role(), {}).get("bot", false))  # T555: bake while loading
 	Game.test_late_ready_delay_s = float(_scenario.get("peers", {}).get(_sync_role(), {}).get("late_ready_delay_s", 0.0))  # T557
 	var peers: Dictionary = _scenario.get("peers", {})

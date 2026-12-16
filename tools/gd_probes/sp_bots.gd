@@ -21,10 +21,8 @@ func _start(ally: int, enemy: int) -> Node:
 	(box.find_child("EnemyBots", true, false) as SpinBox).value = enemy
 	(box.find_child("Map0", true, false) as Button).pressed.emit()
 	(box.find_child("SpPlay", true, false) as Button).pressed.emit()  # T277: a pick only selects
-	for i in 900:  # T752: the match loads behind a loading screen first
+	for i in 6:
 		await get_tree().process_frame
-		if get_tree().current_scene != null and get_tree().current_scene.name == "Arena":
-			break
 	return get_tree().current_scene
 
 func _ready() -> void:

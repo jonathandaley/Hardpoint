@@ -22,7 +22,7 @@ const _SFX_PATHS: Dictionary = {
 	# T351 hook: "pickup" plays when a pickup is taken -- add it here once the user sends the file
 	# (a missing path logs an error, an unknown key is silent)
 	"missile_explosion": "res://audio/sfx/weapons/missile_explosion.ogg",  # T331
-	"mech_death":      "res://audio/sfx/abilities/death_boom.wav",  # T716: a deep boom + metal debris (Kenney, CC0)
+	"mech_death":      "res://audio/sfx/mech/death_explosion.wav",
 	"damage_hit":      "res://audio/sfx/mech/damage_hit.wav",
 	# T712: stand-ins from tools/audio/footstep_sounds.py (3 per weight class)
 	"footstep_light_0": "res://audio/sfx/mech/footstep_light_0.wav",
@@ -34,33 +34,8 @@ const _SFX_PATHS: Dictionary = {
 	"footstep_heavy_0": "res://audio/sfx/mech/footstep_heavy_0.wav",
 	"footstep_heavy_1": "res://audio/sfx/mech/footstep_heavy_1.wav",
 	"footstep_heavy_2": "res://audio/sfx/mech/footstep_heavy_2.wav",
-	# T747: floor texture layers + the leg servo (same generator)
-	"step_metal_0": "res://audio/sfx/mech/step_metal_0.wav", "step_metal_1": "res://audio/sfx/mech/step_metal_1.wav",
-	"step_grit_0": "res://audio/sfx/mech/step_grit_0.wav", "step_grit_1": "res://audio/sfx/mech/step_grit_1.wav",
-	"step_dirt_0": "res://audio/sfx/mech/step_dirt_0.wav", "step_dirt_1": "res://audio/sfx/mech/step_dirt_1.wav",
-	"step_soft_0": "res://audio/sfx/mech/step_soft_0.wav", "step_soft_1": "res://audio/sfx/mech/step_soft_1.wav",
-	"step_ice_0": "res://audio/sfx/mech/step_ice_0.wav", "step_ice_1": "res://audio/sfx/mech/step_ice_1.wav",
-	"step_wet_0": "res://audio/sfx/mech/step_wet_0.wav", "step_wet_1": "res://audio/sfx/mech/step_wet_1.wav",
-	"servo_whir_0": "res://audio/sfx/mech/servo_whir_0.wav", "servo_whir_1": "res://audio/sfx/mech/servo_whir_1.wav",
 	"ui_click":        "res://audio/sfx/ui/click.wav",
 	"reload_done":     "res://audio/sfx/mech/reload_done.wav",  # T717: synthesized
-	# T713: ability sounds, cut from the Kenney Sci-fi Sounds pack (CC0) by tools/audio/ability_sounds.py
-	"dash": "res://audio/sfx/abilities/dash.wav",
-	"charge_start": "res://audio/sfx/abilities/charge_start.wav",
-	"charge_loop": "res://audio/sfx/abilities/charge_loop.wav",
-	"jump_heal": "res://audio/sfx/abilities/jump_heal.wav",
-	"cloak_on": "res://audio/sfx/abilities/cloak_on.wav",
-	"cloak_off": "res://audio/sfx/abilities/cloak_off.wav",
-	"anchor_lock": "res://audio/sfx/abilities/anchor_lock.wav",
-	"anchor_release": "res://audio/sfx/abilities/anchor_release.wav",
-	"repair_on": "res://audio/sfx/abilities/repair_on.wav",
-	"repair_loop": "res://audio/sfx/abilities/repair_loop.wav",
-	"aval_windup": "res://audio/sfx/abilities/aval_windup.wav",
-	"aval_land": "res://audio/sfx/abilities/aval_land.wav",
-	"wall_raise": "res://audio/sfx/abilities/wall_raise.wav",
-	"wall_sink": "res://audio/sfx/abilities/wall_sink.wav",
-	"eject_pop": "res://audio/sfx/abilities/eject_pop.wav",  # T716: alarm beeps + the pyro bang
-	"eject_whoosh": "res://audio/sfx/abilities/eject_whoosh.wav",  # T716: the canister's rocket (EjectPod)
 }
 
 const _MUSIC_PATHS: Dictionary = {  # T719: tools/audio/music_prep.py makes them
@@ -251,12 +226,6 @@ func _apply_music_volumes() -> void:
 		return
 	_music_main.volume_db = MUSIC_DB + linear_to_db(maxf(_music_gain * cos(combat_mix * PI * 0.5), 0.0001))
 	_music_combat.volume_db = MUSIC_DB + linear_to_db(maxf(_music_gain * sin(combat_mix * PI * 0.5), 0.0001))
-
-# T746 (user 2026-12-13: "Make the game music continue in the pause menu."): a single-player pause pauses the tree;
-# the music players are this node's children, so this node runs on regardless. The SFX players hang off the root
-# and still pause with the match.
-func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _process(delta: float) -> void:
 	_music_t += delta

@@ -347,7 +347,7 @@ const HELLO_MAX_BYTES := 256
 ## shapes, content (mechs, weapons, maps, modes, skills), server-decided numbers, a Godot
 ## upgrade. tools/oracles/net_security.py hashes the @rpc signatures and fails the suite
 ## until this is bumped with them.
-const NET_VERSION := 11  # 11 (until a release): drop pods (_rpc_land, T754); 10: lobby HANGAR (_rpc_set_hangar, T731) + Denali toggle ANCHOR (_rpc_anchor_release, T703) + Kanchenjunga AVALANCHE (_rpc_aval_land, T680) + Eiger WALL (_rpc_wall, T663) + frost beam fx (T664) + Quarry (T665) + career stats in the match result (T661); 9: 0.9.0 -- accounts + the official server archived (T588: _rpc_account_profile gone, hello ticket always empty), rejoin resync carries roster ids (T643); 8: 0.8.1 -- Shield Capacity scales physical shields (T570), hardpoints re-solved (T569); 7: 0.8.0 -- late-join catch-up RPC (T557) + F9 mark RPC (T556, was 6); 5: 0.7.0 -- WebSocket for everyone (T422); 4: 0.6.0 -- new mechs / weapons / maps (T454-T460) + snapshots on their own channel (T465) + Taurus CHARGE (T473) + health in snapshots (T474) + team choice (T476); 3: 0.5.0 -- Jolt physics (T429), Denali (T430), lunge v2 (T404), beacon rush (T434); 2: lobby carries idle_wait / sitting_out (T400)
+const NET_VERSION := 10  # 10 (until a release): lobby HANGAR (_rpc_set_hangar, T731) + Denali toggle ANCHOR (_rpc_anchor_release, T703) + Kanchenjunga AVALANCHE (_rpc_aval_land, T680) + Eiger WALL (_rpc_wall, T663) + frost beam fx (T664) + Quarry (T665) + career stats in the match result (T661); 9: 0.9.0 -- accounts + the official server archived (T588: _rpc_account_profile gone, hello ticket always empty), rejoin resync carries roster ids (T643); 8: 0.8.1 -- Shield Capacity scales physical shields (T570), hardpoints re-solved (T569); 7: 0.8.0 -- late-join catch-up RPC (T557) + F9 mark RPC (T556, was 6); 5: 0.7.0 -- WebSocket for everyone (T422); 4: 0.6.0 -- new mechs / weapons / maps (T454-T460) + snapshots on their own channel (T465) + Taurus CHARGE (T473) + health in snapshots (T474) + team choice (T476); 3: 0.5.0 -- Jolt physics (T429), Denali (T430), lunge v2 (T404), beacon rush (T434); 2: lobby carries idle_wait / sitting_out (T400)
 const HELLO_TIMEOUT_S := 4.0
 const MAX_PENDING_PER_ADDR := 3   # connections still in the handshake, per address
 const MAX_PEERS_PER_ADDR := 8     # calibration knob: players behind one router (LAN party)
@@ -532,7 +532,7 @@ func _on_mp_auth(id: int, data: PackedByteArray) -> void:
 			loadout["map_def"] = md
 		if test_late_ready_delay_s > 0.0:  # T557 test seam: a slow late-join load (a big map on a weak PC)
 			await get_tree().create_timer(test_late_ready_delay_s).timeout
-		load_arena.call_deferred()  # T752
+		get_tree().change_scene_to_file.call_deferred("res://scenes/arena/Arena.tscn")
 		return
 	mp_refused_reason = text
 	_leave_server.call_deferred()  # not from inside the multiplayer poll
@@ -876,93 +876,7 @@ func setup_sp_match(gauntlet := "", pick: Array = []) -> void:
 
 func start_sp_match(gauntlet := "", pick: Array = []) -> void:
 	setup_sp_match(gauntlet, pick)
-	load_arena()
-
-## T752 (user 2026-12-14: "There's currently no smooth transition from lobby to match, so anything that takes a bit
-## should have a loading bar."): into the match behind a LoadingScreen -- the arena, map and every squad's mech and
-## weapon scenes load on threads (the bar's first 70%), a drawn frame, then the arena builds (one frame) and holds
-## the screen till the bots' nav bake is in (Arena._ready -> hold_until). A dedicated server has no screen: straight in.
-const ARENA_SCENE := "res://scenes/arena/Arena.tscn"
-var loading: Node = null
-var _arena_loads := 0       # a newer load_arena call wins; an older one's coroutine stops
-var _preloaded: Array = []  # held till the arena is in, so its load() calls hit the cache
-
-func load_arena() -> void:
-	arena_drops = true  # T754: a real match drops its mechs in pods
-	if dedicated:
-		get_tree().change_scene_to_file(ARENA_SCENE)
-		return
-	_arena_loads += 1
-	var my_load := _arena_loads
-	if is_instance_valid(loading):
-		loading.queue_free()
-	loading = load("res://scripts/LoadingScreen.gd").new()
-	get_tree().root.add_child(loading)
-	var paths: Array = [ARENA_SCENE]
-	var md = loadout.get("map_def")
-	if md != null and md.get("scene_path"):
-		paths.append(String(md.scene_path))
-	for e in mp_active_match.get("roster", []):
-		for sq in e.get("squad", []):
-			for p in [sq.get("mech", "")] + Array(sq.get("weapons", [])):
-				if p is String and p.begins_with("res://") and not paths.has(p):
-					paths.append(p)
-	var asked: Array = []
-	for p in paths:
-		if ResourceLoader.load_threaded_request(p) == OK:
-			asked.append(p)
-	while true:
-		var got := 0.0
-		var done := true
-		for p in asked:
-			var prog: Array = []
-			if ResourceLoader.load_threaded_get_status(p, prog) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-				got += float(prog[0]) if not prog.is_empty() else 0.0
-				done = false
-			else:
-				got += 1.0
-		if is_instance_valid(loading):
-			loading.call("set_step", 0.7 * got / maxf(asked.size(), 1.0), "LOADING MAP AND MECHS")
-		if done:
-			break
-		await get_tree().process_frame
-		if my_load != _arena_loads:
-			return
-	_preloaded.clear()
-	var arena_packed: PackedScene = null
-	for p in asked:
-		var r = ResourceLoader.load_threaded_get(p)
-		_preloaded.append(r)
-		if p == ARENA_SCENE:
-			arena_packed = r as PackedScene
-	if is_instance_valid(loading):
-		loading.call("set_step", 0.75, "BUILDING THE MAP")
-	await get_tree().process_frame  # draw that before the build's long frame
-	await get_tree().process_frame
-	if my_load != _arena_loads:
-		return
-	if arena_packed != null:
-		get_tree().change_scene_to_packed(arena_packed)
-	else:
-		get_tree().change_scene_to_file(ARENA_SCENE)
-
-## T754: does the arena being built drop its mechs in pods? Real matches (load_arena) do; an arena a probe makes
-## doesn't, nor a harness run unless it asks (harness_drop_pods) -- their scripts and oracles act from tick 0.
-var arena_drops := false
-var harness_drop_pods := false
-
-func take_arena_drops() -> bool:
-	var d := (arena_drops and not (has_node("MPHarness") and not harness_drop_pods)) or force_drops
-	arena_drops = false
-	return d
-
-var force_drops := false  # probe seam: the next arenas drop whatever made them
-
-## T752: the arena is built -- the loading screen stays up till `ready` (the nav bake), then goes. Drops the preloads.
-func arena_built(ready: Callable) -> void:
-	_preloaded.clear()
-	if is_instance_valid(loading):
-		loading.call("hold_until", ready, "PREPARING THE BATTLEFIELD")
+	get_tree().change_scene_to_file("res://scenes/arena/Arena.tscn")
 
 # Server broadcasts this; all peers store match data and change scene (V40).
 @rpc("authority", "call_local", "reliable")
@@ -989,7 +903,7 @@ func _rpc_match_start(map_path: String, roster: Array, match_seed: int, mode: St
 		var md = ResourceLoader.load(map_path)
 		if md != null:
 			loadout["map_def"] = md
-	load_arena()  # T752
+	get_tree().change_scene_to_file("res://scenes/arena/Arena.tscn")
 
 # ---- Ready toggle (T114) ----
 

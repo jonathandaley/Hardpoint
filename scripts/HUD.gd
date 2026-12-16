@@ -108,9 +108,6 @@ var _spawn_ui: Array = []
 const SPAWN_ARM_MS := 400
 var _spawn_shown_ms := -100000
 
-const STARFIELD := preload("res://shaders/starfield.gdshader")
-const STARS_Z := 8  # over the world's name tags / kill feed, under the squad picker (10)
-
 func show_spawn_picker(points: Array, rearm := true) -> void:
 	hide_spawn_picker()
 	if rearm:  # T677: a redraw while it's open keeps the first open's arm time
@@ -123,19 +120,6 @@ func show_spawn_picker(points: Array, rearm := true) -> void:
 	minimap.offset_top = -SPAWN_MAP_PX * 0.5 + 20.0
 	minimap.offset_bottom = SPAWN_MAP_PX * 0.5 + 20.0
 	minimap.bg_alpha = 0.85
-	# T751 (user 2026-12-14: "Before spawning, should not spectate a teammate who spawned first. Instead, have the
-	# minimap be on a background of shifting stars."): a full-screen starfield over the world (and its name tags),
-	# under the map and the banner
-	var stars := ColorRect.new()
-	stars.name = "SpawnStars"
-	stars.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stars.material = ShaderMaterial.new()
-	(stars.material as ShaderMaterial).shader = STARFIELD
-	stars.z_index = STARS_Z
-	add_child(stars)
-	_spawn_ui.append(stars)
-	minimap.z_index = STARS_Z + 1
 	# T410 (HUMAN_FOUND: "\"Select spawn point\" should be more visible, a different color, bigger
 	# across the top when picking mechs in a match"): a banner across the top of the screen
 	var head := Label.new()
@@ -150,7 +134,6 @@ func show_spawn_picker(points: Array, rearm := true) -> void:
 	head.add_theme_constant_override("outline_size", 4)
 	head.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.z_index = STARS_Z + 1
 	add_child(head)
 	_spawn_ui.append(head)
 	var sb := StyleBoxFlat.new()
@@ -251,7 +234,6 @@ func hide_spawn_picker() -> void:
 	_spawn_ui.clear()
 	_pointer_screens_changed()
 	if minimap != null:
-		minimap.z_index = 0
 		minimap.bg_alpha = 0.55
 		_minimap_corner()
 
@@ -644,8 +626,6 @@ func _pointer_screens_changed() -> void:
 func _exit_tree() -> void:
 	Game.ui_needs_pointer = false
 
-var _hangar_shown := false  # T753: the bay door opens once a match
-
 func show_squad_picker_mp(squad: Array, slot_used: Array, heading := "SELECT NEXT MECH") -> void:
 	hide_squad_picker_mp()
 	_squad_args = [squad, slot_used, heading]  # T322: BACK from the spawn picker reopens this
@@ -656,24 +636,6 @@ func show_squad_picker_mp(squad: Array, slot_used: Array, heading := "SELECT NEX
 	backdrop.z_index = 10  # T323: over the name tags / kill feed made after it
 	add_child(backdrop)
 	_squad_picker = backdrop
-	# T753 (user 2026-12-14: "the hangar door opening, and the mech selector being the visual (basically just
-	# changing the background in the mech picker)"): the frigate's hangar bay behind the cards -- the bay door opens
-	# on the match's first picker, stands open on the rest -- under a light dim; CINEMATICS off: the black as before
-	if bool(Game.settings.get("cinematics", true)):
-		backdrop.color = Color(0.01, 0.012, 0.035)
-		var stars := ColorRect.new()
-		stars.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		stars.material = ShaderMaterial.new()
-		(stars.material as ShaderMaterial).shader = STARFIELD
-		backdrop.add_child(stars)
-		stars.add_child(load("res://scripts/FrigateView.gd").new("hangar", not _hangar_shown))
-		_hangar_shown = true
-		var dim := ColorRect.new()
-		dim.color = Color(0, 0, 0, 0.35)
-		dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		backdrop.add_child(dim)
 	_pointer_screens_changed()  # T497
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

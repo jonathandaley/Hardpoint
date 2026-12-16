@@ -163,11 +163,10 @@ func _physics_process_impl(delta: float) -> void:
 		if result.collider.has_method("take_damage"):
 			var target_team: int = result.collider.get("team") if "team" in result.collider else -1
 			if target_team != team:
-				# a lambda from a freed gun still says is_valid() (Godot 4.6): check the object it is bound to too
-				var actual: float = damage_override.call(_distance_traveled) if damage_override.is_valid() and is_instance_valid(damage_override.get_object()) else damage
+				var actual: float = damage_override.call(_distance_traveled) if damage_override.is_valid() else damage
 				# a gun freed while its round flew (its mech re-armed / gone) is no attacker -- passing it was a script error
 				result.collider.take_damage(actual, source_weapon if is_instance_valid(source_weapon) else null)
-				if on_hit.is_valid() and is_instance_valid(on_hit.get_object()):
+				if on_hit.is_valid():
 					on_hit.call(result.collider, result.position)
 		_splash(result.collider)
 		if explode:

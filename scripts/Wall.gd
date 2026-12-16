@@ -101,7 +101,6 @@ func sink() -> void:
 	if not is_in_group("walls"):
 		return
 	remove_from_group("walls")
-	SoundManager.play_sfx("wall_sink", global_position, false, 1.0, -6.0)  # T713
 	collision_layer = 0
 	set_physics_process(false)
 	var vis := get_node_or_null("Vis") as Node3D

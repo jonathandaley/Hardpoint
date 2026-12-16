@@ -30,10 +30,8 @@ func _ready() -> void:
 		return
 	dm.select(2)
 	(box.find_child("SpPlay", true, false) as Button).pressed.emit()
-	for i in 900:  # T752: the match loads behind a loading screen first
+	for i in 6:
 		await get_tree().process_frame
-		if get_tree().current_scene != null and get_tree().current_scene.name == "Arena":
-			break
 	var arena: Node = get_tree().current_scene
 	if arena == null or arena.get("match_node") == null:
 		_fail("no arena after PLAY (%s)" % arena)

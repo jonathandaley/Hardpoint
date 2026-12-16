@@ -3,12 +3,9 @@
 A falling thud (light 150 Hz / 60 ms .. heavy 55 Hz / 180 ms) + a metal foot click; heavies get more low end
 and a longer rumble tail. Mech.gd picks one at random, nudges its pitch and sets the floor's pitch / level.
 Sound from the first sample (no leading silence).
-T747: + a quiet surface layer per floor family (step_<family>_{0,1}.wav: metal ring, grit, dirt crumble, soft
-sand / snow hush, ice tick, wet splash) that Mech.gd plays under the thud, and a servo whir (servo_whir_{0,1}.wav)
-for the leg lift.
-    python3 tools/audio/footstep_sounds.py [out_dir]
+    python3 tools/audio/footstep_sounds.py
 """
-import math, os, random, struct, sys, wave
+import math, os, random, struct, wave
 
 RATE = 22050
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "audio", "sfx", "mech")
@@ -44,87 +41,6 @@ def step(cls, var):
     return out
 
 
-def bp_noise(r, n, lo, hi):  # crude band: one-pole highpass(lo) of a two-pole lowpass(hi)
-    k_lp, k_hp = 1 - math.exp(-2 * math.pi * hi / RATE), math.exp(-2 * math.pi * lo / RATE)
-    out, l1, lp, px, hp = [], 0.0, 0.0, 0.0, 0.0
-    for _ in range(n):
-        l1 += k_lp * (r.uniform(-1, 1) - l1)
-        lp += k_lp * (l1 - lp)
-        hp = k_hp * (hp + lp - px)
-        px = lp
-        out.append(hp)
-    return out
-
-
-def grains(r, n, count, spread, decay, lo, hi):  # sparse little clicks: gravel, crunch, cracks
-    noise = bp_noise(r, n, lo, hi)
-    out = [0.0] * n
-    for c in range(count):
-        at, g = (0 if c == 0 else int(r.uniform(0, spread) * RATE)), r.uniform(0.4, 1.0)  # the first on the plant
-        for i in range(at, min(n, at + int(decay * 6 * RATE))):
-            u = (i - at) / RATE
-            out[i] += g * min(1.0, u / 0.0007) * math.exp(-u / decay) * noise[i]
-    return out
-
-
-# T747 (user: "more dependent on floor material, but still subtle"): one texture per floor family, played
-# under the thud at a fixed lower level (Mech.FLOOR_STEP). Length s each.
-def surface(fam, var):
-    r = random.Random("surf%s%d" % (fam, var))
-    if fam == "metal":  # a dull clank: inharmonic partials, short ring
-        n = int(0.22 * RATE)
-        fs = [r.uniform(560, 640), r.uniform(1450, 1600), r.uniform(2500, 2800)]
-        return [sum(a * math.sin(2 * math.pi * f * i / RATE) for f, a in zip(fs, (1.0, 0.6, 0.3))) * env(i / RATE, 0.001, 0.05)
-                for i in range(n)]
-    if fam == "grit":  # concrete / rock: a few hard gravel ticks
-        return grains(r, int(0.12 * RATE), 9, 0.05, 0.004, 900, 3500)
-    if fam == "dirt":  # a soft low crumble
-        n = int(0.16 * RATE)
-        return [a + b for a, b in zip(grains(r, n, 12, 0.08, 0.008, 200, 1500),
-                                      [0.3 * x * env(i / RATE, 0.004, 0.04) for i, x in enumerate(bp_noise(r, n, 150, 800))])]
-    if fam == "soft":  # sand / snow: a hush with a slow attack and a fine crunch
-        n = int(0.24 * RATE)
-        hush = [x * env(i / RATE, 0.03, 0.07) for i, x in enumerate(bp_noise(r, n, r.uniform(500, 900), r.uniform(2200, 3200)))]
-        return [a + 0.4 * b for a, b in zip(hush, grains(r, n, 25, 0.12, 0.002, 1500, 4000))]
-    if fam == "ice":  # a bright tick and a small crack
-        n = int(0.18 * RATE)
-        tick = [0.6 * math.sin(2 * math.pi * r.uniform(2400, 2900) * i / RATE) * env(i / RATE, 0.0005, 0.012) for i in range(n)]
-        return [a + b for a, b in zip(tick, grains(r, n, 5, 0.1, 0.006, 1200, 3500))]
-    if fam == "wet":  # mud / water: a splash, its band falling
-        n = int(0.28 * RATE)
-        out, lp, px, hp = [], 0.0, 0.0, 0.0
-        for i in range(n):
-            t = i / RATE
-            hi = 3500 * math.exp(-t / 0.09) + 400
-            lp += (1 - math.exp(-2 * math.pi * hi / RATE)) * (r.uniform(-1, 1) - lp)
-            hp = 0.97 * (hp + lp - px)
-            px = lp
-            out.append(hp * env(t, 0.006, 0.08))
-        return out
-    raise ValueError(fam)
-
-
-SURFACES = ("metal", "grit", "dirt", "soft", "ice", "wet")
-
-
-# T747 (left over from T712): a geared motor whine on each leg lift -- the glide up while the leg rises,
-# a gear buzz on top. Mech.gd pitches it per weight class (lights higher) and keeps it under the steps.
-def servo(var):
-    r = random.Random("servo%d" % var)
-    n, f0, f1 = int(0.34 * RATE), r.uniform(170, 190), r.uniform(250, 280)
-    out, ph = [], 0.0
-    hiss = bp_noise(r, n, 900, 3000)
-    for i in range(n):
-        t = i / RATE
-        k = t / (n / RATE)
-        ph += 2 * math.pi * (f0 + (f1 - f0) * math.sin(math.pi * 0.5 * min(1.0, k * 1.6))) / RATE
-        x = math.sin(ph) + 0.5 * math.sin(2 * ph) + 0.3 * math.sin(3 * ph) + 0.15 * math.sin(5 * ph)
-        x *= 0.75 + 0.25 * math.sin(2 * math.pi * 38 * t)  # gear teeth
-        x += 0.25 * hiss[i]
-        out.append(x * min(1.0, t / 0.02) * min(1.0, (n / RATE - t) / 0.12))
-    return out
-
-
 def write(path, xs, peak):
     m = max(abs(x) for x in xs) or 1.0
     with wave.open(path, "wb") as w:
@@ -133,16 +49,9 @@ def write(path, xs, peak):
 
 
 if __name__ == "__main__":
-    out = sys.argv[1] if len(sys.argv) > 1 else OUT
     for cls in CLASSES:
         for v in range(3):
             xs = step(cls, v)
             assert abs(xs[1]) > 0  # sound from the first samples
-            write(os.path.join(out, "footstep_%s_%d.wav" % (cls, v)), xs, 0.8)
-    for v in range(2):
-        for fam in SURFACES:
-            xs = surface(fam, v)
-            assert max(abs(x) for x in xs[:int(0.01 * RATE)]) > 0  # no leading silence
-            write(os.path.join(out, "step_%s_%d.wav" % (fam, v)), xs, 0.7)
-        write(os.path.join(out, "servo_whir_%d.wav" % v), servo(v), 0.7)
-    print("wrote 9 footsteps, %d surface layers, 2 servo whirs" % (2 * len(SURFACES)))
+            write(os.path.join(OUT, "footstep_%s_%d.wav" % (cls, v)), xs, 0.8)
+    print("wrote 9 footsteps")
