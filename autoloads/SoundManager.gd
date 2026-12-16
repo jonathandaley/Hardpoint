@@ -221,6 +221,16 @@ func play_music(key: String, loop: bool = true, combat_key := "") -> void:
 	_pings.clear()
 	_apply_music_volumes()
 
+## T789: the playing track again from its start, crossfaded (the title's video starts with the theme).
+func restart_music() -> void:
+	if _music_main == null:
+		return
+	var stream := _music_main.stream
+	_fade_out_music()
+	_music_main = _music_player_for(stream)
+	_music_gain = 0.0
+	_apply_music_volumes()
+
 func stop_music() -> void:
 	_fade_out_music()
 
