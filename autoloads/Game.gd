@@ -944,6 +944,11 @@ func load_arena() -> void:
 		if p == ARENA_SCENE:
 			arena_packed = r as PackedScene
 	if is_instance_valid(loading):
+		loading.call("set_step", 0.72, "BUILDING THE MAP")
+	await _prebuild_map(my_load)
+	if my_load != _arena_loads:
+		return
+	if is_instance_valid(loading):
 		loading.call("set_step", 0.75, "BUILDING THE MAP")
 	await get_tree().process_frame  # draw that before the build's long frame
 	await get_tree().process_frame
@@ -953,6 +958,56 @@ func load_arena() -> void:
 		get_tree().change_scene_to_packed(arena_packed)
 	else:
 		get_tree().change_scene_to_file(ARENA_SCENE)
+
+## T782 (user 2026-12-16: "Loading screen is still not smooth; there's a loading bar, but the ship freezes during parts
+## of it."): the map is most of the arena's one long build frame (Badlands' build ~2.7 s, Caldera / Forest / Swamp
+## ~1 s), so a real match builds it off the tree on a worker thread while the loading screen keeps animating -- build,
+## surface detail, the draw merge -- and the arena adopts it (take_prebuilt_map). Not headless: the dummy renderer's
+## RID tables aren't thread-safe (T758); test peers build it in Arena._ready as before.
+var _prebuilt_map: Node = null
+var prebuilt_maps := 0  # probe: how many maps a worker thread built
+
+func _arena_map_path() -> String:  # the map Arena._ready will load (SP: setup_sp_match puts sp_map_def back first)
+	var md = loadout.get("sp_map_def", loadout.get("map_def")) if mp_active_match.get("roster", []).is_empty() \
+			else loadout.get("map_def")
+	return String(md.scene_path) if md != null and md.get("scene_path") else "res://scenes/maps/MathTemple.tscn"
+
+func _prebuild_map(my_load: int) -> void:
+	if is_instance_valid(_prebuilt_map):
+		_prebuilt_map.free()
+	_prebuilt_map = null
+	if DisplayServer.get_name() == "headless":
+		return
+	var path := _arena_map_path()
+	var map: Node = (load(path) as PackedScene).instantiate()
+	var task := WorkerThreadPool.add_task(func() -> void:
+		map.build()
+		map.add_surface_detail()
+		map.merge_static_meshes())
+	# the worker's mesh / texture calls queue for the main thread, which serves them only when it flushes the
+	# RenderingServer queue (once a frame by itself: ~1000 calls = ~1000 frames). So it flushes nonstop for most of
+	# each frame, then lets the frame (the loading screen) draw.
+	while not WorkerThreadPool.is_task_completed(task):
+		var until := Time.get_ticks_usec() + 12000
+		while Time.get_ticks_usec() < until and not WorkerThreadPool.is_task_completed(task):
+			RenderingServer.force_sync()
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
+	if my_load != _arena_loads:  # a newer load took over
+		map.free()
+		return
+	map.set_meta("prebuilt_path", path)
+	_prebuilt_map = map
+	prebuilt_maps += 1
+
+## Arena._ready: the map built for `path`, or null (none, or built for another map: dropped).
+func take_prebuilt_map(path: String) -> Node:
+	var m := _prebuilt_map
+	_prebuilt_map = null
+	if is_instance_valid(m) and String(m.get_meta("prebuilt_path", "")) != path:
+		m.free()
+		m = null
+	return m if is_instance_valid(m) else null
 
 ## T754: does the arena being built drop its mechs in pods? Real matches (load_arena) do; an arena a probe makes
 ## doesn't, nor a harness run unless it asks (harness_drop_pods) -- their scripts and oracles act from tick 0.

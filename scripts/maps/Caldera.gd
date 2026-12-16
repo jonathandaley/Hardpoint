@@ -125,6 +125,11 @@ func _column(at: Vector2, base_y: float, h: float, r: float, mat: Material, hit 
 	body.add_child(mi)
 	add_child(body)
 
+## T782: the arena's sky / fog / sun for this map (MapScene.dress: run once the map is in the arena; build() may run
+## off the tree on a worker thread)
+func dress() -> void:
+	_sky()
+
 func build() -> void:
 	make_terrain(HALF, 2.0, func(x: float, z: float, y: float) -> Color:
 		var r := Vector2(x, z).length()
@@ -136,7 +141,6 @@ func build() -> void:
 			c = ROAD  # the rim road
 		return c, 460, false, ROCK_SHADES)
 	make_boundary(HALF)
-	_sky()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 460
 	var basalt := _mat(Color("#232120"), 0.9)

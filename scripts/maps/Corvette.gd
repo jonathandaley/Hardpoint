@@ -139,7 +139,9 @@ func _open(xs: Array, zs: Array) -> bool:
 		return true
 	return false
 
-func build() -> void:
+## T782: the arena's sky / fog / sun for this map (MapScene.dress: run once the map is in the arena; build() may run
+## off the tree on a worker thread)
+func dress() -> void:
 	var sun := get_parent().get_node_or_null("Sun") as DirectionalLight3D
 	if sun != null:
 		sun.shadow_enabled = false  # indoors: the ceiling would black out "FULL" shadows; the sun is the overhead light
@@ -151,6 +153,8 @@ func build() -> void:
 		env.ambient_light_color = Color("#dfe6ee")
 		env.ambient_light_energy = 0.8
 		env.fog_enabled = false
+
+func build() -> void:
 	_wall_mat = _mat(Color.WHITE, _panel_texture(Color("#d8dce0"), Color("#9aa1a8")), 4.0)
 	var floor_mat := _mat(Color.WHITE, _panel_texture(Color("#6c727a"), Color("#4a4f55")), 4.0)
 	var ceil_mat := _mat(Color.WHITE, _panel_texture(Color("#c2c7cc"), Color("#8e959c")), 4.0)

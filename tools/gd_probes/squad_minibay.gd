@@ -43,6 +43,14 @@ func _ready() -> void:
 	if bay == null:
 		_fail("the picker isn't the launch bay (CINEMATICS on)")
 		return
+	# T783 (user 2026-12-16: "Resolution in the new hangar mech picker dropped."): the bay renders at the window's pixels,
+	# not the 640x360 canvas (a 1280x720 window here)
+	get_tree().root.size = Vector2i(1280, 720)
+	await get_tree().process_frame
+	var px: Vector2i = (bay.get_child(0) as SubViewport).size
+	if px.x < 1270 or px.y < 710:
+		_fail("the launch bay renders at %s, not the 1280x720 window" % px)
+		return
 	var cards: Array = row.get_children().filter(func(c: Node) -> bool: return String(c.name).begins_with("Card"))
 	if cards.size() != 2:
 		_fail("%d cards for a 2-mech squad" % cards.size())

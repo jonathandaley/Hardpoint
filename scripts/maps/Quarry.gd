@@ -149,6 +149,11 @@ func _box(size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO, solid
 	holder.add_child(mi)
 	add_child(holder)
 
+## T782: the arena's sky / fog / sun for this map (MapScene.dress: run once the map is in the arena; build() may run
+## off the tree on a worker thread)
+func dress() -> void:
+	_sky()
+
 func build() -> void:
 	make_terrain(HALF, 2.0, func(x: float, z: float, y: float) -> Color:
 		var d := pit_d(x, z)
@@ -164,7 +169,6 @@ func build() -> void:
 		c = c.darkened(clampf(-y * 0.015, 0.0, 0.14))  # deeper is a little darker: the steps read from afar
 		return c, 665, false, SHADES)
 	make_boundary(HALF)
-	_sky()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 665
 	var steel := _mat(Color("#6c7277"), 0.7)

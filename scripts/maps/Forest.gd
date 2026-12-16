@@ -66,10 +66,9 @@ func _free(p: Vector2, r: float) -> bool:
 			return false
 	return true
 
-func build() -> void:
-	make_terrain(HALF, 2.0, func(x: float, z: float, y: float) -> Color:
-		return MOSS.lerp(SOIL, clampf(0.5 + 0.5 * sin(x * 0.21) * cos(z * 0.17), 0.0, 1.0) * 0.6).lightened(clampf(y * 0.02, -0.1, 0.1)), 223, true)  # T440: soft floor kept
-	make_boundary(HALF)
+## T782: the arena's sky / fog / sun for this map (MapScene.dress: run once the map is in the arena; build() may run
+## off the tree on a worker thread)
+func dress() -> void:
 	var env := own_environment()
 	if env != null:
 		env.fog_enabled = true
@@ -77,6 +76,11 @@ func build() -> void:
 		env.fog_density = 0.008
 		env.ambient_light_color = Color("#7f9a72")
 		env.ambient_light_energy = 0.55
+
+func build() -> void:
+	make_terrain(HALF, 2.0, func(x: float, z: float, y: float) -> Color:
+		return MOSS.lerp(SOIL, clampf(0.5 + 0.5 * sin(x * 0.21) * cos(z * 0.17), 0.0, 1.0) * 0.6).lightened(clampf(y * 0.02, -0.1, 0.1)), 223, true)  # T440: soft floor kept
+	make_boundary(HALF)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 223
 	var bark := _bark_mat()  # T321: streaky pixel bark on the standing trunks

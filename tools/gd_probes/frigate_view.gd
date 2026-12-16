@@ -25,15 +25,20 @@ func _ready() -> void:
 	if fly == null or fly.get("view") != "fly":
 		_fail("no frigate behind the loading bar")
 		return
-	var ship: Node3D = fly.find_child("Frigate", true, false)
-	if ship == null or ship.find_children("*", "MeshInstance3D", true, false).size() < 10:
-		_fail("no frigate model (want 10+ parts)")
+	# T784: the frigate is one mesh, a surface per material (a handful of draws, not a draw per box)
+	var ship := fly.find_child("Frigate", true, false) as MeshInstance3D
+	if ship == null or ship.mesh == null or ship.mesh.get_surface_count() < 4 or ship.mesh.get_surface_count() > 8:
+		_fail("the frigate isn't one merged mesh of 4-8 material surfaces (%s)" % [ship.mesh.get_surface_count() if ship != null and ship.mesh != null else "none"])
 		return
-	var at := ship.global_position
+	# T782 (user: "The ship should fly from right to left instead of rotating."): it crosses the screen leftward
+	var cam := ship.get_viewport().get_camera_3d()
+	var x0 := cam.unproject_position(ship.global_position).x
+	var cam_at := cam.global_transform
 	for i in 20:
 		await get_tree().process_frame
-	if ship.global_position.distance_to(at) < 0.5:
-		_fail("the frigate isn't flying")
+	var x1 := cam.unproject_position(ship.global_position).x
+	if x1 > x0 - 2.0 or not cam.global_transform.is_equal_approx(cam_at):
+		_fail("the frigate isn't crossing right to left under a still camera (screen x %.0f -> %.0f)" % [x0, x1])
 		return
 	ls.queue_free()
 	Game.settings["cinematics"] = false

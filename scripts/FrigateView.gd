@@ -3,7 +3,7 @@ extends SubViewportContainer
 ## and the mech selector being the visual (basically just changing the background in the mech picker)." + asked:
 ## respawns show the hangar, no fly-in): a small 3D scene in its own world, drawn at the 640x360 base (chunky, nearest)
 ## on a transparent background so the starfield shows through.
-##   "fly"    -- the frigate cruising past a planet, the camera sweeping from its bow to its flank (the loading screen)
+##   "fly"    -- the frigate crossing the screen right to left past a planet (the loading screen)
 ##   (T765: the hangar bay and its drop moved to LaunchBay -- the whole squad in a hangar-like launch bay)
 ## Built from primitives in code -- no outside assets. GRAPHICS > CINEMATICS off: never built (callers check).
 
@@ -38,7 +38,7 @@ func _ready() -> void:
 	we.environment = env
 	_vp.add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-35, 40, 0)
+	sun.rotation_degrees = Vector3(-30, -110, 0)  # T782: on the flank the camera sees, a little from ahead
 	sun.light_energy = 1.1
 	sun.light_color = Color(1.0, 0.95, 0.85)
 	_vp.add_child(sun)
@@ -108,26 +108,52 @@ func _frigate() -> Node3D:
 		eng.position = Vector3(x, -0.1, 8.6)
 		s.add_child(eng)
 		_box(s, Vector3(0.9, 0.9, 0.1), Vector3(x, -0.1, 9.45), _mat(Color(0.45, 0.7, 1.0), 4.0))
+		_box(s, Vector3(0.5, 0.5, 5.0), Vector3(x, -0.1, 12.0), _mat(Color(0.25, 0.5, 1.0), 1.6))  # T782: the plume
 	for z in [-6.0, 0.0, 6.0]:
 		_box(s, Vector3(0.25, 0.25, 0.25), Vector3(-2.1, 1.25, z), _mat(Color(1.0, 0.6, 0.15), 3.0))
 		_box(s, Vector3(0.25, 0.25, 0.25), Vector3(2.1, 1.25, z), _mat(Color(1.0, 0.6, 0.15), 3.0))
 	return s
 
 func _build_fly() -> void:
-	_ship = _frigate()
+	_ship = _merged(_frigate())  # T784: ~25 boxes -> one mesh per material (6 draws)
 	_vp.add_child(_ship)
-	_planet(Vector3(60, -140, -260), 150.0)
+	_planet(Vector3(320, -230, -60), 220.0)  # T782: its limb across the lower frame
+
+## T784 (user 2026-12-16: "Make sure draw calls, etc for all the new stuff is optimized."): the ship's parts folded
+## into one MeshInstance3D surface per distinct material (same color + glow = one).
+func _merged(src: Node3D) -> Node3D:
+	var by := {}  # material key -> [SurfaceTool, material]
+	for mi in src.get_children():
+		var m := (mi as MeshInstance3D).material_override as StandardMaterial3D
+		var key := "%s/%s" % [m.albedo_color, m.emission_energy_multiplier if m.emission_enabled else 0.0]
+		if not by.has(key):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			by[key] = [st, m]
+		(by[key][0] as SurfaceTool).append_from((mi as MeshInstance3D).mesh, 0, (mi as Node3D).transform)
+	var am := ArrayMesh.new()
+	for key in by:
+		(by[key][0] as SurfaceTool).commit(am)
+		am.surface_set_material(am.get_surface_count() - 1, by[key][1])
+	var out := MeshInstance3D.new()
+	out.name = src.name
+	out.mesh = am
+	src.free()
+	return out
 
 func _process(delta: float) -> void:
 	_t += delta
 	_step(_t)
 
+## T782 (user 2026-12-16: "The ship should fly from right to left instead of rotating."): a still camera off the port
+## flank (the lit hangar bay toward it); the ship crosses right to left, bow first, with a slow swell in its flight,
+## and comes round again every CROSS_S.
+const CROSS_S := 7.0
+const CROSS_M := 90.0  # its travel each pass (the frame spans ~60 m at the ship)
+
 func _step(t: float) -> void:
-	# fly: the ship cruises along -z; the camera starts off its bow and swings out to its flank over ~6 s, then
-	# holds there, drifting with it
-	_ship.position = Vector3(0, 0, -t * 6.0)
-	var k := clampf(t / 6.0, 0.0, 1.0)
-	var a := lerpf(-0.35, -1.75, k * k * (3.0 - 2.0 * k))  # radians round the ship, bow -> port flank
-	var r := lerpf(26.0, 20.0, k)
-	_cam.position = _ship.position + Vector3(sin(a) * r, 3.0 + 4.0 * (1.0 - k), -cos(a) * r)
-	_cam.look_at(_ship.position + Vector3(0, 0, -2.0))
+	var u := fmod(t, CROSS_S) / CROSS_S
+	_ship.position = Vector3(0, 0.8 * sin(t * 0.9), lerpf(CROSS_M * 0.5, -CROSS_M * 0.5, u))
+	_ship.rotation = Vector3(0.03 * sin(t * 0.9 + 0.6), 0.0, 0.04 * sin(t * 0.7))
+	_cam.position = Vector3(-40.0, -4.0, 0.0)
+	_cam.look_at(Vector3(0, 2.0, 0))

@@ -86,10 +86,9 @@ func _box(size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO, colli
 	body.add_child(mi)
 	add_child(body)
 
-func build() -> void:
-	make_terrain(HALF, 2.0, func(x: float, z: float, y: float) -> Color:
-		return MUD.lerp(GRASS, clampf((y - WATER_Y) * 2.0, 0.0, 1.0)), 225)
-	make_boundary(HALF)
+## T782: the arena's sky / fog / sun for this map (MapScene.dress: run once the map is in the arena; build() may run
+## off the tree on a worker thread)
+func dress() -> void:
 	var env := own_environment()
 	if env != null:
 		env.fog_enabled = true
@@ -97,6 +96,11 @@ func build() -> void:
 		env.fog_density = 0.012
 		env.ambient_light_color = Color("#8a9475")
 		env.ambient_light_energy = 0.55
+
+func build() -> void:
+	make_terrain(HALF, 2.0, func(x: float, z: float, y: float) -> Color:
+		return MUD.lerp(GRASS, clampf((y - WATER_Y) * 2.0, 0.0, 1.0)), 225)
+	make_boundary(HALF)
 	var water := MeshInstance3D.new()  # the surface (visual; wading is Mech.terrain_speed)
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(HALF * 2.0, HALF * 2.0)

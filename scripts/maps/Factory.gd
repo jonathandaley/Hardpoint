@@ -142,6 +142,10 @@ func _sky(rng: RandomNumberGenerator) -> void:
 		rng.randi()
 		rng.randi()
 		rng.randf_range(0.85, 1.1)
+
+## T782: the arena's sky / fog / sun for this map (MapScene.dress: run once the map is in the arena; build() may run
+## off the tree on a worker thread)
+func dress() -> void:
 	var env := own_environment()
 	if env == null:
 		return

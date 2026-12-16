@@ -117,7 +117,17 @@ func _process(delta: float) -> void:
 
 # ---- building blocks ----
 
+## T784 (user 2026-12-16: "Make sure draw calls, etc for all the new stuff is optimized."): one material per look,
+## shared, so parts that look alike can fold into one draw (LaunchBay merges the frame). A material changed after
+## it's made (the floor's grate, the status light's pulse, the belt's scroll) is its own: _mat_own.
+var _mats := {}
 func _mat(c: Color, emissive := false, energy := 1.0) -> StandardMaterial3D:
+	var key := [c, emissive, energy]
+	if not _mats.has(key):
+		_mats[key] = _mat_own(c, emissive, energy)
+	return _mats[key]
+
+func _mat_own(c: Color, emissive := false, energy := 1.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.roughness = 0.75
@@ -157,7 +167,7 @@ func _grate_texture() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 func _room() -> void:
-	var floor_mat := _mat(Color.WHITE)
+	var floor_mat := _mat_own(Color.WHITE)
 	floor_mat.albedo_texture = _grate_texture()
 	floor_mat.uv1_scale = Vector3(24, 12, 1)
 	floor_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -285,7 +295,7 @@ func _deck() -> void:
 	for k in 2:  # silhouettes in the window
 		_box(Vector3(0.22, 0.5, 0.05), at + Vector3(-0.7 + k * 1.4, -0.12, 0.95), _mat(Color("#05060a")))
 	_box(Vector3(2.6, 0.12, 0.12), at + Vector3(0.6, -1.15, -0.2), _mat(STEEL_2))  # strut
-	_status_light = _mat(Color("#ff6a3d"), true, 2.0)
+	_status_light = _mat_own(Color("#ff6a3d"), true, 2.0)
 	_box(Vector3(0.12, 0.12, 0.12), at + Vector3(1.75, 0.85, 0.9), _status_light)
 
 # ---- T254: fancy hangar ----
@@ -332,7 +342,7 @@ func _fancy() -> void:
 		d.add_child(sparks)
 		# placed on the first frame (t < 0), once Hangar has handed over the mechs' bounds
 		_swarm.append([d, Vector3.ZERO, Vector3.ZERO, -1.0, sparks, _rng.randi() % BAYS])
-	_tread = _mat(Color.WHITE)  # scrolling tread stripes on the belt top
+	_tread = _mat_own(Color.WHITE)  # scrolling tread stripes on the belt top
 	var img := Image.create(16, 2, false, Image.FORMAT_RGB8)
 	for x in 16:
 		for y in 2:

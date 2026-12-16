@@ -162,6 +162,11 @@ func _box(size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO, solid
 	holder.add_child(mi)
 	add_child(holder)
 
+## T782: the arena's sky / fog / sun for this map (MapScene.dress: run once the map is in the arena; build() may run
+## off the tree on a worker thread)
+func dress() -> void:
+	_sky()
+
 func build() -> void:
 	make_terrain(HALF, 2.0, func(x: float, z: float, y: float) -> Color:
 		var k := lake_k(x, z)
@@ -169,7 +174,6 @@ func build() -> void:
 		return snow.lerp(SNOW_SHADE, k * 0.45), 459, false, SNOW_SHADES)  # T720: the ice is its own sheet now
 	_ice_sheet()
 	make_boundary(HALF)
-	_sky()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 459
 	var ice := _mat(ICE.darkened(0.08), 0.35)

@@ -42,10 +42,22 @@ func _init(squad_: Array, used_: Array, shutter := false) -> void:
 	name = "LaunchBay"
 	process_mode = Node.PROCESS_MODE_ALWAYS  # SP pauses the match under its start pick
 
+## T783 (user 2026-12-16: "Resolution in the new hangar mech picker dropped."): the canvas is 640x360 stretched to the
+## window (canvas_items), so a full-rect container rendered its 3D at 640x360. It spans the parent in window pixels
+## instead, scaled back down: the bay renders at the window's resolution, like the hangar.
+func _fit() -> void:
+	if not is_inside_tree():  # the window resized while the arena was leaving
+		return
+	var k := maxf(get_viewport().get_final_transform().get_scale().x, 1.0)  # window px per canvas unit
+	position = Vector2.ZERO  # (it always fills the screen: the picker's backdrop, the pod's overlay)
+	scale = Vector2.ONE / k
+	size = get_viewport().get_visible_rect().size * k
+
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stretch = true
+	_fit()
+	get_viewport().size_changed.connect(_fit)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_vp = SubViewport.new()
 	_vp.own_world_3d = true
@@ -78,6 +90,9 @@ func _ready() -> void:
 	_build_hatches()
 	for i in 5:
 		_mechs.append(_place_mech(i))
+	# T784 (user 2026-12-16: "Make sure draw calls, etc for all the new stuff is optimized."): the bay's frame stands
+	# still once the gantries are set (the shutter, hatch leaves and mechs are left alone: they move or carry scripts)
+	MapScene.merge_under(_bay)
 
 func bay_x(i: int) -> float:
 	return (float(i) - 2.0) * SPACING

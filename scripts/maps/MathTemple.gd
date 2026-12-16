@@ -2657,11 +2657,11 @@ func _create_wall_art() -> void:
 func _bake_wall_visuals() -> void:
 	var sts: Dictionary = {}
 	var to_free: Array = []
-	for node in get_tree().get_nodes_in_group("wall_visual"):
+	for node in find_children("*", "MeshInstance3D", true, false):  # T782: off the tree too (built on a thread)
 		var mi := node as MeshInstance3D
-		if mi == null:
+		if mi == null or not mi.is_in_group("wall_visual"):
 			continue
-		var xf := mi.global_transform
+		var xf := map_xform(mi)
 		var mesh := mi.mesh
 		if mesh == null:
 			continue
@@ -2701,7 +2701,10 @@ func _bake_wall_visuals() -> void:
 	add_child(merged_mi)
 
 	for node in to_free:
-		node.queue_free()
+		if is_inside_tree():
+			node.queue_free()
+		else:
+			node.free()  # T782: built off the tree (a worker thread): no frame to wait for
 
 func _bowl_height(x: float, z: float) -> float:
 	var dx := x - BOWL_SUN_X

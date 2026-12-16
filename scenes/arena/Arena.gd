@@ -74,7 +74,8 @@ func _ready() -> void:
 	# T210: the map is its own scene (geometry, beacons, spawn points); built after the spawn
 	var md = Game.loadout.get("map_def")
 	var map_path: String = md.scene_path if md != null and md.get("scene_path") else "res://scenes/maps/MathTemple.tscn"
-	_map = load(map_path).instantiate()
+	var prebuilt: MapScene = Game.take_prebuilt_map(map_path)  # T782: built on a thread behind the loading screen
+	_map = prebuilt if prebuilt != null else load(map_path).instantiate()
 	_map.name = "Map"
 	add_child(_map)
 	if deathmatch:  # T285: no beacons -- before anything (bots, HUD, spawns) looks for them
@@ -96,10 +97,12 @@ func _ready() -> void:
 		_spawn_mechs_mp()
 		if multiplayer.is_server():  # T279 safety net (paused with SP's start pick)
 			get_tree().create_timer(START_PICK_S + 4.0, false).timeout.connect(_reveal_stale_staged)
-	_map.build()
-	_map.add_surface_detail()  # T241
+	if prebuilt == null:
+		_map.build()
+		_map.add_surface_detail()  # T241
+	_map.dress()  # T782: sky / fog / sun (reads nothing build made but itself)
 	_map.add_fog_edges()  # T405
-	if DisplayServer.get_name() != "headless":  # T424: fewer draw calls (servers / test runs draw nothing; ~0.1 s)
+	if prebuilt == null and DisplayServer.get_name() != "headless":  # T424: fewer draw calls (servers / test runs draw nothing; ~0.1 s)
 		_map.merge_static_meshes()
 	_wire_beacons()
 	if Game.harness_client_nav and not multiplayer.is_server():

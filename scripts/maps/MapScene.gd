@@ -13,6 +13,12 @@ var nav_agent_radius := 0.75 # T488: the navmesh's wall margin (Arena bake); a m
 func build() -> void:
 	pass
 
+## T782: anything a map changes outside itself -- the arena's WorldEnvironment (own_environment / own_sky) and Sun.
+## Arena calls it once the map is its child; build() must not reach outside the map (a real match builds it off the
+## tree on a worker thread behind the loading screen, Game.load_arena).
+func dress() -> void:
+	pass
+
 ## T690: ground that kills (Caldera's lava): bots don't jump / dash / leap onto it.
 func hazard_at(_x: float, _z: float) -> bool:
 	return false
@@ -214,20 +220,25 @@ const _MERGE_TYPES := ["BoxMesh", "CylinderMesh", "PrismMesh", "SphereMesh", "Ca
 var merged_count := 0
 
 func merge_static_meshes() -> void:
+	merged_count += merge_under(self)
+
+## T784: the same fold under any root (LaunchBay's bay); how many meshes it folded. Static parts only: what's merged
+## no longer moves with its old parent.
+static func merge_under(root: Node3D) -> int:
 	var groups := {}  # [material, cast_shadow, layers] -> SurfaceTool
-	var inv := global_transform.affine_inverse()
-	for node in find_children("*", "MeshInstance3D", true, false):
+	var count := 0
+	for node in root.find_children("*", "MeshInstance3D", true, false):
 		var n := node as MeshInstance3D
-		if not _mergeable(n):
+		if not _mergeable_in(root, n):
 			continue
 		var mats := surface_materials(n)
-		var xf := inv * n.global_transform
+		var xf := xform_in(root, n)
 		for s in n.mesh.get_surface_count():
 			var key := [mats[s], n.cast_shadow, n.layers]
 			if not groups.has(key):
 				groups[key] = SurfaceTool.new()
 			(groups[key] as SurfaceTool).append_from(n.mesh, s, xf)
-		merged_count += 1
+		count += 1
 		n.free()
 	for key in groups:
 		var out := MeshInstance3D.new()
@@ -236,14 +247,28 @@ func merge_static_meshes() -> void:
 		out.material_override = key[0]
 		out.cast_shadow = key[1]
 		out.layers = key[2]
-		add_child(out)
+		root.add_child(out)
+	return count
 
-func _mergeable(n: MeshInstance3D) -> bool:
+## T782: a node's transform in the map's own space, in the tree or not -- a real match builds its map off the tree on a
+## worker thread behind the loading screen (Game.load_arena), where global transforms don't exist.
+func map_xform(n: Node3D) -> Transform3D:
+	return xform_in(self, n)
+
+static func xform_in(root: Node, n: Node3D) -> Transform3D:
+	var xf := n.transform
+	var p := n.get_parent()
+	while p != null and p != root:
+		xf = (p as Node3D).transform * xf
+		p = p.get_parent()
+	return xf
+
+static func _mergeable_in(root: Node, n: MeshInstance3D) -> bool:
 	if n.mesh == null or not n.mesh.get_class() in _MERGE_TYPES or n.get_script() != null or not n.visible \
 			or n.get_child_count() > 0 or n.material_overlay != null or n.visibility_range_end > 0.0 \
 			or n.skeleton != NodePath("..") and n.skeleton != NodePath(""):
 		return false
-	var sc := n.global_transform.basis.get_scale()
+	var sc := xform_in(root, n).basis.get_scale()
 	if absf(sc.x - sc.y) > 0.001 or absf(sc.x - sc.z) > 0.001:
 		return false  # merged normals would be wrong under a squash
 	for m in surface_materials(n):
@@ -252,7 +277,7 @@ func _mergeable(n: MeshInstance3D) -> bool:
 				or sm.albedo_texture != null and sm.uv1_triplanar and not sm.uv1_world_triplanar:
 			return false  # a texture laid out in the mesh's own space would slide (City's windows)
 	var p := n.get_parent()
-	while p != self:  # only plain holders and static bodies up to the map
+	while p != root:  # only plain holders and static bodies up to the map
 		if p == null or p.get_script() != null or not (p.get_class() in ["Node3D", "StaticBody3D"]) or not (p as Node3D).visible:
 			return false
 		p = p.get_parent()

@@ -76,10 +76,9 @@ func _box(size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> vo
 	body.add_child(mi)
 	add_child(body)
 
-func build() -> void:
-	make_terrain(HALF, 2.0, func(x: float, z: float, y: float) -> Color:
-		return SAND.lerp(Color("#b48d55"), clampf(0.5 + 0.5 * sin(x * 0.13) * sin(z * 0.11), 0.0, 1.0) * 0.5).lightened(clampf(y * 0.03, -0.08, 0.08)), 224)
-	make_boundary(HALF)
+## T782: the arena's sky / fog / sun for this map (MapScene.dress: run once the map is in the arena; build() may run
+## off the tree on a worker thread)
+func dress() -> void:
 	var env := own_environment()
 	if env != null:
 		env.fog_enabled = true
@@ -112,6 +111,11 @@ func build() -> void:
 		var to_sun := Vector3(0.5 * cos(e), sin(e), 0.866 * cos(e))
 		sun.basis = Basis.looking_at(-to_sun, Vector3.UP)
 		sun.light_angular_distance = 1.2
+
+func build() -> void:
+	make_terrain(HALF, 2.0, func(x: float, z: float, y: float) -> Color:
+		return SAND.lerp(Color("#b48d55"), clampf(0.5 + 0.5 * sin(x * 0.13) * sin(z * 0.11), 0.0, 1.0) * 0.5).lightened(clampf(y * 0.03, -0.08, 0.08)), 224)
+	make_boundary(HALF)
 	# T443: cut-stone courses (T440's pixel grain before); 0.6 x: the grain used to multiply the
 	# stone to about that, and the map's light was tuned for it
 	var stone := course_mat(Color(STONE.r * 0.6, STONE.g * 0.6, STONE.b * 0.6), 224)
