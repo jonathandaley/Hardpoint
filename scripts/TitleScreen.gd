@@ -26,6 +26,7 @@ func _ready() -> void:
 		_video.stream = load(VIDEO)
 		_video.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_video.expand = true
+		_video.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # T791: sharp on screens past 720p, not smeared
 		_video.volume = 0.0  # the theme is the sound
 		_video.self_modulate = Color(0.62, 0.62, 0.68)  # dimmed a little: the white wordmark reads over snow
 		_video.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -19,6 +19,9 @@ func _ready() -> void:
 	if v == null or v.stream == null:
 		_fail("no attract video on the title")
 		return
+	if v.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST:  # T791 ("It's blurry"): no smearing when scaled up
+		_fail("the video scales up smoothed (blurry), not pixel-sharp")
+		return
 	await _wait(4.0)
 	var mm := InputEventMouseMotion.new()
 	mm.position = Vector2(100, 100)
