@@ -972,13 +972,14 @@ func _arena_map_path() -> String:  # the map Arena._ready will load (SP: setup_s
 			else loadout.get("map_def")
 	return String(md.scene_path) if md != null and md.get("scene_path") else "res://scenes/maps/MathTemple.tscn"
 
-func _prebuild_map(my_load: int) -> void:
+func _prebuild_map(my_load: int, path := "") -> void:  # T792: the title reel names its next map
 	if is_instance_valid(_prebuilt_map):
 		_prebuilt_map.free()
 	_prebuilt_map = null
 	if DisplayServer.get_name() == "headless":
 		return
-	var path := _arena_map_path()
+	if path == "":
+		path = _arena_map_path()
 	var map: Node = (load(path) as PackedScene).instantiate()
 	var task := WorkerThreadPool.add_task(func() -> void:
 		map.build()

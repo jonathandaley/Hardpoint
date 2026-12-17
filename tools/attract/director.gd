@@ -1,13 +1,15 @@
 extends Node
 ## T789 (user 2026-12-16: "the title screen should have a video ... Smooth crossfades of various elites at epic moments
 ## in battle, especially the more flashy abilities, various maps, and feature Pegasus prominently. The video length
-## should last as long as the title screen soundtrack."): pass 1 of 2 -- stages each shot in a live arena (elite
-## squads, the star and its foes put face to face, the ability on cue, a scripted camera) and saves its frames as JPGs
-## (only while a shot runs: loads, bakes and staging never reach the video). Pass 2, compose.gd, crossfades them
-## into one .ogv. Run both with tools/attract/record.sh. Total length = the theme's 91.2 s.
+## should last as long as the title screen soundtrack."): stages each shot in a live arena (elite squads, the star and
+## its foes put face to face, the ability on cue, a scripted camera). T792 (user 2026-12-17: a 66 MB video was ~30x
+## the whole game): it records state, not pixels -- per frame the camera, the arena's snapshot (the netcode's own) and
+## every broadcast RPC (AttractNet) -- into res://attract/NN_Map.reel, which the title replays live (AttractReel.gd).
+## Run it with tools/attract/record.sh. ATTRACT_FRAMES=1 also saves each frame as a JPG (contact sheets; needs a
+## display). Total length = the theme's 91.2 s.
 
-const Lobby := preload("res://scripts/Lobby.gd")
-const BotNames := preload("res://scripts/BotNames.gd")
+const AttractNet := preload("res://scripts/attract/AttractNet.gd")
+const AttractStage := preload("res://scripts/attract/AttractStage.gd")
 const CueInput := preload("res://tools/attract/cue_input.gd")
 const FPS := 30.0
 const XFADE_S := 0.6     # each shot runs this much longer, under the next one's fade-in (compose.gd)
@@ -114,21 +116,34 @@ const STAGES := [
 var _arena: Node
 var _cam: Camera3D
 var _shot_i := 0
+var _net: AttractNet
+var _rec: Dictionary  # this stage's recording
+var _frames := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var only := OS.get_environment("ATTRACT_STAGE")  # a map name: just its shots (to try one out)
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/attract/frames"))
+	_frames = OS.get_environment("ATTRACT_FRAMES") == "1"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://attract"))
 	await get_tree().process_frame
+	_net = AttractNet.new()
+	get_tree().set_multiplayer(_net)
 	var dummy := Node.new()
 	get_tree().root.add_child(dummy)
 	get_tree().current_scene = dummy
 	Game.settings["bot_difficulty"] = 4
-	for st in STAGES:
+	for si in STAGES.size():
+		var st: Dictionary = STAGES[si]
 		if only != "" and st["map"] != only:
 			_shot_i += (st["shots"] as Array).size()
 			continue
+		_rec = {"v": 1, "stage": st, "shots": []}
 		await _stage(st)
+		var path := "res://attract/%02d_%s.reel" % [si, st["map"]]
+		var f := FileAccess.open_compressed(path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+		f.store_var(_rec)
+		f.close()
+		print("[attract] wrote %s (%d bytes)" % [path, FileAccess.get_file_as_bytes(path).size()])
 	var total := 0.0
 	for st in STAGES:
 		for sh in st["shots"]:
@@ -137,35 +152,10 @@ func _ready() -> void:
 	get_tree().quit(0)
 
 func _stage(st: Dictionary) -> void:
-	Game.force_drops = false
-	Game.loadout["team_size"] = 5
-	Game.loadout["mode"] = st["mode"]
-	Game.loadout["map_def"] = load("res://resources/maps/%s.tres" % st["map"])
-	Game.setup_sp_match()
-	var at := [0, 0]
-	for e in Game.mp_active_match["roster"]:
-		var team := int(e["team"])
-		var p: Array = st["blue" if team == 0 else "red"][at[team]]
-		at[team] += 1
-		e["name"] = p[0]
-		e["difficulty"] = 4
-		e["elite"] = p[0]
-		e["skills"] = BotNames.bot_skills(p[0], 4)
-		e["squad"] = Lobby.kit_squad([[p[1], p[2]]])
-		e["personality"] = (BotNames.ELITE_KIT[p[0]]["personality"] as Dictionary).duplicate()
-	_arena = load("res://scenes/arena/Arena.tscn").instantiate()
-	get_tree().root.add_child(_arena)
-	get_tree().current_scene = _arena
-	for i in 3:
-		await get_tree().process_frame
-	_arena.get("hud").squad_slot_selected.emit(0)
-	await get_tree().process_frame
-	_arena.get("hud").spawn_selected.emit(0)
-	for i in 3:
-		await get_tree().process_frame
-	var me: Node3D = _arena.get("player_mech")
-	_arena.call("_bot_ify_disconnected_mech", me, 1)
-	_arena.get("hud").visible = false
+	_arena = AttractStage.make(get_tree(), st)
+	await AttractStage.settle(get_tree(), _arena)
+	_net.log.clear()  # the build itself: the replay builds the same arena
+	_beacon_seen.clear()
 	_cam = Camera3D.new()
 	_cam.fov = 60.0
 	_cam.far = 1200.0
@@ -262,7 +252,11 @@ func _shot(sh: Dictionary) -> void:
 	await _wait(PREROLL_S)
 	var len := float(sh["len"]) + XFADE_S
 	var dir := "res://build/attract/frames/s%02d" % _shot_i
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	if _frames:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var rec := {"len": float(sh["len"]), "pre": _net.log.duplicate(), "f": []}  # pre: since the last shot (respawns, staging)
+	_net.log.clear()
+	_rec["shots"].append(rec)
 	var acts: Array = (sh.get("acts", []) as Array).duplicate()
 	var n := int(round(len * FPS))
 	for f in n:
@@ -276,12 +270,34 @@ func _shot(sh: Dictionary) -> void:
 			s = s.lerp(star.global_position, 0.12)
 		_frame_cam(String(sh["cam"]), s, d, side * float(sh["side"]), u, float(sh.get("zoom", 1.0)))
 		_cam.make_current()
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_jpg("%s/f%04d.jpg" % [dir, f], 0.98)
+		_beacon_events()
+		var snap: Array = _arena.call("snapshot_entries")
+		for e in snap:
+			e.erase("st")
+		rec["f"].append([_cam.global_transform, snap, _net.log.duplicate()])
+		_net.log.clear()
+		if _frames:
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg("%s/f%04d.jpg" % [dir, f], 0.98)
 		await get_tree().process_frame
 	if beacon != null:
 		beacon.process_mode = Node.PROCESS_MODE_INHERIT
 	print("[attract] shot %d (%s, %s) %d frames" % [_shot_i, sh["cam"], star.get_meta("spawn")[0].get_file() if is_instance_valid(star) else "?", n])
+
+## A beacon's state and capture ring as a client hears them: a live match streams them (Beacon._set_state /
+## _stream_progress, gated on Game.mp_live), a single-player one doesn't, so they're logged here when they change.
+var _beacon_seen := {}
+
+func _beacon_events() -> void:
+	for b in get_tree().get_nodes_in_group("beacons"):
+		var path := String(b.get_path())
+		var st := [int(b.get("owner_team")), int(b.get("state")), float(b.get("_capture_progress")), int(b.get("_capturing_team"))]
+		var was: Array = _beacon_seen.get(path, [])
+		if was.is_empty() or was[0] != st[0] or was[1] != st[1]:
+			_net.log.append([path, "_sync_state", [st[0], st[1], st[2]]])
+		if was.is_empty() or absf(float(was[2]) - st[2]) > 0.005 or was[3] != st[3]:
+			_net.log.append([path, "_sync_progress", [st[2], st[3]]])
+		_beacon_seen[path] = st
 
 func _cue(m: Node) -> Node:
 	var src: Node = m.get("_input_source")

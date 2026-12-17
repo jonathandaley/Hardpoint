@@ -9,58 +9,85 @@ extends Control
 # T789 (user 2026-12-16: "the title screen should have a video that plays if you leave it open for 7s, with the
 # buttons still overlayed ... The video length should last as long as the title screen soundtrack." + picked: plays
 # to the end, fades back to the still title, again after another 7 s; input doesn't stop it once playing): the
-# elites' attract reel (video/attract.ogv, recorded by tools/attract/record.sh) behind the logo and buttons, the theme
-# restarted with it. GRAPHICS > CINEMATICS off: never.
-const VIDEO := "res://video/attract.ogv"
+# elites' attract reel behind the logo and buttons, the theme restarted with it. T792: played live from recorded
+# state (AttractReel, res://attract/*.reel -- tools/attract/record.sh), not a 66 MB video. GRAPHICS > CINEMATICS
+# off: never.
+const AttractReel := preload("res://scripts/attract/AttractReel.gd")
 const IDLE_S := 7.0
+const PREBUILD_AT_S := 2.0  # the first map builds while the title waits
 const FADE_S := 1.0
-var _video: VideoStreamPlayer = null
+const DIM := 0.36           # the reel a little darker: the white wordmark reads over snow
+var _reel: AttractReel = null
+var _dim: ColorRect
 var _idle := 0.0
+var _shown := -1.0          # s since the reel's first shot came up (-1: not on screen)
 
 func _ready() -> void:
 	Game.set_mouse_captured(false)
 	SoundManager.play_music("theme")  # T719
-	if bool(Game.settings.get("cinematics", true)) and ResourceLoader.exists(VIDEO):
-		_video = VideoStreamPlayer.new()
-		_video.name = "AttractVideo"
-		_video.stream = load(VIDEO)
-		_video.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		_video.expand = true
-		_video.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # T791: sharp on screens past 720p, not smeared
-		_video.volume = 0.0  # the theme is the sound
-		_video.self_modulate = Color(0.62, 0.62, 0.68)  # dimmed a little: the white wordmark reads over snow
-		_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_video.visible = false
-		_video.finished.connect(_video_done)
-		add_child(_video)
-		move_child(_video, $Background.get_index() + 1)  # over the backdrop, under the logo and buttons
+	if bool(Game.settings.get("cinematics", true)) and AttractReel.available():
+		_reel = AttractReel.new()
+		_reel.name = "AttractReel"
+		_reel.home = self
+		add_child(_reel)
+		_dim = ColorRect.new()
+		_dim.name = "ReelDim"
+		_dim.color = Color(0, 0, 0, 0)
+		_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_dim)
+		move_child(_dim, $Background.get_index() + 1)  # over the reel, under the logo and buttons
+		var fr := TextureRect.new()
+		fr.name = "ReelFreeze"  # a shot's last frame, fading off the next (one scene drawn at a time)
+		fr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		fr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		fr.stretch_mode = TextureRect.STRETCH_SCALE
+		fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fr.visible = false
+		add_child(fr)
+		_reel.freeze = fr
+		_reel.started.connect(func() -> void: _shown = 0.0)
+		_reel.ended.connect(_reel_done)
 
 func _input(event: InputEvent) -> void:
-	if _video != null and not _video.is_playing() and (event is InputEventMouseMotion or event is InputEventKey or event is InputEventMouseButton):
+	if _reel != null and not _reel.playing and (event is InputEventMouseMotion or event is InputEventKey or event is InputEventMouseButton):
 		_idle = 0.0
 
 func _process(delta: float) -> void:
-	if _video == null:
+	if _reel == null:
 		return
-	if not _video.is_playing():
+	if not _reel.playing:
 		_idle += delta
+		if _idle >= PREBUILD_AT_S:
+			_reel.prebuild_first()
 		if _idle >= IDLE_S:
-			_video.visible = true
-			_video.modulate.a = 0.0
-			_video.play()
-			SoundManager.restart_music()
+			_shown = -1.0
+			_reel.play()
 		return
-	var len := _video.get_stream_length()
-	var t := _video.stream_position
-	_video.modulate.a = minf(clampf(t / FADE_S, 0.0, 1.0), clampf((len - t) / FADE_S, 0.0, 1.0) if len > 0.0 else 1.0)
+	var a := 0.0
+	if _shown >= 0.0:
+		_shown += delta
+		a = minf(clampf(_shown / FADE_S, 0.0, 1.0), clampf(_reel.remaining_s() / FADE_S, 0.0, 1.0))
+		if _shown < delta * 1.5:
+			SoundManager.restart_music()
+	$Background.modulate.a = 1.0 - a
+	_dim.color.a = DIM * a
 
-func _video_done() -> void:
-	_video.visible = false
+func _reel_done() -> void:
+	$Background.modulate.a = 1.0
+	_dim.color.a = 0.0
+	_shown = -1.0
 	_idle = 0.0
 
+func _leave() -> void:  # a button: the reel's arena goes first (it is the current scene while it plays)
+	if _reel != null:
+		_reel.stop()
+
 func _on_play_pressed() -> void:
+	_leave()
 	# T581: a first run is offered the tutorial (its index has SKIP -> the callsign)
 	get_tree().change_scene_to_file("res://scenes/ui/Hangar.tscn" if Game.has_profile else "res://scenes/ui/TutorialIndex.tscn")
 
 func _on_tutorial_pressed() -> void:
+	_leave()
 	get_tree().change_scene_to_file("res://scenes/ui/TutorialIndex.tscn")
