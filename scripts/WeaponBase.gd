@@ -194,6 +194,19 @@ func _hit(result: Dictionary, amount: float) -> void:
 		result.collider.take_damage(amount, self)
 		_emit_hit_if_visible(result.collider, result.position)
 
+## T801 (user 2026-12-22: "Laser can shoot through its own Eiger shield" + "I think weapons want to consistently
+## trace their fire from the weapon location, not along the camera."): the camera's ray only finds the aim point
+## (`aim`, its intersect_ray result -- a near-miss's mech included -- and `aim_pos`); the shot leaves the gun for it,
+## and whatever it meets first on that line takes it instead (a wall the camera, ~6 m back and up, saw over; a mech
+## in front of the muzzle). Projectile guns already fly from the gun.
+func muzzle_trace(aim: Dictionary, aim_pos: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(global_position, aim_pos)
+	q.exclude = owner_mech.get_exclude_rids()
+	var h := get_world_3d().direct_space_state.intersect_ray(q)
+	if h.is_empty() or (not aim.is_empty() and h.collider == aim.collider) or (h.position as Vector3).distance_to(aim_pos) < 0.05:
+		return aim  # a clear line to the aim point (or to its own surface)
+	return h
+
 ## T596 (user 2026-12-02: near-misses "Fit to visible, lasers are fine to be a bit wider but not much, and don't
 ## ever count weapons in hitbox"): a shot whose ray met nothing damageable still lands on an enemy whose VISIBLE BODY
 ## it passed through -- the box of each of its body meshes (grown by `grow` m) -- short of whatever the ray did hit,

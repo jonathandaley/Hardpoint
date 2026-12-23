@@ -85,6 +85,9 @@ func _do_fire() -> void:
 		result = near_miss_hit(get_tree(), cam.global_position, cam.global_position + cam_fwd * range, result,
 			int(owner_mech.get("team")), near_miss)
 	var hit_pos: Vector3 = result.position if result else cam.global_position + cam_fwd * range
+	result = muzzle_trace(result, hit_pos)  # T801: from the gun, not the camera
+	if result:
+		hit_pos = result.position
 	_hit(result, actual_damage)
 
 	_charge_time = 0.0

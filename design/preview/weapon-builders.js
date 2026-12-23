@@ -14,8 +14,11 @@
   // roster-tunable: missiles per rack (game source not in this project)
   const MISSILES_L = 8, MISSILES_H = 12;
   // energy tell colors
-  const C_LASER = 0x35e0ff;   // focused lens
-  const C_ARC = 0x9fd0ff;     // electrode node
+  // T799 (user 2026-12-22: "Arc, laser, rime, are too similar visually. Make them more distinct." -- the mounted
+  // guns): each tell in its own shot's color (laser red, arc cyan-green, rime frost white), and three silhouettes --
+  // laser long and slim, arc short with a wide claw, rime a flared bell under a big tank
+  const C_LASER = 0xff3a1a;   // focused lens (the beam's red)
+  const C_ARC = 0x2bffd2;     // electrode node (the bolt's cyan-green)
   const C_PATIENCE = 0xb061ff; // twin-prong charge (purple)
 
   // ---------- shared sub-parts ----------
@@ -166,12 +169,13 @@
     M.box(0.30, 0.30, 0.58, 0, 0.00, -0.10, A);          // emitter body
     M.box(0.14, 0.08, 0.44, 0, 0.20, -0.08, D);          // top heat-sink rail
     for (let i = 0; i < 6; i++) M.box(0.18, 0.10, 0.02, 0, 0.24, -0.24 + i * 0.07, K); // sink fins
-    // focusing barrel with concentric rings
-    M.box(0.18, 0.18, 0.70, 0, 0.00, 0.42, MI);
-    for (let i = 0; i < 5; i++) M.box(0.26, 0.26, 0.04, 0, 0.00, 0.20 + i * 0.15, D); // focus rings
-    M.box(0.30, 0.30, 0.06, 0, 0.00, 0.80, K);           // lens housing
-    M.box(0.20, 0.20, 0.04, 0, 0.00, 0.84, MI);          // lens
-    M.glow(C_LASER, 0, 0.00, 0.88, 0.30, 0.14);          // small charged-lens tell
+    // T799: a long slim focusing tube, two thin collars (was a ringed barrel like the arc's and rime's)
+    M.box(0.12, 0.12, 1.00, 0, 0.00, 0.62, MI);
+    [0.30, 0.66].forEach(z => M.box(0.18, 0.18, 0.04, 0, 0.00, z, D));                 // focus collars
+    M.box(0.06, 0.06, 0.60, 0, 0.10, 0.52, K);           // alignment rail along the tube
+    M.box(0.18, 0.18, 0.06, 0, 0.00, 1.10, K);           // lens housing
+    M.box(0.12, 0.12, 0.04, 0, 0.00, 1.14, MI);          // lens
+    M.glow(C_LASER, 0, 0.00, 1.17, 0.30, 0.10);          // small charged-lens tell
     // underside capacitor + grip
     M.box(0.20, 0.18, 0.30, 0, -0.22, -0.06, D);         // capacitor
     grip(M, 0, -0.16, -0.28);
@@ -185,15 +189,17 @@
     const A = M.armor, D = M.detail, MI = M.mid, K = M.dark;
     M.box(0.30, 0.32, 0.52, 0, 0.00, -0.08, A);          // body
     M.box(0.14, 0.07, 0.36, 0, 0.21, -0.06, D);          // top rail
-    // coil pack (stacked rings) on the barrel
-    M.box(0.16, 0.16, 0.46, 0, 0.02, 0.34, MI);
-    for (let i = 0; i < 5; i++) M.box(0.24, 0.24, 0.05, 0, 0.02, 0.18 + i * 0.11, D); // coils
-    // two forked electrode prongs
-    M.box(0.05, 0.05, 0.30, 0, 0.16, 0.66, K);           // upper prong
-    M.box(0.05, 0.05, 0.30, 0, -0.12, 0.66, K);          // lower prong
-    M.box(0.05, 0.05, 0.05, 0, 0.16, 0.82, MI);          // upper tip
-    M.box(0.05, 0.05, 0.05, 0, -0.12, 0.82, MI);         // lower tip
-    M.glow(C_ARC, 0, 0.02, 0.80, 0.26, 0.12);            // charged node between prongs
+    // T799: a short fat coil pack and a wide open claw (was a ringed barrel like the laser's and rime's)
+    M.box(0.20, 0.20, 0.30, 0, 0.02, 0.30, MI);
+    [0.20, 0.32].forEach(z => M.box(0.34, 0.34, 0.07, 0, 0.02, z, D));                 // two fat coils
+    M.box(0.08, 0.14, 0.10, 0, 0.26, 0.26, K);           // insulator on top
+    M.box(0.12, 0.05, 0.12, 0, 0.35, 0.26, MI);          // its cap
+    M.box(0.46, 0.08, 0.08, 0, 0.02, 0.48, K);           // claw crossbar
+    [-1, 1].forEach(sx => {
+      M.box(0.06, 0.06, 0.30, sx * 0.20, 0.02, 0.62, K, 0, sx * 0.30, 0);              // prong, splayed out
+      M.box(0.08, 0.08, 0.08, sx * 0.25, 0.02, 0.77, MI);                              // its electrode
+    });
+    M.glow(C_ARC, 0, 0.02, 0.62, 0.30, 0.12);            // charged node in the claw
     // underside battery + grip
     M.box(0.20, 0.20, 0.28, 0, -0.22, -0.04, D);
     grip(M, 0, -0.14, -0.26);
@@ -335,7 +341,7 @@
   // The whole model sits a hair off center (FROST_NUDGE, kit units): at 0 some of its faces lay within 1 mm of
   // Swift's / Kanchenjunga's / Vesuvius's body faces (probe weapon_zfight: z-fighting); this nudge clears
   // every mech x hardpoint by >= 1.4 mm (solved from the probe's --dump, as tools/art/zfight_solve.py does).
-  const C_FROST = 0xb8f2ff;
+  const C_FROST = 0xeefcff;  // T799: frost white (was a pale cyan beside the laser's and arc's)
   const FROST_NUDGE = [-0.0145, -0.001, 0.003];
   function FrostBeam(Mk) {
     const [nx, ny, nz] = FROST_NUDGE;
@@ -346,14 +352,15 @@
     };
     const A = M.armor, D = M.detail, MI = M.mid, K = M.dark;
     M.box(0.32, 0.30, 0.56, 0, 0.00, -0.06, A);            // emitter body
-    M.box(0.20, 0.18, 0.46, 0, 0.24, -0.08, MI);           // coolant canister
-    [0.10, -0.26].forEach(z => M.box(0.24, 0.22, 0.04, 0, 0.24, z, K));  // canister bands
-    M.box(0.04, 0.04, 0.24, 0, 0.16, 0.28, K);             // feed line to the barrel
-    M.box(0.16, 0.16, 0.50, 0, 0.00, 0.44, MI);            // barrel
-    for (let i = 0; i < 3; i++) M.box(0.30, 0.30, 0.05, 0, 0.00, 0.30 + i * 0.12, D);  // cooling collars
-    M.box(0.30, 0.30, 0.10, 0, 0.00, 0.72, K);             // lens housing
-    M.box(0.20, 0.20, 0.04, 0, 0.00, 0.79, MI);            // lens
-    M.glow(C_FROST, 0, 0.00, 0.81, 0.30, 0.14);            // pale cyan lens tell
+    // T799: a big coolant tank over a short barrel flaring to a wide bell (was a ringed barrel like the others)
+    M.box(0.28, 0.26, 0.66, 0, 0.27, -0.02, MI);           // coolant tank
+    [0.18, -0.08, -0.30].forEach(z => M.box(0.31, 0.30, 0.04, 0, 0.27, z, K));  // tank bands (0.31 wide: 0.32 sat on a Heron and a Hornet face, probe weapon_zfight)
+    M.box(0.05, 0.10, 0.05, 0, 0.18, 0.30, K);             // feed line down to the barrel
+    M.box(0.16, 0.16, 0.26, 0, 0.00, 0.32, MI);            // short barrel
+    M.box(0.24, 0.24, 0.08, 0, 0.00, 0.48, D);             // the bell, widening
+    M.box(0.32, 0.32, 0.08, 0, 0.00, 0.56, D);
+    M.box(0.40, 0.40, 0.06, 0, 0.00, 0.63, K);             // its rim
+    M.glow(C_FROST, 0, 0.00, 0.615, 0.60, 0.16);           // frost tell filling the bell's mouth (size 0.6: 0.21 m, just proud of the rim)
     M.box(0.20, 0.16, 0.26, 0, -0.22, -0.04, D);           // under-pack
     grip(M, 0, -0.26);
     M.box(0.16, 0.24, 0.36, 0, -0.02, -0.44, A);           // stock
