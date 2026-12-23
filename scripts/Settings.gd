@@ -29,51 +29,10 @@ func _ready() -> void:
 		diff_row.add_child(btn)
 		_diff_buttons.append(btn)
 	_highlight_diff(cur_diff)
-	_build_view_section()
 	_build_controls_section()
 	_build_toggle_section($Scroll/Content, "RECORD MATCHES (FOR BUG REPORTS)", "record_matches", "Record")  # T389
 	_build_graphics_page()  # T253: SHADOWS (and the later graphics toggles) live there
 	_build_audio_page()  # T433
-
-# T252: VIEW -- CENTER (raised camera, crosshair over the mech; default) or SHOULDER
-# (T196's over-the-shoulder, V swaps sides).
-const VIEW_MODES := [["center", "CENTER"], ["shoulder", "SHOULDER"]]
-var _view_buttons: Array = []
-
-func _build_view_section() -> void:
-	var content: VBoxContainer = $Scroll/Content
-	var section_lbl := Label.new()
-	section_lbl.text = "VIEW"
-	section_lbl.add_theme_font_size_override("font_size", 14)
-	content.add_child(section_lbl)
-	var row := HBoxContainer.new()
-	row.name = "ViewRow"
-	row.add_theme_constant_override("separation", 8)
-	content.add_child(row)
-	for mode in VIEW_MODES:
-		var btn := Button.new()
-		btn.name = "View_" + mode[0]
-		btn.text = mode[1]
-		btn.custom_minimum_size = Vector2(80, 24)
-		btn.add_theme_font_size_override("font_size", 14)
-		btn.pressed.connect(_on_view_pressed.bind(mode[0]))
-		row.add_child(btn)
-		_view_buttons.append(btn)
-	_highlight_view()
-
-func _on_view_pressed(mode: String) -> void:
-	Game.settings["view"] = mode
-	Game.shoulder = 0.0 if mode == "center" else 1.0
-	Game.save_settings()
-	_highlight_view()
-
-func _highlight_view() -> void:
-	for i in _view_buttons.size():
-		var btn: Button = _view_buttons[i]
-		if VIEW_MODES[i][0] == Game.settings.get("view", "center"):
-			btn.add_theme_color_override("font_color", Color(1.0, 0.9, 0.2))
-		else:
-			btn.remove_theme_color_override("font_color")
 
 func _update_sens_label() -> void:
 	sens_label.text = "%.4f" % sens_slider.value
@@ -95,7 +54,7 @@ func _build_controls_section() -> void:
 		["1 2 3 4", "Toggle weapon slot"],
 		["R", "Reload"],
 		["Space", "Ability"],
-		["V", "Swap shoulder (shoulder view)"],
+		["V", "Cycle view: center / right / left / first person"],  # T802
 		["T", "Tracers on / off (Tracer Rounds skill)"],  # T551
 		["Tab", "Cycle spectate target"],
 		["Esc", "Release mouse / pause"],

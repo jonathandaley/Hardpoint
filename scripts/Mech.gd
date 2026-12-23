@@ -148,6 +148,45 @@ const SHOULDER_X := 1.3
 const CAMERA_CLEAR := 0.25  # T235: camera arm ball radius (local units)
 var shoulder := 0.0  # this mech's side: the owner's Game.shoulder, sent with its input (T252: 0 = center)
 var _shoulder_x := 0.0
+# T802 (user 2026-12-22: "an option for first-person camera, with the view height set by average gun height. Toggle
+# with the same key as shoulder ... switching between all four camera views with the hotkey"): V cycles these
+# shoulder values; FIRST puts the camera (arm length 0) at the hardpoints' mean height, centered, EYE_BACK behind them.
+const FIRST := 2.0
+const VIEWS := [[0.0, "center"], [1.0, "right"], [-1.0, "left"], [FIRST, "first"]]
+const EYE_BACK := 1.0  # m behind the guns' mean (torso-local): side guns frame the view instead of sitting beside the eye
+var _arm_len := -1.0
+var _eye := Vector3.INF
+
+## First person: the body -- and a gun on the centerline, which the eye sits in -- moves to render layer 20, which
+## this mech's camera leaves out; side guns stay in view.
+const OWN_BODY_LAYER := 20
+var _body_hidden := false
+
+func _hide_own_body(hide: bool) -> void:
+	if hide == _body_hidden:
+		return
+	_body_hidden = hide
+	camera.set_cull_mask_value(OWN_BODY_LAYER, not hide)
+	for mi in find_children("*", "MeshInstance3D", true, false):
+		var n := mi as MeshInstance3D
+		var p := n.get_parent()
+		while p != torso and p != self and not String(p.name).begins_with("Hardpoint"):
+			p = p.get_parent()
+		if String(p.name).begins_with("Hardpoint") and absf((p as Node3D).position.x) > 0.5:
+			continue
+		n.set_layer_mask_value(1, not hide)
+		n.set_layer_mask_value(OWN_BODY_LAYER, hide)
+
+func _eye_local() -> Vector3:
+	if _eye == Vector3.INF:
+		var sum := Vector3.ZERO
+		var n := 0
+		for hp in torso.get_children():
+			if hp is Node3D and String(hp.name).begins_with("Hardpoint"):
+				sum += (hp as Node3D).position
+				n += 1
+		_eye = Vector3(0.0, sum.y / n, sum.z / n + EYE_BACK) if n > 0 else Vector3(0.0, _arm_y, EYE_BACK)
+	return _eye
 
 # T237 (user 2026-11-04: "Vesuvius crosshair is obstructed by his giant shoulder"): the
 # camera sits beside the widest part of this mech (body + guns, torso-local) instead of a
@@ -236,10 +275,23 @@ func _center_pivot_y() -> float:
 func _update_shoulder(delta: float) -> void:
 	if _arm_y < 0.0:
 		_arm_y = camera_arm.position.y
-	if owner_peer_id == multiplayer.get_unique_id():  # our own mech: V swaps (shoulder view)
-		if camera.current and Input.is_action_just_pressed("swap_shoulder") and Game.shoulder != 0.0:
-			Game.shoulder = -Game.shoulder
+		_arm_len = camera_arm.spring_length
+	if owner_peer_id == multiplayer.get_unique_id():  # our own mech: V cycles the views (T802)
+		if camera.current and Input.is_action_just_pressed("swap_shoulder"):
+			var i := VIEWS.map(func(v: Array) -> float: return v[0]).find(Game.shoulder)
+			var nxt: Array = VIEWS[(i + 1) % VIEWS.size()]
+			Game.shoulder = nxt[0]
+			Game.settings["view"] = nxt[1]
+			Game.save_settings()
 		shoulder = Game.shoulder
+	_hide_own_body(shoulder == FIRST and camera.current)
+	if shoulder == FIRST:
+		camera_arm.spring_length = move_toward(camera_arm.spring_length, 0.0, delta * 20.0)
+		camera_arm.position = camera_arm.position.move_toward(_eye_local(), delta * 6.0)
+		_shoulder_x = camera_arm.position.x
+		return
+	camera_arm.spring_length = move_toward(camera_arm.spring_length, _arm_len, delta * 20.0)
+	camera_arm.position.z = move_toward(camera_arm.position.z, 0.0, delta * 6.0)
 	var want_y := maxf(_arm_y, _center_pivot_y()) if shoulder == 0.0 else _arm_y
 	# Never let the pivot come within the camera ball of a ceiling: the arm's cast then
 	# starts touching it, reports no hit and the camera goes through the roof (Corvette,
@@ -456,6 +508,8 @@ func configure_weapons(slots: Array) -> void:
 	if slots.is_empty():
 		return
 	_cm_local = Vector3.INF  # T319: recomputed with the new guns
+	_eye = Vector3.INF  # T802: and the first-person eye; the next frame hides a new centered gun
+	_body_hidden = false
 	for child in torso.get_children():
 		if child.name.begins_with("Hardpoint"):
 			# B102: detach first -- a queued-but-attached "Hardpoint0" made the new one get
@@ -1412,7 +1466,7 @@ func _rpc_input(seq: int, payload: Dictionary) -> void:
 	Game._stream_peers[sender] = true  # T511: its input comes from this match's Arena -> stream to it
 	var sh = payload.get("shoulder", shoulder)
 	if typeof(sh) == TYPE_FLOAT and is_finite(sh):
-		shoulder = 0.0 if absf(sh) < 0.5 else signf(sh)  # V41: only ever -1 / 0 (center, T252) / +1
+		shoulder = FIRST if sh > 1.5 else 0.0 if absf(sh) < 0.5 else signf(sh)  # V41: only -1 / 0 (center, T252) / +1 / FIRST (T802)
 	var lb = payload.get("lob")
 	if typeof(lb) == TYPE_FLOAT and is_finite(lb):
 		lob_range = clampf(lb, -1.0, 1000.0)  # T532 / V41: Mortar clamps it to its own range again

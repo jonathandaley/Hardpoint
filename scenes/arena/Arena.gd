@@ -667,7 +667,7 @@ func _process(_delta: float) -> void:
 		_spec_pitch  = clamp(_spec_pitch - look.y * sens, -1.2, 0.4)
 	_spec_pivot.rotation.y = _spec_yaw
 	_spec_arm.rotation.x   = _spec_pitch
-	_spec_arm.position.x = 1.3 * Game.shoulder  # T196: spectate over the same shoulder
+	_spec_arm.position.x = 1.3 * (Game.shoulder if absf(Game.shoulder) <= 1.0 else 0.0)  # T196: over the same shoulder (T802: first person spectates centered)
 
 func _input(event: InputEvent) -> void:
 	if DEBUG_OVERHEAD and event is InputEventKey and event.pressed and event.keycode == KEY_F5:

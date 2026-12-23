@@ -104,7 +104,7 @@ var loadout: Dictionary = {
 }
 
 ## T196: over-the-shoulder side of the local view, +1 right / -1 left (V swaps).
-## T252: 0 = the raised center view (Settings VIEW, the default; user 2026-11-05).
+## T252: 0 = the raised center view (the default; user 2026-11-05). T802: 2 = first person; V cycles all four.
 var shoulder := 0.0
 
 var settings: Dictionary = {
@@ -114,7 +114,7 @@ var settings: Dictionary = {
 	"ui_volume": 1.0, "sfx_volume": 1.0, "ambience_volume": 1.0, "music_volume": 1.0,  # T433
 	"guns_volume": 1.0, "launchers_volume": 1.0, "beams_volume": 1.0, "impacts_volume": 1.0,  # T762
 	"abilities_volume": 1.0, "footsteps_volume": 1.0, "servos_volume": 1.0,
-	"view": "center",   # T252: "center" (raised, crosshair over the mech) or "shoulder"
+	"view": "center",   # T252/T802: center (raised, crosshair over the mech) / right / left / first (V cycles)
 	"fancy_hangar": true,  # T254: the animated repair bay (GRAPHICS > FANCY HANGAR)
 	"map_effects": true,  # T446: ambient map particles, e.g. Swamp's fireflies (GRAPHICS > AMBIENT EFFECTS)
 	"camera_shake": true,  # T478: recoil + stomp shake (GRAPHICS > CAMERA SHAKE)
@@ -342,7 +342,7 @@ func _load_settings() -> void:
 	settings["record_matches"]    = cfg.get_value("settings", "record_matches",    settings["record_matches"])
 	settings["reload_sound"]      = cfg.get_value("settings", "reload_sound",      settings["reload_sound"])
 	settings["render_scale"]      = clampf(float(cfg.get_value("settings", "render_scale", settings["render_scale"])), 0.5, 1.0)
-	shoulder = 0.0 if settings["view"] == "center" else 1.0  # T252
+	shoulder = {"shoulder": 1.0, "right": 1.0, "left": -1.0, "first": 2.0}.get(settings["view"], 0.0)  # T252/T802 ("shoulder": before T802)
 	apply_volumes()
 
 func _load_loadout() -> void:

@@ -2,6 +2,7 @@ extends Node
 # T196 probe (HUMAN_FOUND_ISSUES: "the mech blocks too much of the view while aiming";
 # user picked over-the-shoulder): the player's camera sits beside the torso, so the mech
 # is left of the crosshair (screen center); V (swap_shoulder) moves it to the other side.
+# T802: and on to first person (the guns' mean height), then back to center.
 
 func _fail(msg: String) -> void:
 	push_error("[probe] shoulder_cam: " + msg)
@@ -49,6 +50,32 @@ func _ready() -> void:
 	var left_side := _side(m)
 	if left_x > -1.0 or left_side < 0.03:
 		_fail("V did not swap to the left shoulder (arm x %.2f, mech at %.2f)" % [left_x, left_side])
-	print("[probe] shoulder_cam done (arm x %.2f -> %.2f, mech %.2f -> %.2f of the screen)" % [right_x, left_x, right_side, left_side])
+	# T802: V goes on to first person -- arm length 0, the camera centered at the guns' mean height -- then to center
+	await _press_v()
+	for i in 60:
+		await get_tree().process_frame
+	var guns := Vector3.ZERO
+	var n := 0
+	for hp in (m.get("torso") as Node3D).get_children():
+		if String(hp.name).begins_with("Hardpoint"):
+			guns += (hp as Node3D).global_position
+			n += 1
+	guns /= n
+	var cam: Camera3D = m.get("camera")
+	var arm_len: float = (arm as SpringArm3D).spring_length
+	if arm_len > 0.05 or absf(cam.global_position.y - guns.y) > 0.05 or Game.settings.get("view") != "first":
+		_fail("V did not go to first person (arm %.2f m, camera %.2f m up vs the guns' mean %.2f, view %s)" % [
+			arm_len, cam.global_position.y, guns.y, Game.settings.get("view")])
+	for a in OS.get_cmdline_user_args():  # --shot=<png>: what first person sees (under xvfb)
+		if a.begins_with("--shot="):
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(a.substr(7))
+	await _press_v()
+	for i in 60:
+		await get_tree().process_frame
+	if absf(arm.position.x) > 0.05 or (arm as SpringArm3D).spring_length < 4.0 or Game.settings.get("view") != "center":
+		_fail("V did not come back to center (arm x %.2f, length %.2f, view %s)" % [arm.position.x, (arm as SpringArm3D).spring_length, Game.settings.get("view")])
+	print("[probe] shoulder_cam done (arm x %.2f -> %.2f, mech %.2f -> %.2f of the screen; first person %.2f m up, arm %.2f m; back to center)" % [
+		right_x, left_x, right_side, left_side, cam.global_position.y - (m as Node3D).global_position.y, arm_len])
 	Game.shoulder = 1.0
 	get_tree().quit(0)
