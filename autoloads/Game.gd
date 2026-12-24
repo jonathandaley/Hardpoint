@@ -1317,6 +1317,9 @@ func _rpc_ready_for_next() -> void:
 	if not mp_lobby["peers"].has(sender):
 		net_refuse(sender, "_rpc_ready_for_next: not in the lobby")
 		return
+	if _mp_return_deadline <= 0.0:  # V61: only from the results (set at match end) -- mid-match it left / ended the match
+		net_refuse(sender, "_rpc_ready_for_next: the match isn't over")
+		return
 	return_peer(sender)
 
 func _confirm_ready_for_next_local() -> void:
