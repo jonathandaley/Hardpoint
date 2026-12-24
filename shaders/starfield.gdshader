@@ -6,8 +6,14 @@ shader_type canvas_item;
 uniform vec2 grid = vec2(640.0, 360.0);
 uniform vec2 drift = vec2(1.0, 0.25);
 
+// An integer hash: the usual fract(sin(dot(p)) * 43758.5) needs sin of numbers that grow with TIME, and AMD cards keep
+// too few digits of those -- stars vanished beyond a diagonal line that moved further in the longer the game ran.
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	uvec2 q = uvec2(ivec2(p));
+	uint n = q.x * 1597334677u ^ q.y * 3812015801u;
+	n = (n ^ (n >> 15u)) * 2246822519u;
+	n ^= n >> 13u;
+	return float(n >> 8u) / 16777216.0;
 }
 
 void fragment() {
@@ -17,7 +23,7 @@ void fragment() {
 		float fl = float(l);
 		vec2 p = px + floor(drift * TIME * (1.5 + fl * 3.5)) + fl * 1000.0;
 		float r = hash(p);
-		float dens = 0.996 - fl * 0.0015;  // far layer densest, near layer sparse
+		float dens = 0.9961 - fl * 0.0006;  // the shares of pixels the old hash gave on a card with an exact sin
 		if (r > dens) {
 			float tw = 0.65 + 0.35 * sin(TIME * (1.0 + 3.0 * hash(p + 7.0)) + r * 60.0);
 			float b = (0.35 + fl * 0.3) * tw;
