@@ -63,6 +63,8 @@ const INTENDED := [
 	["*", "*", "pop", "Mech_* (dead)", "T267: the wreck goes in its own explosion"],
 	["*", "*", "pop", "EjectPod*", "T267: the canister fires out of the wreck, and ends in a last puff at the top"],
 	["*", "*", "pop", "effect", "flashes, casings, smoke puffs, sparks and rubble are born at full size"],
+	["views", "to_first", "pop", "Mech_0_0", "T802: first person leaves the own body out; it goes as the camera reaches the eye (how close: probe shoulder_cam)"],
+	["drop_first", "landed", "pop", "Mech_r0_s1", "T802: the same, landing in first person"],
 	["reel", "*", "pop", "Wall_*", "Wall.RISE_S: a wall rises in 0.25 s; the reel's wall clock can skip the start of it"],
 	["reel", "shot*", "cover", "*ReelFreeze", "T792: the last frame freezes over the cut, then fades"],
 ]

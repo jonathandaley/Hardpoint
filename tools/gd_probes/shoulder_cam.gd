@@ -2,7 +2,8 @@ extends Node
 # T196 probe (HUMAN_FOUND_ISSUES: "the mech blocks too much of the view while aiming";
 # user picked over-the-shoulder): the player's camera sits beside the torso, so the mech
 # is left of the crosshair (screen center); V (swap_shoulder) moves it to the other side.
-# T802: and on to first person (the guns' mean height), then back to center.
+# T802: and on to first person (the guns' mean height), then back to center. The own body is out of sight only while the
+# camera is about at the eye (it vanished at once with the camera still 5 m back, and came back around the camera).
 
 func _fail(msg: String) -> void:
 	push_error("[probe] shoulder_cam: " + msg)
@@ -22,6 +23,21 @@ func _press_v() -> void:
 	ev.action = "swap_shoulder"
 	ev.pressed = false
 	Input.parse_input_event(ev)
+
+## `n` frames: the own body is hidden while the camera is near the eye, and only then.
+func _watch_body(m: Node, n: int) -> void:
+	var arm: SpringArm3D = m.get("camera_arm")
+	for i in n:
+		await get_tree().process_frame
+		var hidden: bool = not (m.get("camera") as Camera3D).get_cull_mask_value(20)
+		if hidden and arm.spring_length > 1.1:
+			_fail("own body hidden with the camera still %.1f m back" % arm.spring_length)
+			break
+		if not hidden and arm.spring_length < 0.3:
+			_fail("own body shown with the camera %.1f m from the eye" % arm.spring_length)
+			break
+	for i in n:
+		await get_tree().process_frame
 
 func _ready() -> void:
 	Game.mp_active_match["roster"] = []
@@ -52,8 +68,7 @@ func _ready() -> void:
 		_fail("V did not swap to the left shoulder (arm x %.2f, mech at %.2f)" % [left_x, left_side])
 	# T802: V goes on to first person -- arm length 0, the camera centered at the guns' mean height -- then to center
 	await _press_v()
-	for i in 60:
-		await get_tree().process_frame
+	await _watch_body(m, 60)
 	var guns := Vector3.ZERO
 	var n := 0
 	for hp in (m.get("torso") as Node3D).get_children():
@@ -71,8 +86,7 @@ func _ready() -> void:
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(a.substr(7))
 	await _press_v()
-	for i in 60:
-		await get_tree().process_frame
+	await _watch_body(m, 60)
 	if absf(arm.position.x) > 0.05 or (arm as SpringArm3D).spring_length < 4.0 or Game.settings.get("view") != "center":
 		_fail("V did not come back to center (arm x %.2f, length %.2f, view %s)" % [arm.position.x, (arm as SpringArm3D).spring_length, Game.settings.get("view")])
 	print("[probe] shoulder_cam done (arm x %.2f -> %.2f, mech %.2f -> %.2f of the screen; first person %.2f m up, arm %.2f m; back to center)" % [

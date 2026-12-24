@@ -240,6 +240,10 @@ func _step(t: float) -> void:
 		if is_instance_valid(_handover):
 			_cam.global_transform = _ho_from.interpolate_with(_handover.global_transform, e)
 			_cam.fov = lerpf(_ho_fov, _handover.fov, e)
+			# landing in first person: the body goes as this camera reaches the eye, not after it flew through its back
+			if _cam.global_position.distance_to(_handover.global_position) < Mech.BODY_HIDE_M and is_instance_valid(mech):
+				_cam.set_cull_mask_value(Mech.OWN_BODY_LAYER, _handover.get_cull_mask_value(Mech.OWN_BODY_LAYER))
+				mech.set("glide_at_eye", true)
 		if _ho_t >= HANDOVER_S or not is_instance_valid(_handover):
 			_finish_handover()
 	elif _cam != null and is_instance_valid(_cam):
@@ -298,6 +302,8 @@ func _finish_handover() -> void:
 	if is_instance_valid(_handover) and _handover.is_inside_tree():
 		_handover.make_current()
 	_handover = null
+	if is_instance_valid(mech):
+		mech.set("glide_at_eye", false)
 
 ## The way its mech faces, flat (HUMAN_FOUND 2026-12: "the starting view is not always aligned with how it'll end
 ## (middle beacon spawn point looking back toward his own side ...)"): toward the map's middle from a home spawn, the
