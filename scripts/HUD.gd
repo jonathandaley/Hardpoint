@@ -224,6 +224,7 @@ func orbital_targeting_shown(on: bool, left: int) -> void:
 
 ## T551: "TRACERS ON / OFF" for a moment after T.
 var _tracer_label: Label = null
+var _tracer_tw: Tween = null
 func tracer_notice(on: bool) -> void:
 	if not is_instance_valid(_tracer_label):
 		_tracer_label = Label.new()
@@ -237,9 +238,11 @@ func tracer_notice(on: bool) -> void:
 		add_child(_tracer_label)
 	_tracer_label.text = "TRACERS ON" if on else "TRACERS OFF"
 	_tracer_label.modulate = Color(1.0, 0.85, 0.35, 1.0) if on else Color(0.7, 0.7, 0.7, 1.0)
-	var tw := _tracer_label.create_tween()
-	tw.tween_interval(1.2)
-	tw.tween_property(_tracer_label, "modulate:a", 0.0, 0.4)
+	if _tracer_tw != null:
+		_tracer_tw.kill()  # the last one's fade would take this one with it
+	_tracer_tw = _tracer_label.create_tween()
+	_tracer_tw.tween_interval(1.2)
+	_tracer_tw.tween_property(_tracer_label, "modulate:a", 0.0, 0.4)
 
 func spawn_picker_open() -> bool:  # T677
 	return not _spawn_ui.is_empty()
@@ -1252,6 +1255,7 @@ static func _bb(t: String) -> String:
 ## effect"): a short line above the weapon panel, in the pickup's color, fading out.
 const TOAST_S := 2.2
 var _toast: Label = null
+var _toast_tw: Tween = null
 
 func pickup_toast(text: String, color: Color) -> void:
 	if _toast == null or not is_instance_valid(_toast):
@@ -1271,9 +1275,11 @@ func pickup_toast(text: String, color: Color) -> void:
 	_toast.text = text
 	_toast.add_theme_color_override("font_color", color)
 	_toast.modulate.a = 1.0
-	var tw := _toast.create_tween()
-	tw.tween_interval(TOAST_S * 0.6)
-	tw.tween_property(_toast, "modulate:a", 0.0, TOAST_S * 0.4)
+	if _toast_tw != null:
+		_toast_tw.kill()  # the last one's fade would take this one with it
+	_toast_tw = _toast.create_tween()
+	_toast_tw.tween_interval(TOAST_S * 0.6)
+	_toast_tw.tween_property(_toast, "modulate:a", 0.0, TOAST_S * 0.4)
 
 func _feed_add(line: String) -> void:
 	_feed_lines.append([line, 0.0])
