@@ -332,6 +332,8 @@ func _solid(g: GeometryInstance3D) -> float:
 	var m := g.material_override as BaseMaterial3D
 	if m != null and m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 		a *= m.albedo_color.a
+		if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:  # a drop pod fades speck by speck
+			a *= 1.0 - m.alpha_scissor_threshold
 	return a
 
 # ---------------------------------------------------------------- pictures (--draw)

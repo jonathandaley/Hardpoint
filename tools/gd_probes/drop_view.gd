@@ -4,6 +4,8 @@ extends Node
 # is what it gets in play.
 #  - a beacon respawn: the ride looks the way the landed mech faces, and mouse movement on the way down is dropped, not
 #    saved up and applied at the landing.
+#  - the landed pod fades out before it goes, its cap flies off and its fire trail burns out (HUMAN_FOUND 2026-12: "Drop
+#    pods should fade instead of vanishing.").
 # SP with the drop seam on, rush (the beacons are spawn points).
 
 const DropPod := preload("res://scripts/DropPod.gd")
@@ -87,5 +89,20 @@ func _ready() -> void:
 	var turned := rad_to_deg(_flat(-(me.get("torso") as Node3D).global_basis.z).angle_to(_flat(-me.global_basis.z)))
 	if turned > 1.0 or left != Vector2.ZERO:
 		_fail("mouse movement during the ride was applied at the landing (%.0f deg, %s left)" % [turned, left])
+	# ---- the landed pod
+	var cap := (pod.get("_pod") as Dictionary)["cap"] as Node3D
+	if not cap.visible or cap.position.length() < 5.0:
+		_fail("the pod's cap vanished at impact")
+	if pod.get("_trail").visible and pod.get("_trail").scale.y > 20.0:
+		_fail("the fire trail didn't burn down")
+	var shell := pod.get("_shell_m") as StandardMaterial3D
+	var gone := 0.0
+	k = 0
+	while is_instance_valid(pod) and not pod.is_queued_for_deletion() and k < 300:
+		gone = shell.alpha_scissor_threshold if shell.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR else 0.0
+		k += 1
+		await get_tree().process_frame
+	if gone < 0.9 or k >= 300:
+		_fail("the landed pod vanished %.0f%% faded (after %d frames)" % [gone * 100.0, k])
 	print("[probe] drop_view done (ride vs mech %.1f deg, torso turned %.1f deg)" % [faces, turned])
 	get_tree().quit(1 if _failed else 0)
