@@ -2166,7 +2166,7 @@ const IceShell := preload("res://scripts/IceShell.gd")
 var _ice: IceShell = null
 var _ice_size := Vector2(1.0, 2.0)
 
-## Width of the stance and height of the hit capsule, in the mech's own space: the heavies' feet stand well outside it.
+## Reach of the feet as it froze (as a width) and height of the hit capsule, in the mech's own space: the heavies' feet stand well outside it.
 func _leg_span() -> Vector2:
 	var cap := ($CollisionShape3D as CollisionShape3D).shape as CapsuleShape3D
 	var inv := global_transform.affine_inverse()
@@ -2174,7 +2174,7 @@ func _leg_span() -> Vector2:
 	for mi: MeshInstance3D in legs.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh != null:
 			var b: AABB = inv * mi.global_transform * mi.get_aabb()
-			r = maxf(r, maxf(absf(b.position.x), absf(b.end.x)))
+			r = maxf(r, maxf(maxf(absf(b.position.x), absf(b.end.x)), maxf(absf(b.position.z), absf(b.end.z))))  # z: frozen mid-stride
 	return Vector2(r * 2.0, cap.height)
 
 func _ice_tick(delta: float) -> void:
