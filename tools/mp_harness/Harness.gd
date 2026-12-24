@@ -375,6 +375,8 @@ func _menu_flow() -> void:
 	if _role != "server":
 		_click("ReadyBtn")
 		return  # the server's START loads Arena here; _process binds input as usual
+	if _scenario.get("host_hangar", false) and not await _host_hangar_trip():
+		return
 	var map_opt: OptionButton = get_tree().current_scene.get_node("HostControls/MapRow/MapOption")
 	var lobby_maps: Array = get_tree().current_scene.get("_MAP_OPTIONS")
 	for i in lobby_maps.size():
@@ -392,6 +394,21 @@ func _menu_flow() -> void:
 		return
 	await get_tree().process_frame
 	_click("StartButton")
+
+# "host_hangar": the host is in the lobby's HANGAR (T731) while every client joins, then comes back.
+func _host_hangar_trip() -> bool:
+	_click("HangarButton")
+	if not await _wait_scene("Hangar"):
+		return false
+	print("[Harness] host in the hangar, %d client(s) connected" % multiplayer.get_peers().size())
+	for _i in 1800:
+		if multiplayer.get_peers().size() >= _expected_clients:
+			break
+		await get_tree().physics_frame
+	for _i in 60:  # its squad and profile arrive meanwhile
+		await get_tree().physics_frame
+	_click("MatchmakingButton")
+	return await _wait_scene("Lobby")
 
 # Title -> SignIn -> Hangar (optional squad) -> FIND MATCH -> HOST or JOIN -> MPEntry by real clicks.
 func _menu_connect(squad: Array = []) -> bool:

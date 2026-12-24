@@ -296,8 +296,12 @@ func _on_mp_peer_connected(id: int) -> void:
 		arena.late_join_connected(id, _late_tokens.get(id, ""))
 		_rpc_request_meta.rpc_id(id)
 		return
+	# The lobby entry is made here, not by the Lobby scene: a host in the lobby's HANGAR (T731) has none, and the
+	# player was in no list, couldn't ready up and missed the match.
+	if multiplayer.is_server() and not mp_lobby["peers"].has(id):
+		mp_lobby["peers"][id] = {"pilot_name": "Peer %d" % id, "elo": 1000, "level": 1, "squad": [], "ready": false}
+		broadcast_lobby()
 	mp_peer_connected.emit(id)
-	# Lobby._on_peer_connected runs synchronously above, populating mp_lobby["peers"][id].
 	# Now request real profile meta so the placeholder is replaced promptly.
 	if multiplayer.is_server():
 		_rpc_request_meta.rpc_id(id)
