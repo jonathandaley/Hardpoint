@@ -6,6 +6,8 @@ extends Node
 #    saved up and applied at the landing.
 #  - the landed pod fades out before it goes, its cap flies off and its fire trail burns out (HUMAN_FOUND 2026-12: "Drop
 #    pods should fade instead of vanishing.").
+#  - a mech that dies on the way down stays dead (it stood there again once its pod landed), and its pilot has the HUD
+#    back for the next pick (it stayed hidden till the pod was gone).
 # SP with the drop seam on, rush (the beacons are spawn points).
 
 const DropPod := preload("res://scripts/DropPod.gd")
@@ -104,5 +106,29 @@ func _ready() -> void:
 		await get_tree().process_frame
 	if gone < 0.9 or k >= 300:
 		_fail("the landed pod vanished %.0f%% faded (after %d frames)" % [gone * 100.0, k])
+	# ---- a self-destruct on the way down
+	me.call("_apply_damage", 1e9)
+	await get_tree().create_timer(1.0).timeout
+	arena.call("_rpc_spawn_next_mech", 1, 2, int(me.get("team")), 0)
+	me = arena.get("player_mech")
+	await get_tree().create_timer(1.0).timeout
+	pod = _pod_of(arena, me)
+	if pod == null or not me.get_meta("staged", false) or arena.get("hud").visible:
+		_fail("setup: no second drop")
+	me.call("_apply_damage", 1e9)
+	var hud_back := false
+	k = 0
+	while k < 240:  # past the time its pod would have landed
+		await get_tree().process_frame
+		k += 1
+		if arena.get("hud").visible and k <= 2:
+			hud_back = true
+		if me.visible:
+			_fail("a mech that died on the way down reappeared %d frames later" % k)
+			break
+	if not hud_back:
+		_fail("the HUD stayed hidden after a death on the way down")
+	if is_instance_valid(pod) or get_viewport().get_camera_3d() == null or not arena.get("hud").visible:
+		_fail("after a death on the way down: pod left %s, camera %s" % [is_instance_valid(pod), get_viewport().get_camera_3d()])
 	print("[probe] drop_view done (ride vs mech %.1f deg, torso turned %.1f deg)" % [faces, turned])
 	get_tree().quit(1 if _failed else 0)

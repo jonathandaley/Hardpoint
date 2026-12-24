@@ -63,6 +63,8 @@ var _cam: Camera3D
 var _overlay: CanvasLayer
 var _heat: ColorRect
 var _landed := false
+var _lost := false  # its mech died on the way down
+var _clear_t := 0.0  # it starts to fade then
 var _whooshed := false
 var _shake := 0.0
 var _weight := 0.5  # 0 light .. 1 heavy (max health 175 .. 1000)
@@ -81,12 +83,14 @@ func _init(m: Node3D, drop_s: float, is_full: bool, is_local: bool) -> void:
 
 func _ready() -> void:
 	_land = mech.global_position
+	mech.connect("died", _on_mech_died)
 	_weight = clampf((float(mech.get("max_health")) - 175.0) / 825.0, 0.0, 1.0)
 	# a full drop falls after its pilot's hangar part; that pilot with CINEMATICS off has no hangar, so the fall fills the time
 	var no_bay := local and not bool(Game.settings.get("cinematics", true))
 	_fall_t0 = LaunchBay.LAUNCH_S if full and not no_bay else 0.0
 	_impact_t = maxf(secs - IMPACT_BEFORE_S, _fall_t0 + 0.5)
 	_height = FULL_H if full else SHORT_H
+	_clear_t = secs + REST_S
 	_build_pod()
 	if local:
 		_cam = Camera3D.new()
@@ -260,7 +264,7 @@ func _step(t: float) -> void:
 	_trail.scale = Vector3(1, maxf(clampf(speed * 0.25, 1.0, 40.0) * burn * burn, 0.01), 1)
 	_trail_m.albedo_color.a = 0.45 * burn
 	_trail.position = Vector3(0, POD_H + 1.1 + _trail.scale.y * 0.5, 0)
-	if not _landed and t >= _impact_t:
+	if not _landed and t >= _impact_t and not _lost:
 		_landed = true
 		_impact()
 	if _landed:  # the shells swing open and the mech is seen inside (still out of play till _rpc_land)
@@ -270,8 +274,12 @@ func _step(t: float) -> void:
 		cap.visible = true
 		cap.position = Vector3(0, maxf(POD_H + 0.55 + CAP_UP * a - 0.5 * CAP_G * a * a, 0.55), 0) + _cap_side * CAP_SIDE * a
 		cap.rotation = Vector3(TAU * a / CAP_DOWN_S, PI * 0.25, 0.0)  # one flip, flat again at rest
-		_shell_m.alpha_scissor_threshold = clampf((t - secs - REST_S) / FADE_S, 0.0, 1.0)
-		if _shell_m.alpha_scissor_threshold >= 1.0:
+	if _landed or _lost:
+		var gone := clampf((t - _clear_t) / FADE_S, 0.0, 1.0)
+		_shell_m.alpha_scissor_threshold = gone
+		if _lost:
+			_trail_m.albedo_color.a *= 1.0 - gone
+		if gone >= 1.0:
 			queue_free()
 	if _cam != null and is_instance_valid(_cam) and _handover != null:  # T787: gliding into the mech's camera
 		_ho_t += get_process_delta_time()
@@ -305,6 +313,22 @@ func _step(t: float) -> void:
 			if not _cam.is_position_behind(ahead):
 				(_heat.material as ShaderMaterial).set_shader_parameter("focus",
 					_cam.unproject_position(ahead) / _cam.get_viewport().get_visible_rect().size)
+
+## Its mech died (a self-destruct works on the way down too): the empty pod fades where it is and never lands -- landing
+## showed the wreck again -- and its pilot gets the view and the HUD, with the next mech's picker, back at once.
+func _on_mech_died() -> void:
+	if not _landed:
+		_lost = true
+		_clear_t = _t
+	if local:
+		_handover = null
+		if is_instance_valid(_cam):
+			_cam.queue_free()
+		_overlay.queue_free()
+		_cam = null
+		_heat = null
+		_overlay = null
+		_hud_shown(true)
 
 func _impact() -> void:
 	_cap_side = _ride_toward().cross(Vector3.UP)  # off to the side, out of its pilot's way
