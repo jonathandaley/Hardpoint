@@ -15,13 +15,18 @@ static var _mat: StandardMaterial3D
 # transparency (what the probes read); it just has no mesh of its own.
 const MAX_DISCS := 64
 static var _mmi: MultiMeshInstance3D
+static var _host_id := 0  # the arena it draws in
 static var _slots: Array = []
 var _slot := -1
 
 func _ready() -> void:
 	top_level = true
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if _mmi == null or not is_instance_valid(_mmi):
+	# one per arena: the title reel builds the next one in the frame the last is freed, so the old node was still
+	# valid here -- and gone a moment later, with every disc drawing into it
+	var host := get_parent().get_parent()
+	if _mmi == null or not is_instance_valid(_mmi) or _host_id != host.get_instance_id():
+		_host_id = host.get_instance_id()
 		var q := QuadMesh.new()
 		q.orientation = PlaneMesh.FACE_Y
 		q.material = _material()
@@ -36,7 +41,7 @@ func _ready() -> void:
 		_mmi.top_level = true
 		_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_mmi.custom_aabb = AABB(Vector3(-5000, -1000, -5000), Vector3(10000, 2000, 10000))  # never culled as a whole
-		get_parent().get_parent().add_child.call_deferred(_mmi)
+		host.add_child.call_deferred(_mmi)
 		_slots.clear()
 	_slot = _slots.find(null)
 	if _slot < 0 and _slots.size() < MAX_DISCS:
