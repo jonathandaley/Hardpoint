@@ -966,6 +966,7 @@ func load_arena() -> void:
 ## RID tables aren't thread-safe (T758); test peers build it in Arena._ready as before.
 var _prebuilt_map: Node = null
 var prebuilt_maps := 0  # probe: how many maps a worker thread built
+var _prebuilds := 0      # the newest _prebuild_map call keeps its map (two title visits share one _arena_loads)
 
 func _arena_map_path() -> String:  # the map Arena._ready will load (SP: setup_sp_match puts sp_map_def back first)
 	var md = loadout.get("sp_map_def", loadout.get("map_def")) if mp_active_match.get("roster", []).is_empty() \
@@ -978,6 +979,8 @@ func _prebuild_map(my_load: int, path := "") -> void:  # T792: the title reel na
 	_prebuilt_map = null
 	if DisplayServer.get_name() == "headless":
 		return
+	_prebuilds += 1
+	var mine := _prebuilds
 	if path == "":
 		path = _arena_map_path()
 	var map: Node = (load(path) as PackedScene).instantiate()
@@ -994,7 +997,7 @@ func _prebuild_map(my_load: int, path := "") -> void:  # T792: the title reel na
 			RenderingServer.force_sync()
 		await get_tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(task)
-	if my_load != _arena_loads:  # a newer load took over
+	if my_load != _arena_loads or mine != _prebuilds:  # a newer load / build took over
 		map.free()
 		return
 	map.set_meta("prebuilt_path", path)
