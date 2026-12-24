@@ -16,6 +16,16 @@ func _ready() -> void:
 	Game._load_settings()
 	if Game.settings.get("fancy_effects") != false:
 		bad.append("a saved FANCY EFFECTS off came back %s" % str(Game.settings.get("fancy_effects")))
+	# audit 2026-12-24: CINEMATICS was in neither the save nor the load -- every setting survives a restart
+	for k in Game.setting_defaults:
+		var d = Game.setting_defaults[k]
+		var other = "left" if k == "view" else (not d if d is bool else (3 if d is int else 0.5 * float(d)))
+		Game.settings[k] = other
+		Game.save_settings()
+		Game.settings[k] = d
+		Game._load_settings()
+		if Game.settings[k] != other:
+			bad.append("%s set to %s came back %s" % [k, str(other), str(Game.settings[k])])
 	if not bad.is_empty():
 		push_error("[probe] graphics_defaults FAIL: " + "; ".join(bad))
 		get_tree().quit(1)
