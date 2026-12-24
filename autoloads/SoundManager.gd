@@ -308,9 +308,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# T759 (HUMAN_FOUND 2026-12-15: "The back buttons don't make any noise."): every button clicks when pressed --
 	# the clicks were played by hand in each handler and the back buttons' handlers had none
+	var click := play_sfx_2d.bind("ui_click")
 	get_tree().node_added.connect(func(n: Node) -> void:
-		if n is BaseButton:
-			(n as BaseButton).pressed.connect(play_sfx_2d.bind("ui_click")))
+		if n is BaseButton and not (n as BaseButton).pressed.is_connected(click):  # a moved one (the hangar's (i) box) has it
+			(n as BaseButton).pressed.connect(click))
 
 func _process(delta: float) -> void:
 	_music_t += delta
