@@ -10,6 +10,8 @@ const BotNames := preload("res://scripts/BotNames.gd")
 static func make(tree: SceneTree, st: Dictionary) -> Node:
 	Game.force_drops = false
 	Game.loadout["team_size"] = 5
+	Game.loadout["sp_bots"] = []  # not the player's own bot counts and map pick: setup_sp_match puts those first
+	Game.loadout.erase("sp_map_def")
 	Game.loadout["mode"] = st["mode"]
 	Game.loadout["map_def"] = load("res://resources/maps/%s.tres" % st["map"])
 	Game.setup_sp_match()

@@ -59,7 +59,8 @@ func _ready() -> void:
 	# T328 (before release: any screen shape): the match fills the window -- 16:10, 21:9, a tall
 	# browser -- instead of letterboxing to 16:9; the HUD lays out from the real visible size.
 	# Menus keep the designed 640x360 layout (letterboxed) -- restored in _exit_tree.
-	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+	if not Game.attract:  # behind the title: its buttons would jump on a window that isn't 16:9
+		get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	# T428: weak graphics cards draw the 3D view at 75 / 50 % of the window (HUD stays sharp)
 	get_viewport().scaling_3d_scale = float(Game.settings.get("render_scale", 1.0))
 	_apply_map_theme()
@@ -136,7 +137,8 @@ func _ready() -> void:
 		_movement_logger = load("res://autoloads/MovementLogger.gd").new()
 		add_child(_movement_logger)
 		_movement_logger.start_session()
-	SoundManager.play_music("match", true, "combat")  # T719: the combat loop rides along, silent till shots
+	if not Game.attract:  # the title's theme plays on over its reel
+		SoundManager.play_music("match", true, "combat")  # T719: the combat loop rides along, silent till shots
 	Game.arena_built(func() -> bool:  # T752: the loading screen waits for the bots' nav (a client has none)
 		return _nav_region == null or not is_instance_valid(_nav_region) \
 				or (not _nav_region.is_baking() and _nav_region.navigation_mesh.get_polygon_count() > 0))

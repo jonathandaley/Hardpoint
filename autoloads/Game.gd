@@ -1405,10 +1405,13 @@ var _want_captured := false
 ## up (HUD: results, mech picker, spawn picker) nothing captures the mouse -- a possess landing then
 ## (a respawned mech, a late spawn) took it from under the picker, and the results screen never freed it.
 var ui_needs_pointer := false
+## The title's reel is on (AttractReel.play .. _finish): its arenas are a backdrop, so nothing captures the pointer and
+## Arena leaves the title's music and letterbox alone.
+var attract := false
 var tutorial_hold_end := false  # T581: a tutorial chapter's match never ends on its own (Match._end_match)
 
 func set_mouse_captured(on: bool) -> void:
-	if on and ui_needs_pointer:
+	if on and (ui_needs_pointer or attract):
 		on = false
 	_want_captured = on
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE

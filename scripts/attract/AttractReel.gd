@@ -94,6 +94,7 @@ func play() -> void:
 		ended.emit()
 		return
 	playing = true
+	Game.attract = true
 	_stop = false
 	_gen += 1
 	var gen := _gen
@@ -114,6 +115,8 @@ func play() -> void:
 		var r: Dictionary = _reels[si]
 		while _prebuilding:
 			await get_tree().process_frame
+		if _stop or gen != _gen:
+			break
 		_free_arena()
 		_net.replay = false  # the build is the game's own single-player arena (the recorder's)
 		_arena = AttractStage.make(get_tree(), r["stage"])
@@ -155,6 +158,7 @@ func _finish() -> void:
 	Game.loadout = _saved.get("loadout", Game.loadout)
 	Game.mp_active_match = _saved.get("match", Game.mp_active_match)
 	Game.force_drops = bool(_saved.get("drops", Game.force_drops))
+	Game.attract = false
 	Game.set_mouse_captured(false)
 	if is_instance_valid(freeze):
 		freeze.visible = false

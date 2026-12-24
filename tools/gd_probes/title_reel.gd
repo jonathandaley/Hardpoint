@@ -4,7 +4,9 @@ extends Node
 # theme; a stage replays with every recorded event finding its node (a game change that breaks a recording: red),
 # the recorded deaths happen (Factory: Taurus's ram) and the captured beacon flips (Glacier); afterwards the title
 # is the scene again, the network API, loadout and sound are the game's own; a button mid-build leaves no arena;
-# GRAPHICS > CINEMATICS off: no reel. (T789's video probe, title_video, retired with the video.)
+# GRAPHICS > CINEMATICS off: no reel. Audit 2026-12-24: all of it for a returning player (own bot counts, a map pick
+# kept aside after a quick match) in a 5:4 window -- the reel took their 1 v 2 and map, captured the pointer, left the
+# match music on, and moved PLAY; their loadout comes back exactly. (T789's video probe, title_video, retired with the video.)
 
 const AttractReel := preload("res://scripts/attract/AttractReel.gd")
 const AttractNet := preload("res://scripts/attract/AttractNet.gd")
@@ -36,10 +38,36 @@ func _recorded(stage: int) -> Dictionary:  # the deaths and captures the recordi
 				dead[String(e[0]).get_file()] = true
 	return {"map": r["stage"]["map"], "dead": dead}
 
+var _title_node: Node
+var _side_effects := {}
+
+func _process(_delta: float) -> void:  # every frame of every reel
+	if not is_instance_valid(_title_node) or not _title_node.is_inside_tree() or not _title_node.get_node("AttractReel").playing:
+		return
+	if Game._want_captured:
+		_side_effects["the pointer was captured"] = true
+	if SoundManager.current_music() != "theme":
+		_side_effects["the music was %s, not the theme" % SoundManager.current_music()] = true
+	var at := _play_rect(_title_node)
+	if at.position.distance_to(_play_at.position) > 1.0:
+		_side_effects["PLAY moved from %s to %s" % [_play_at.position, at.position]] = true
+
+var _play_at: Rect2
+func _play_rect(t: Node) -> Rect2:  # in window pixels
+	var b := t.get_node("PlayButton") as Control
+	return b.get_viewport().get_final_transform() * b.get_global_rect()
+
 func _ready() -> void:
 	Game.settings["cinematics"] = true
+	get_window().size = Vector2i(1280, 1024)
+	Game.loadout["team_size"] = 3
+	Game.loadout["sp_bots"] = [1, 2]
+	Game.loadout["map_def"] = load("res://resources/maps/Badlands.tres")
+	Game.loadout["sp_map_def"] = load("res://resources/maps/Quarry.tres")
 	var loadout_before := Game.loadout.duplicate(true)
 	var t: Node = await _title()
+	_title_node = t
+	_play_at = _play_rect(t)
 	if t.get_node_or_null("AttractVideo") != null or ResourceLoader.exists("res://video/attract.ogv"):
 		_fail("the title still has the 66 MB video")
 		return
@@ -119,8 +147,11 @@ func _ready() -> void:
 		print("[probe] title_reel %s: %d shots, deaths %s, misses 0" % [want["map"], reel.shots_played.size(), want["dead"].keys()])
 	await get_tree().process_frame
 	if get_tree().current_scene != t or get_tree().get_multiplayer() is AttractNet \
-			or Game.loadout.get("map_def") != loadout_before.get("map_def"):
+			or Game.loadout != loadout_before:
 		_fail("after the reel the title isn't the scene, or the network / loadout is still the reel's")
+		return
+	if not _side_effects.is_empty() or Game.attract:
+		_fail("while the reel played: %s%s" % [", ".join(_side_effects.keys()), " (still marked as on)" if Game.attract else ""])
 		return
 	for b in AudioServer.bus_count:
 		if AudioServer.is_bus_mute(b):
