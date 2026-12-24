@@ -2080,6 +2080,7 @@ func _tick_frost(delta: float) -> void:
 			_frost_hold -= delta
 		else:
 			frost_lv = maxf(frost_lv - delta / FROST_THAW_S, 0.0)
+	_ice_tick(delta)
 	if frost_lv <= 0.0 and slow_s <= 0.0:  # T680 (user): avalanche's slow wears the frost beam's frozen look
 		return
 	if is_dead or is_stealthy or not is_visible_in_tree():
@@ -2093,6 +2094,35 @@ func _tick_frost(delta: float) -> void:
 		_fleck_acc -= 1.0
 		VFX.frost_fleck(center_mass() + Vector3(_frost_rng.randf_range(-r, r), _frost_rng.randf_range(-r, r),
 			_frost_rng.randf_range(-r, r)), 0.07 * scale.x)
+
+# The ice crust of a mech frozen solid (scripts/IceShell.gd), made the first time one freezes. Every peer.
+const IceShell := preload("res://scripts/IceShell.gd")
+var _ice: IceShell = null
+var _ice_size := Vector2(1.0, 2.0)
+
+## Width of the stance and height of the hit capsule, in the mech's own space: the heavies' feet stand well outside it.
+func _leg_span() -> Vector2:
+	var cap := ($CollisionShape3D as CollisionShape3D).shape as CapsuleShape3D
+	var inv := global_transform.affine_inverse()
+	var r := cap.radius
+	for mi: MeshInstance3D in legs.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh != null:
+			var b: AABB = inv * mi.global_transform * mi.get_aabb()
+			r = maxf(r, maxf(absf(b.position.x), absf(b.end.x)))
+	return Vector2(r * 2.0, cap.height)
+
+func _ice_tick(delta: float) -> void:
+	if _ice == null:
+		if frost_lv < IceShell.FULL or Game.dedicated:
+			return
+		_ice = IceShell.new()
+		add_child(_ice)
+		_ice_size = _leg_span()
+	_ice.tick(frost_lv, not is_dead and not is_stealthy, _ice_size, delta)
+
+func _ice_shatter() -> void:
+	if _ice != null:
+		_ice.shatter(get_parent())
 
 # ---- T680: Kanchenjunga AVALANCHE (effect_key "avalanche"; was T456's STOMP) ----
 # User 2026-12-10: "kanchenjunga stomp should become a jump-slam, named something catchy ... Copy Pegasus jump,
@@ -2138,6 +2168,7 @@ var _aval_flurry: CPUParticles3D = null
 ## Every peer (the press / its RPC): crouch and swirl; where it simulates, the leap follows the windup.
 func _aval_begin() -> void:
 	_ability_sfx("aval_windup")  # T713
+	_ice_shatter()
 	_aval_in = AVAL_WINDUP_S
 	_aval_fx_s = AVAL_FX_S
 	_aval_flurry_stop()
@@ -2534,6 +2565,10 @@ const CHARGE_TOP := 3.5      # m/s -- calibration knob (Taurus walks 1.5 since T
 const CHARGE_ACCEL := 1.35   # m/s per s from walking pace (v2: 0.9) -- calibration knob
 const CHARGE_DECEL := 7.0    # m/s per s once it pulls up: ~0.5 s from the top ("quickly, not instant"; v2: 30 from 15) -- calibration knob
 const CHARGE_HIT_S := 0.3    # s it stands in an impact
+# User 2026-12-24 ("Regarding freeze: swift and kanch should be unaffected. Charge should be affected half as much as
+# walking speed and have a floor on minimum speed (very slow)."): DASH and AVALANCHE never read the frost.
+const CHARGE_FROST_K := 0.5  # share of the walk's frost slowdown a charge takes: frozen solid it runs at half speed
+const CHARGE_FROST_MIN := 0.3  # m/s: a frosted charge never creeps slower -- calibration knob
 const CHARGE_CROUCH := 0.35  # leg pose crouch at the top speed: head down, horns first
 const CHARGE_AURA_R := 2.2   # m: the aura around the body (its center CHARGE_AURA_Y up)
 const CHARGE_AURA_Y := 1.3
@@ -2612,7 +2647,11 @@ func _charge_glow(t: float) -> float:
 
 ## This mech's curve at clock t: the dash's or the charge's.
 func _curve_speed(t: float) -> float:
-	return dash_speed(t) if _dash else _charge_speed(t)
+	return dash_speed(t) if _dash else _charge_frosted(_charge_speed(t))
+
+## A charge's speed `sp` through the frost on it now (server and the owner's prediction: the level rides the snapshots).
+func _charge_frosted(sp: float) -> float:
+	return maxf(minf(sp, CHARGE_FROST_MIN), sp * (1.0 - CHARGE_FROST_K * (1.0 - FROST_SLOW_K) * frost_lv))
 
 ## T473 (server / offline): a press sets the charge off, pulls it up, or -- out of a pull-up -- sets
 ## it off again from what it still carries along the new heading. Standing in an impact: nothing.
@@ -2625,7 +2664,7 @@ func _charge_press() -> void:
 		_charge_end_rpc(false)
 		return
 	var dir := _lunge_facing()
-	var v0 := maxf(walk_speed, velocity.x * dir.x + velocity.z * dir.z)
+	var v0 := maxf(_unfrosted_speed(), velocity.x * dir.x + velocity.z * dir.z)
 	_lunge_begin(dir, 0.0, v0)
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		_rpc_lunge.rpc(input_ack, input_ack_ticks + 1, dir, v0)  # the owner lines up on this tick (T205)
@@ -2691,6 +2730,8 @@ var _lunge_begin_ms := -100000  # T454: when this peer last started a charge / d
 
 func _lunge_begin(dir: Vector3, t0 := 0.0, v0 := 0.0) -> void:
 	_lunge_begin_ms = Time.get_ticks_msec()
+	if _dash:
+		_ice_shatter()
 	lunging = true
 	lunge_t = t0
 	_lunge_dir = dir
@@ -2746,9 +2787,10 @@ func _charge_steer(delta: float) -> void:
 	var paid := maxf(0.0, yaw - CHARGE_TURN_FREE * delta)
 	var s := _charge_speed(lunge_t)
 	if paid > 0.0:
-		var lost := minf(maxf(0.0, s - walk_speed), (CHARGE_TOP - walk_speed) * paid / (PI * 0.5))
+		var walk := _unfrosted_speed()  # the frost comes off the whole curve (_charge_frosted), not twice
+		var lost := minf(maxf(0.0, s - walk), (CHARGE_TOP - walk) * paid / (PI * 0.5))
 		if lost > 0.0:
-			_charge_slip += _lunge_dir * lost
+			_charge_slip += _lunge_dir * _charge_frosted(lost)
 			_charge_v0 = s - lost - CHARGE_ACCEL * lunge_t
 		var lv := charge_level(lunge_t)  # T513: the level pays half the rate
 		_charge_l0 = maxf(0.0, lv - CHARGE_LEVEL_TURN * paid / (PI * 0.5)) - lunge_t / CHARGE_LEVEL_S
