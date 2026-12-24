@@ -138,13 +138,78 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 func seed_rng(s: int) -> void:
 	rng.seed = s
 
+# ---- save files that survive a crash, a power cut or a full disk mid-save ----
+# A save is written whole to <file>.tmp and only then renamed over the real one, which stays as <file>.bak: at every
+# moment at least one whole copy is on disk. A file cut short can still parse (cut between two keys), so a save starts
+# and ends with a marker comment; one from before the markers has neither and loads as it always did.
+const _CFG_HEAD := "; Hardpoint save"
+const _CFG_TAIL := "; end of save"
+
+## The file's text if it is all there, else "".
+static func _whole_text(path: String) -> String:
+	var raw := FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else PackedByteArray()
+	if raw.is_empty() or raw.has(0):  # a power cut can leave the right length, all or partly zeros
+		return ""
+	var text := raw.get_string_from_utf8().strip_edges()
+	if text.begins_with(";") and not (text.begins_with(_CFG_HEAD) and text.ends_with(_CFG_TAIL)):
+		return ""
+	return text
+
+static func _whole_cfg(path: String) -> ConfigFile:
+	var text := _whole_text(path)
+	var cfg := ConfigFile.new()
+	return cfg if text != "" and cfg.parse(text) == OK and not cfg.get_sections().is_empty() else null
+
+## The newest whole copy of a save (the file, a finished .tmp whose rename never came, the .bak); with none, whatever
+## a damaged file still gives. null = nothing saved.
+static func _open_cfg(path: String) -> ConfigFile:
+	for p: String in [path, path + ".tmp", path + ".bak"]:
+		var cfg := _whole_cfg(p)
+		if cfg != null:
+			if p != path:
+				push_warning("%s is missing or damaged: using %s" % [path, p])
+			return cfg
+	var rest := ConfigFile.new()
+	if FileAccess.file_exists(path):
+		rest.load(path)
+	return null if rest.get_sections().is_empty() else rest
+
+static func _cfg_to_update(path: String) -> ConfigFile:  # a save sets its own keys and keeps the others
+	var cfg := _open_cfg(path)
+	return cfg if cfg != null else ConfigFile.new()
+
+static func _save_cfg(cfg: ConfigFile, path: String) -> void:
+	var text := "%s\n\n%s\n%s\n" % [_CFG_HEAD, cfg.encode_to_text(), _CFG_TAIL]
+	var tmp := path + ".tmp"
+	if not _write_text(tmp, text):
+		push_warning("could not write %s (disk full?): the last save is kept" % tmp)
+		return
+	if _whole_cfg(path) != null:  # never a damaged file over a good .bak
+		_move_file(path, path + ".bak")
+	if not _move_file(tmp, path):
+		_write_text(path, text)  # renames refused: in place, with the whole .tmp beside it
+
+static func _write_text(path: String, text: String) -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(text)
+	f.close()
+	return FileAccess.get_file_as_string(path) == text  # a full disk shows only here
+
+static func _move_file(from: String, to: String) -> bool:
+	if DirAccess.rename_absolute(from, to) == OK:
+		return true
+	DirAccess.remove_absolute(to)  # Windows can refuse to rename over a file
+	return DirAccess.rename_absolute(from, to) == OK
+
 ## T192: a callsign saved on this machine = signed in (TitleScreen skips the guest path).
 ## The file also holds the loadout, so the pilot_name key is the test, not the file.
 var has_profile := false
 
 func _load_profile() -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load(_SAVE_PATH) != OK:
+	var cfg := _open_cfg(_SAVE_PATH)
+	if cfg == null:
 		return
 	has_profile = cfg.has_section_key("profile", "pilot_name")
 	profile["pilot_name"]  = cfg.get_value("profile", "pilot_name",  profile["pilot_name"])
@@ -161,8 +226,7 @@ func _load_profile() -> void:
 	_check_level_up()  # T536: the level curve changed -- a save's level follows its XP
 
 func save_profile() -> void:
-	var cfg := ConfigFile.new()
-	cfg.load(_SAVE_PATH)
+	var cfg := _cfg_to_update(_SAVE_PATH)
 	cfg.set_value("profile", "pilot_name",  profile.get("pilot_name",  "Pilot"))
 	cfg.set_value("profile", "wins",        profile.get("wins",        0))
 	cfg.set_value("profile", "losses",      profile.get("losses",      0))
@@ -174,7 +238,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "gauntlet",    profile.get("gauntlet", []))
 	cfg.set_value("profile", "career",      profile.get("career", {}))
 	cfg.set_value("profile", "tutorial_done", profile.get("tutorial_done", []))
-	cfg.save(_SAVE_PATH)
+	_save_cfg(cfg, _SAVE_PATH)
 	has_profile = true
 
 # ---- ELO / XP / match helpers ----
@@ -325,8 +389,8 @@ static func sanitize_skills(raw, level: int) -> Dictionary:
 	return out
 
 func _load_settings() -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load(_SETTINGS_PATH) != OK:
+	var cfg := _open_cfg(_SETTINGS_PATH)
+	if cfg == null:
 		apply_volumes()  # first run: the defaults
 		return
 	settings["mouse_sensitivity"] = cfg.get_value("settings", "mouse_sensitivity", settings["mouse_sensitivity"])
@@ -346,8 +410,8 @@ func _load_settings() -> void:
 	apply_volumes()
 
 func _load_loadout() -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load(_SAVE_PATH) != OK:
+	var cfg := _open_cfg(_SAVE_PATH)
+	if cfg == null:
 		return
 	var mech_path: String = _migrate_weapons(cfg.get_value("loadout", "mech_path", ""))
 	if mech_path != "":
@@ -392,8 +456,7 @@ static func _migrate_weapons(v: Variant) -> Variant:
 	return v
 
 func save_loadout() -> void:
-	var cfg := ConfigFile.new()
-	cfg.load(_SAVE_PATH)  # preserve existing sections
+	var cfg := _cfg_to_update(_SAVE_PATH)  # preserve existing sections
 	var mech_def = loadout.get("mech_def")
 	cfg.set_value("loadout", "mech_path", mech_def.resource_path if mech_def != null else "")
 	cfg.set_value("loadout", "mech_weapon_choices", loadout.get("mech_weapon_choices", {}))
@@ -407,7 +470,7 @@ func save_loadout() -> void:
 	var map_def = loadout.get("sp_map_def", loadout.get("map_def"))  # T670: the SP picker's own, not a gauntlet / quick match's
 	cfg.set_value("loadout", "map_path", map_def.resource_path if map_def != null else "")
 	cfg.set_value("loadout", "mode", loadout.get("mode", "beacons"))  # T285
-	cfg.save(_SAVE_PATH)
+	_save_cfg(cfg, _SAVE_PATH)
 
 ## T345 (HUMAN_FOUND 2026-11-08: "two of the same mech in a squad can't carry different weapons --
 ## changing one changes all"): each squad slot keeps its own picks; a slot never set falls back to
@@ -466,8 +529,7 @@ func delete_preset(pname: String) -> void:
 	save_loadout()
 
 func save_settings() -> void:
-	var cfg := ConfigFile.new()
-	cfg.load(_SETTINGS_PATH)
+	var cfg := _cfg_to_update(_SETTINGS_PATH)
 	cfg.set_value("settings", "mouse_sensitivity", settings.get("mouse_sensitivity", 0.003))
 	cfg.set_value("settings", "bot_difficulty",    settings.get("bot_difficulty",    1))
 	for bv in VOLUME_BUSES:  # T433
@@ -481,7 +543,7 @@ func save_settings() -> void:
 	cfg.set_value("settings", "record_matches",    settings.get("record_matches",    false))
 	cfg.set_value("settings", "reload_sound",      settings.get("reload_sound",      true))
 	cfg.set_value("settings", "render_scale",      settings.get("render_scale",      1.0))
-	cfg.save(_SETTINGS_PATH)
+	_save_cfg(cfg, _SETTINGS_PATH)
 
 # T433 (user 2026-11-16: "Multiple volume sliders, probably under an \"Audio\" tag: master, UI, SFX,
 # ambiance, music (stub)"): [bus, settings key, label]. Every bus but Master sends to Master. No

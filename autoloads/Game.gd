@@ -559,15 +559,14 @@ func peer_token(id: int) -> String:
 ## own [net] section: a saved pilot_name is what makes a profile (T192), not this.
 func player_token() -> String:
 	if profile.get("token", "") == "":
-		var cfg := ConfigFile.new()
-		cfg.load(_SAVE_PATH)
+		var cfg := _cfg_to_update(_SAVE_PATH)
 		var t: String = cfg.get_value("net", "token", "")
 		if t == "":
 			# T643: OS random bytes -- the global randi() is seeded from the clock, and two clients started together
 			# (rejoin_reassign_gap) drew the same token: one rejoin took the other's held slot, the other spectated
 			t = Crypto.new().generate_random_bytes(16).hex_encode()
 			cfg.set_value("net", "token", t)
-			cfg.save(_SAVE_PATH)
+			_save_cfg(cfg, _SAVE_PATH)
 		profile["token"] = t
 	return profile["token"]
 
