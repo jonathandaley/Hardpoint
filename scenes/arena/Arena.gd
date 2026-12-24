@@ -1260,10 +1260,12 @@ func _show_picker_after_death() -> void:
 # (on a teammate, for under the picker) took over as the ride began -- the ride now holds the camera each
 # frame. It runs in _process (no coroutine left waiting if the game quits mid-ride).
 const POD_RIDE_S := 0.75
+const RIDE_TURN_S := 0.25  # from the pilot's view onto the canister: it snapped 15 degrees in a frame
 var _ride_cam: Camera3D = null
 var _ride_of: Node3D = null
 var _ride_last := Vector3.ZERO
 var _ride_left := 0.0
+var _ride_from := Quaternion.IDENTITY
 
 func _ride_pod(pod: Node3D) -> void:
 	var from: Camera3D = player_mech.get("camera") if is_instance_valid(player_mech) else null
@@ -1275,6 +1277,7 @@ func _ride_pod(pod: Node3D) -> void:
 	if from != null:
 		_ride_cam.global_transform = from.global_transform
 		_ride_cam.fov = from.fov
+	_ride_from = _ride_cam.global_basis.get_rotation_quaternion()
 	_ride_cam.current = true
 	_ride_of = pod
 	_ride_last = pod.global_position
@@ -1291,6 +1294,8 @@ func _ride_step(delta: float) -> void:
 	_ride_last = p
 	if _ride_cam.global_position.distance_to(p) > 0.5:
 		_ride_cam.look_at(p, Vector3.UP)
+		var to := _ride_cam.global_basis.get_rotation_quaternion()
+		_ride_cam.global_basis = Basis(_ride_from.slerp(to, smoothstep(0.0, RIDE_TURN_S, POD_RIDE_S - _ride_left)))
 
 # Server-side validation and dispatch for squad slot selection (V35, V41).
 func _process_pick_next_mech(sender: int, slot_idx: int, spawn: int) -> void:

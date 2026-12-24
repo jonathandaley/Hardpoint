@@ -1,7 +1,7 @@
 extends Node
 # T694 probe (user 2026-12-10: "Camera switches instantly upon last death instead of riding the escape pod."):
 # our last squad mech dies (no lives left) -- the camera rides the canister up for the ride (POD_RIDE_S), then
-# spectates a live teammate.
+# spectates a live teammate. The ride eases the view onto the canister (it snapped 15 degrees in its first frame).
 
 func _fail(msg: String) -> void:
 	push_error("[probe] pod_last_death FAIL: " + msg)
@@ -40,6 +40,20 @@ func _ready() -> void:
 		return
 	if spec_at < 0:
 		_fail("not spectating a teammate within 3 s of the ride (camera %s)" % get_viewport().get_camera_3d())
+		return
+	var can := Node3D.new()  # stepped by hand: the first frames after a real death are long ones
+	arena.add_child(can)
+	var from: Transform3D = (me.get("camera") as Camera3D).global_transform
+	can.global_position = from.origin - from.basis.z.normalized() * 5.0 + Vector3.UP * 3.0
+	arena.call("_ride_pod", can)
+	var ride_cam: Camera3D = arena.get("_ride_cam")
+	var snap := 0.0
+	for i in 30:
+		var fwd := -ride_cam.global_basis.z
+		arena.call("_ride_step", 1.0 / 60.0)
+		snap = maxf(snap, rad_to_deg(fwd.angle_to(-ride_cam.global_basis.z)))
+	if snap > 6.0 or rad_to_deg((-ride_cam.global_basis.z).angle_to(can.global_position - ride_cam.global_position)) > 1.0:
+		_fail("the ride's view snapped %.0f deg in one frame, or never got to the canister" % snap)
 		return
 	print("[probe] pod_last_death done (rode %d ms, then %s)" % [rode_ms, get_viewport().get_camera_3d().name])
 	get_tree().quit(0)
