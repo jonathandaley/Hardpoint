@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://tools/gd_probes/drop_view.gd" id="1"]
 
-[node name="DropPodsProbe" type="Node"]
+[node name="DropViewProbe" type="Node"]
 script = ExtResource("1")

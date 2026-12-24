@@ -964,6 +964,9 @@ func _process(delta: float) -> void:
 				fg.offset_right = entry.right
 				fg.offset_left  = entry.right - entry.max_w * pct
 
+	for l in [_toast, _tracer_label]:  # not half under the orbital strike's map
+		if is_instance_valid(l):
+			l.visible = not is_instance_valid(_orbital_banner)
 	_update_ability_label()
 	_update_bog_status()
 	_update_boost_status()
