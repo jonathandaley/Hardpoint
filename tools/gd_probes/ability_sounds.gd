@@ -110,6 +110,12 @@ func _ready() -> void:
 	_heard.clear()
 	m.is_stealthy = false
 	await _expect("stealth off", ["cloak_off"])
+	arena.call("_stage", m, true)  # its drop pod hides it as if stealthed: that's no cloak, going in or coming out
+	await _frames(5)
+	arena.call("_stage", m, false)
+	await _frames(5)
+	if "cloak_on" in _heard or "cloak_off" in _heard:
+		_fail("a pod landing plays the cloak's sound (heard %s)" % [_heard])
 	m.field_repair = true  # it dies with a loop running: the hum used to drone on at the wreck till the match ended
 	await _frames(3)
 	loop = m.get("_ab_loop")

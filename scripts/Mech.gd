@@ -3124,6 +3124,9 @@ func _ability_loop_stop() -> void:
 func _ability_sounds() -> void:
 	if Game.dedicated:
 		return
+	if get_meta("staged", false):  # Arena._stage hides a mech in its pod as stealthy: no cloak went on, so none comes off
+		_ab_seen.clear()
+		return
 	_ability_edge("stealth", is_stealthy, "cloak_on", "cloak_off")
 	_ability_edge("anchor", anchored, "anchor_lock", "anchor_release")
 	_ability_edge("repair", field_repair, "repair_on", "")
