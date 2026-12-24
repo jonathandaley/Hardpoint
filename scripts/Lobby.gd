@@ -86,7 +86,6 @@ func _ready() -> void:
 	Game.set_mouse_captured(false)
 	SoundManager.play_music("hangar")  # T719
 	Game.lobby_updated.connect(_on_lobby_updated)
-	Game.mp_peer_connected.connect(_on_peer_connected)
 	Game.mp_peer_disconnected.connect(_on_peer_disconnected)
 
 	_setup_map_option()
@@ -99,6 +98,7 @@ func _ready() -> void:
 	# B44: Lobby also loads on the V40 return after a match -- the match is over, and
 	# the connected peers must NOT be wiped (only a fresh host session starts empty).
 	Game.mp_active_match["roster"] = []
+	Game.prune_lobby()
 	if multiplayer.is_server() and not Game.mp_lobby["peers"].is_empty():
 		# B62: the match just changed everyone's ELO/level; the lobby copy (match stats'
 		# pre_elo, peer list) was from join time. Refresh own entry, re-ask every client.
@@ -368,18 +368,6 @@ static func _local_peer_meta() -> Dictionary:
 	}
 
 # ---- Peer list ----
-
-func _on_peer_connected(id: int) -> void:
-	if not multiplayer.is_server():
-		return
-	# Game._on_mp_peer_connected already added placeholder + broadcast.
-	# Just ensure the entry exists (guard for future ordering changes).
-	if not Game.mp_lobby["peers"].has(id):
-		Game.mp_lobby["peers"][id] = {
-			"pilot_name": "Peer %d" % id,
-			"elo": 1000, "level": 1, "squad": [], "ready": false,
-		}
-		Game.broadcast_lobby()
 
 func _on_peer_disconnected(id: int) -> void:
 	if not multiplayer.is_server():

@@ -266,6 +266,7 @@ func disconnect_mp() -> void:
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	_cancel_load()
 	_clear_mp_session()
 	_session_stop()
 
@@ -274,6 +275,9 @@ func disconnect_mp() -> void:
 # roster as "this is an MP match", so a later SP match would spawn as MP).
 func _clear_mp_session() -> void:
 	lobby_hangar = false  # T731
+	host_in = true
+	_mp_return_deadline = 0.0  # a results screen's 30 s must not run on into the next session (it opens the lobby)
+	_mp_return_confirmations.clear()
 	mp_lobby["peers"].clear()
 	mp_active_match["roster"] = []
 
@@ -295,8 +299,12 @@ func _on_mp_peer_connected(id: int) -> void:
 		arena.late_join_connected(id, _late_tokens.get(id, ""))
 		_rpc_request_meta.rpc_id(id)
 		return
+	# The lobby entry is made here, not by the Lobby scene: a host in the lobby's HANGAR (T731) has none, and the
+	# player was in no list, couldn't ready up and missed the match.
+	if multiplayer.is_server() and not mp_lobby["peers"].has(id):
+		mp_lobby["peers"][id] = {"pilot_name": "Peer %d" % id, "elo": 1000, "level": 1, "squad": [], "ready": false}
+		broadcast_lobby()
 	mp_peer_connected.emit(id)
-	# Lobby._on_peer_connected runs synchronously above, populating mp_lobby["peers"][id].
 	# Now request real profile meta so the placeholder is replaced promptly.
 	if multiplayer.is_server():
 		_rpc_request_meta.rpc_id(id)
@@ -347,7 +355,7 @@ const HELLO_MAX_BYTES := 256
 ## shapes, content (mechs, weapons, maps, modes, skills), server-decided numbers, a Godot
 ## upgrade. tools/oracles/net_security.py hashes the @rpc signatures and fails the suite
 ## until this is bumped with them.
-const NET_VERSION := 11  # 11 (until a release): drop pods (_rpc_land, T754); 10: lobby HANGAR (_rpc_set_hangar, T731) + Denali toggle ANCHOR (_rpc_anchor_release, T703) + Kanchenjunga AVALANCHE (_rpc_aval_land, T680) + Eiger WALL (_rpc_wall, T663) + frost beam fx (T664) + Quarry (T665) + career stats in the match result (T661); 9: 0.9.0 -- accounts + the official server archived (T588: _rpc_account_profile gone, hello ticket always empty), rejoin resync carries roster ids (T643); 8: 0.8.1 -- Shield Capacity scales physical shields (T570), hardpoints re-solved (T569); 7: 0.8.0 -- late-join catch-up RPC (T557) + F9 mark RPC (T556, was 6); 5: 0.7.0 -- WebSocket for everyone (T422); 4: 0.6.0 -- new mechs / weapons / maps (T454-T460) + snapshots on their own channel (T465) + Taurus CHARGE (T473) + health in snapshots (T474) + team choice (T476); 3: 0.5.0 -- Jolt physics (T429), Denali (T430), lunge v2 (T404), beacon rush (T434); 2: lobby carries idle_wait / sitting_out (T400)
+const NET_VERSION := 12  # 12 (until a release): the match start (_rpc_host_in, _rpc_start_drops; staged / dropping mechs in the late state) + the leap clock in snapshots (T790); 11: drop pods (_rpc_land, T754); 10: lobby HANGAR (_rpc_set_hangar, T731) + Denali toggle ANCHOR (_rpc_anchor_release, T703) + Kanchenjunga AVALANCHE (_rpc_aval_land, T680) + Eiger WALL (_rpc_wall, T663) + frost beam fx (T664) + Quarry (T665) + career stats in the match result (T661); 9: 0.9.0 -- accounts + the official server archived (T588: _rpc_account_profile gone, hello ticket always empty), rejoin resync carries roster ids (T643); 8: 0.8.1 -- Shield Capacity scales physical shields (T570), hardpoints re-solved (T569); 7: 0.8.0 -- late-join catch-up RPC (T557) + F9 mark RPC (T556, was 6); 5: 0.7.0 -- WebSocket for everyone (T422); 4: 0.6.0 -- new mechs / weapons / maps (T454-T460) + snapshots on their own channel (T465) + Taurus CHARGE (T473) + health in snapshots (T474) + team choice (T476); 3: 0.5.0 -- Jolt physics (T429), Denali (T430), lunge v2 (T404), beacon rush (T434); 2: lobby carries idle_wait / sitting_out (T400)
 const HELLO_TIMEOUT_S := 4.0
 const MAX_PENDING_PER_ADDR := 3   # connections still in the handshake, per address
 const MAX_PEERS_PER_ADDR := 8     # calibration knob: players behind one router (LAN party)
@@ -532,7 +540,9 @@ func _on_mp_auth(id: int, data: PackedByteArray) -> void:
 			loadout["map_def"] = md
 		if test_late_ready_delay_s > 0.0:  # T557 test seam: a slow late-join load (a big map on a weak PC)
 			await get_tree().create_timer(test_late_ready_delay_s).timeout
-		load_arena.call_deferred()  # T752
+		(func() -> void:
+			if late_join != null:  # else the server was lost meanwhile (_cancel_load)
+				load_arena()).call_deferred()  # T752
 		return
 	mp_refused_reason = text
 	_leave_server.call_deferred()  # not from inside the multiplayer poll
@@ -606,14 +616,19 @@ func _on_mp_peer_disconnected(id: int) -> void:
 	mp_peer_disconnected.emit(id)
 	if not multiplayer.is_server():
 		return
-	# Case (a): if in lobby (no active match roster), remove peer and rebroadcast.
-	if mp_active_match["roster"].is_empty() and mp_lobby["peers"].has(id):
+	# Case (a): in the lobby (no active match roster) or on the results, remove the peer and rebroadcast. Mid-match
+	# the entry stays for a rejoin (Arena.HOLD_S); prune_lobby drops it at the match's end.
+	var over := _mp_return_deadline > 0.0
+	if (mp_active_match["roster"].is_empty() or over) and mp_lobby["peers"].has(id):
 		mp_lobby["peers"].erase(id)
 		broadcast_lobby()
+	if over:
+		_return_if_all_back()  # the rest may have been waiting for this one only
 	_forget_peer.call_deferred(id)  # after every handler of this signal (Arena reads peer_token)
 
 func _on_mp_connection_failed() -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	_cancel_load()
 	_clear_mp_session()
 	_session_stop()
 	mp_join_failed.emit()
@@ -628,6 +643,7 @@ func _leave_server() -> void:
 	if mp != null and mp.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED:
 		mp.close()  # refused (still mid-handshake); a lost host's peer is already down
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	_cancel_load()
 	_clear_mp_session()
 	_session_stop()
 	mp_server_lost.emit()
@@ -672,6 +688,9 @@ func _rpc_change_scene(path: String) -> void:
 # while live, so nothing streams into a scene a client hasn't loaded yet or has
 # already left (Godot drops those packets and logs 'Node not found').
 var mp_live: bool = false
+signal mp_went_live
+signal mp_client_in(id: int)  # server: this client's Arena of the running match is built (its ack)
+var _acks_are_arena := false  # server: a transition ack means "in the Arena" (else "back in the lobby")
 # T511 (two_matches@bad: a client's reliable match start sat > 5 s behind resends; the await below
 # timed out, went live and streamed into a client with no Arena: "Node not found: Arena"): the
 # unreliable streams go only to clients that have this match's Arena (acked, sent an input to one of
@@ -692,6 +711,7 @@ func stream_peers() -> Array:
 	var ws := multiplayer.multiplayer_peer as WebSocketMultiplayerPeer
 	return Array(multiplayer.get_peers()).filter(func(p): return _stream_peers.has(p) and \
 		(ws == null or ws.get_peer(p) == null or ws.get_peer(p).get_ready_state() == WebSocketPeer.STATE_OPEN))
+var test_load_delay_s := 0.0  # test seam: the harness (peer "load_delay_s") holds this peer's arena load -- a slow PC
 var _await_acks: Array = []
 var _await_then: Callable = Callable()
 var _await_id: int = 0
@@ -705,10 +725,33 @@ func server_await_clients(then: Callable, peers = null) -> void:
 	if _await_acks.is_empty():
 		_finish_await()
 		return
-	get_tree().create_timer(5.0, true).timeout.connect(func() -> void:
-		if my_id == _await_id and _await_then.is_valid():
-			push_warning("[Game] transition: no ack from %s after 5 s, continuing" % str(_await_acks))
-			_finish_await())
+	get_tree().create_timer(5.0, true).timeout.connect(_await_timeout.bind(my_id))
+
+func _await_timeout(my_id: int) -> void:
+	if my_id != _await_id or not _await_then.is_valid():
+		return
+	if _await_acks.has(multiplayer.get_unique_id()):  # our own Arena is still loading: no match to go live with
+		get_tree().create_timer(5.0, true).timeout.connect(_await_timeout.bind(my_id))
+		return
+	push_warning("[Game] transition: no ack from %s after 5 s, continuing" % str(_await_acks))
+	_finish_await()
+
+## The host may load slower than its clients (load_arena is async, T752 / T782): it counts as one of the acks itself,
+## and a client holds its input and its start pick until the host's Arena is there -- they went to a node that didn't
+## exist, and the pick was gone for good (the client got squad slot 0).
+signal host_is_in
+var host_in := true  # client: the server's Arena of this match exists (false from the match start until it says so)
+
+func host_arena_in() -> void:  # server, from its Arena
+	_rpc_host_in.rpc()
+	_await_acks.erase(multiplayer.get_unique_id())
+	if _await_acks.is_empty() and _await_then.is_valid():
+		_finish_await()
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_host_in() -> void:
+	host_in = true
+	host_is_in.emit()
 
 func _finish_await() -> void:
 	_await_id += 1
@@ -725,6 +768,8 @@ func _rpc_transition_ack() -> void:
 		return
 	if not _mp_return_confirmations.has(multiplayer.get_remote_sender_id()):  # T729: not one back in the lobby early
 		_stream_peers[multiplayer.get_remote_sender_id()] = true  # T511: in the new scene (only read while live)
+		if _acks_are_arena:
+			mp_client_in.emit(multiplayer.get_remote_sender_id())
 	_await_acks.erase(multiplayer.get_remote_sender_id())  # V41: unknown sender = no-op
 	if _await_acks.is_empty() and _await_then.is_valid():
 		_finish_await()
@@ -735,6 +780,7 @@ const STREAM_DRAIN_S := 0.3  # B61: > bad-profile jitter (±30 ms) + snapshot in
 # then the server follows.
 func server_change_scene(path: String, to = null) -> void:  # T729: to = these clients only
 	mp_live = false
+	_acks_are_arena = false
 	_stream_peers.clear()  # T511
 	# B61: snapshots/scores ride unreliable ENet channels, the change rides a reliable one;
 	# on a jittery link a snapshot sent just before can land after it, once the client's
@@ -748,6 +794,15 @@ func server_change_scene(path: String, to = null) -> void:  # T729: to = these c
 			get_tree().change_scene_to_file(path)), peers)
 	for p in peers:
 		_rpc_change_scene.rpc_id(p, path)
+
+## Server: a player who quit mid-match leaves the lobby once the match is over -- its entry (kept for a rejoin) had
+## [STATS] set at match end with nobody to clear it, which blocked START, and it got a slot in the next match.
+func prune_lobby() -> void:
+	if not multiplayer.is_server() or multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		return
+	for pid in mp_lobby["peers"].keys():
+		if pid != multiplayer.get_unique_id() and not multiplayer.get_peers().has(pid):
+			mp_lobby["peers"].erase(pid)
 
 func broadcast_lobby() -> void:
 	if not multiplayer.is_server():
@@ -951,6 +1006,8 @@ func load_arena() -> void:
 		loading.call("set_step", 0.75, "BUILDING THE MAP")
 	await get_tree().process_frame  # draw that before the build's long frame
 	await get_tree().process_frame
+	if test_load_delay_s > 0.0:
+		await get_tree().create_timer(test_load_delay_s, true).timeout
 	if my_load != _arena_loads:
 		return
 	if arena_packed != null:
@@ -965,6 +1022,7 @@ func load_arena() -> void:
 ## RID tables aren't thread-safe (T758); test peers build it in Arena._ready as before.
 var _prebuilt_map: Node = null
 var prebuilt_maps := 0  # probe: how many maps a worker thread built
+var _prebuilds := 0      # the newest _prebuild_map call keeps its map (two title visits share one _arena_loads)
 
 func _arena_map_path() -> String:  # the map Arena._ready will load (SP: setup_sp_match puts sp_map_def back first)
 	var md = loadout.get("sp_map_def", loadout.get("map_def")) if mp_active_match.get("roster", []).is_empty() \
@@ -977,6 +1035,8 @@ func _prebuild_map(my_load: int, path := "") -> void:  # T792: the title reel na
 	_prebuilt_map = null
 	if DisplayServer.get_name() == "headless":
 		return
+	_prebuilds += 1
+	var mine := _prebuilds
 	if path == "":
 		path = _arena_map_path()
 	var map: Node = (load(path) as PackedScene).instantiate()
@@ -993,7 +1053,7 @@ func _prebuild_map(my_load: int, path := "") -> void:  # T792: the title reel na
 			RenderingServer.force_sync()
 		await get_tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(task)
-	if my_load != _arena_loads:  # a newer load took over
+	if my_load != _arena_loads or mine != _prebuilds:  # a newer load / build took over
 		map.free()
 		return
 	map.set_meta("prebuilt_path", path)
@@ -1021,6 +1081,23 @@ func take_arena_drops() -> bool:
 
 var force_drops := false  # probe seam: the next arenas drop whatever made them
 
+## The session ended (host lost, join failed, we left): a match still loading must not open any more -- its roster is
+## gone, so its Arena came up as a single-player match over the title -- nor a dead late join's state wait for the next.
+func _cancel_load() -> void:
+	_arena_loads += 1
+	if is_instance_valid(loading):
+		loading.queue_free()
+	loading = null
+	_preloaded.clear()
+	if is_instance_valid(_prebuilt_map):
+		_prebuilt_map.free()
+	_prebuilt_map = null
+	late_join = null
+	arena_drops = false
+	_await_id += 1  # nor does anyone wait to go live with it
+	_await_acks.clear()
+	_await_then = Callable()
+
 ## T752: the arena is built -- the loading screen stays up till `ready` (the nav bake), then goes. Drops the preloads.
 func arena_built(ready: Callable) -> void:
 	_preloaded.clear()
@@ -1034,10 +1111,14 @@ func _rpc_match_start(map_path: String, roster: Array, match_seed: int, mode: St
 		# T159: stream nothing until every client has loaded Arena (it acks from Arena._ready);
 		# set up before any ack can arrive.
 		mp_live = false
+		_acks_are_arena = true
 		_left_arena = false  # T729
 		_stream_peers.clear()  # T511: each client streams from its own ack
-		server_await_clients(func() -> void: mp_live = true)
+		server_await_clients(func() -> void:
+			mp_live = true
+			mp_went_live.emit(), Array(multiplayer.get_peers()) + [multiplayer.get_unique_id()])
 	else:
+		host_in = false
 		server_heard = true  # T511: the server sent us this -- it has us connected (B101), so our input may
 		# flow before any snapshot (the snapshots now wait for that input or our ack: no deadlock)
 	_sync_next_match()
@@ -1313,6 +1394,9 @@ func _rpc_ready_for_next() -> void:
 	if not mp_lobby["peers"].has(sender):
 		net_refuse(sender, "_rpc_ready_for_next: not in the lobby")
 		return
+	if _mp_return_deadline <= 0.0:  # V61: only from the results (set at match end) -- mid-match it left / ended the match
+		net_refuse(sender, "_rpc_ready_for_next: the match isn't over")
+		return
 	return_peer(sender)
 
 func _confirm_ready_for_next_local() -> void:
@@ -1339,6 +1423,9 @@ func return_peer(pid: int) -> void:
 		get_tree().create_timer(STREAM_DRAIN_S).timeout.connect(func() -> void:  # B61: in-flight ones land first
 			if multiplayer.has_multiplayer_peer() and Array(multiplayer.get_peers()).has(pid):
 				_rpc_change_scene.rpc_id(pid, LOBBY_SCENE))
+	_return_if_all_back()
+
+func _return_if_all_back() -> void:
 	for peer_id in mp_lobby["peers"].keys():
 		if not _mp_return_confirmations.has(peer_id):
 			return

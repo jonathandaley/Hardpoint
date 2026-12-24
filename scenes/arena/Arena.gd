@@ -96,8 +96,6 @@ func _ready() -> void:
 		_apply_late_state(late)
 	else:
 		_spawn_mechs_mp()
-		if multiplayer.is_server():  # T279 safety net (paused with SP's start pick)
-			get_tree().create_timer(START_PICK_S + 4.0, false).timeout.connect(_reveal_stale_staged)
 	if prebuilt == null:
 		_map.build()
 		_map.add_surface_detail()  # T241
@@ -114,11 +112,14 @@ func _ready() -> void:
 		Game.late_join_ready.call_deferred()  # finish the handshake once the scene is in
 	else:
 		_setup_players_mp()
-		if drops:  # T754: every first mech drops in; one staged for its pilot's start pick drops once that's made
-			for t in 2:
-				for m in _team_mechs[t]:
-					if is_instance_valid(m) and not m.get_meta("staged", false):
-						_begin_drop(m, DROP_START_S)
+		if drops:  # out of play until the match goes live and they drop in (_rpc_start_drops)
+			for m in _team_mechs[0] + _team_mechs[1]:
+				_stage(m, true)
+		if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+			_on_live()
+		elif multiplayer.is_server():
+			Game.mp_went_live.connect(_on_live, CONNECT_ONE_SHOT)
+			Game.mp_client_in.connect(_on_client_in)
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		pass  # SP: no clients to stream snapshots to
 	elif multiplayer.is_server():
@@ -131,6 +132,8 @@ func _ready() -> void:
 		_create_nav_region()
 	match_node.match_ended.connect(_on_match_ended)
 	match_node.start()
+	if multiplayer.is_server():
+		Game.host_arena_in()
 	# MovementLogger: a CSV + a stuck-% analysis per match, never pruned. T389: debug runs
 	# only (the editor binary / project folder), never a shipped release.
 	if not Game.dedicated and OS.is_debug_build():  # T387: not on a server that runs for weeks
@@ -365,6 +368,7 @@ func _spawn_mechs_mp() -> void:
 			_peer_slot_used[entry["peer_id"]] = [true, false, false, false, false]
 			if _picks_at_start(squad):
 				_stage(m, true)  # T279: unseen until its pilot keeps it (or the pick times out)
+				m.set_meta("picking", true)
 		team_idx[t] += 1
 
 func _setup_players_mp() -> void:
@@ -792,6 +796,7 @@ func _on_match_ended(winning_team: int) -> void:
 			Game._mp_return_confirmations.clear()
 			Game._mp_return_deadline = Time.get_ticks_msec() * 0.001 + 30.0
 			Game.set_process(true)
+			Game.prune_lobby()
 			for pid in Game.mp_lobby["peers"]:  # T729: everyone is on the results; each readies again from the lobby
 				Game.mp_lobby["peers"][pid]["ready"] = false
 				Game.mp_lobby["peers"][pid]["stats"] = true
@@ -813,7 +818,7 @@ func _build_mp_stats() -> Array:
 		var deaths := 0
 		var flown: Array = []  # T661: one mech name a life
 		for m in _team_mechs[t]:
-			if is_instance_valid(m) and m.roster_idx == ri:
+			if is_instance_valid(m) and m.roster_idx == ri and not m.get_meta("retired", false):  # swapped out at the start pick: never flown
 				dealt += m.damage_dealt_total
 				taken += m.damage_taken_total
 				healed += m.healed_others_total  # T536
@@ -898,7 +903,9 @@ func late_state(token: String) -> Dictionary:
 			mechs.append({"t": t, "name": String(m.name), "def": spawn[0], "w": spawn[1],
 				"owner": m.owner_peer_id, "ri": m.roster_idx, "dead": bool(m.is_dead),
 				"hp": m.health, "pos": m.global_position, "ry": m.rotation.y,  # T564: the body's heading
-				"wall": m.wall_state()})  # T669 (review of T663): its WALL if one stands -- the joiner builds it
+				"wall": m.wall_state(),  # T669 (review of T663): its WALL if one stands -- the joiner builds it
+				"staged": m.get_meta("staged", false), "retired": m.get_meta("retired", false),
+				"drop": (m.get_meta("drop_timer") as SceneTreeTimer).time_left if m.get_meta("dropping", false) else -1.0})
 	var beacons: Array = []
 	for b in get_tree().get_nodes_in_group("beacons"):
 		beacons.append([String(b.name), b.owner_team, b.state, b._capture_progress])
@@ -915,6 +922,27 @@ func late_state(token: String) -> Dictionary:
 		"mode": Game.mp_active_match.get("mode", "beacons"), "elapsed": match_node.elapsed,
 		"scores": (match_node.get("scores") as Array).duplicate(), "slot_used": _peer_slot_used.duplicate(true),
 		"lives": lives, "rejoin_old": old}
+
+## Client: a living mech is in play, dropping, or staged for its pilot's pick as the late state has it.
+func _sync_staged(m: Node, e: Dictionary) -> void:
+	var left := float(e.get("drop", -1.0))
+	if not e.get("staged", false):
+		if m.get_meta("staged", false):  # we missed its landing
+			m.set_meta("dropping", true)
+			_land(m)
+	elif left >= 0.0 and not m.get_meta("dropping", false):
+		_begin_drop(m, maxf(left, 0.1))
+	elif not m.get_meta("staged", false):
+		_stage(m, true)
+
+## Server: a client's Arena is in -- it gets what it missed, and its start pick runs from now.
+var _clients_in: Dictionary = {}
+func _on_client_in(id: int) -> void:
+	if _match_over or _clients_in.has(id):  # V61: once a match (the state is a big answer to a tiny packet)
+		return
+	_clients_in[id] = true
+	_late_resync(id)
+	_pick_clock(id)
 
 # Server: the late joiner finished the handshake.
 func late_join_connected(id: int, token: String) -> void:
@@ -976,6 +1004,7 @@ func _late_mech(e: Dictionary, me: int, old: int) -> void:
 		(m.get_node("CollisionShape3D") as CollisionShape3D).disabled = true
 	else:
 		m.apply_wall_state(e.get("wall", []))  # T669: a wall already standing (its _rpc_wall came before we did)
+		_sync_staged(m, e)
 
 # T557 (chaos_10): between a late joiner's hello (its late state) and its connect, broadcasts don't
 # reach it -- it loads the Arena meanwhile (seconds on a big map): a spawn there left it a mech short
@@ -983,6 +1012,10 @@ func _late_mech(e: Dictionary, me: int, old: int) -> void:
 # server sends a fresh state; the joiner adds the mechs it lacks in the server's order, plays the
 # deaths it missed, takes the beacons and spawn slots. Later broadcasts follow it in order (one stream).
 # ponytail: its OWN mech dying inside the gap isn't replayed (the picker logic is the hello state's).
+# Also for a client of the match start (_on_client_in): one that loads slower than the host missed every one-time RPC
+# sent meanwhile (drops, landings, start picks, spawns, deaths) for good: first mechs stayed staged -- unseen, not
+# targetable --, a swapped or respawned one never existed, and the later ones landed a list index off. RPCs that did
+# reach it come before this state, so mechs are matched by name and the lists take the server's order.
 @rpc("authority", "reliable")
 func _rpc_late_resync(st: Dictionary) -> void:
 	var mechs = st.get("mechs")
@@ -999,29 +1032,42 @@ func _rpc_late_resync(st: Dictionary) -> void:
 			if peers[i] is int and int(peers[i]) > 0 and now > 0 and int(peers[i]) != now:
 				print("[Arena] late resync: peer %d is now %d" % [now, int(peers[i])])
 				_remap_peer(now, int(peers[i]))
-	var at := [0, 0]
-	var added := {}
+	var have := {}
+	for m in _team_mechs[0] + _team_mechs[1]:
+		if is_instance_valid(m):
+			have[String(m.name)] = m
 	for e in mechs:
 		if not e is Dictionary:
 			return  # V41: malformed
+		if _start_pick_open and is_instance_valid(player_mech) and e.get("name") == String(player_mech.name) \
+				and (not e.get("staged", false) or float(e.get("drop", -1.0)) >= 0.0):
+			_close_start_pick()  # we came too late for it: the first mech is in play
+	var was := [_team_mechs[0].duplicate(), _team_mechs[1].duplicate()]
+	_team_mechs[0].clear()
+	_team_mechs[1].clear()
+	for e in mechs:
 		var t := clampi(int(e.get("t", 0)), 0, 1)
-		var i: int = at[t]
-		at[t] += 1
-		if i >= _team_mechs[t].size():
+		var m = have.get(String(e.get("name", "")))
+		if m == null:
 			_late_mech(e, multiplayer.get_unique_id(), 0)
-			added[t] = true
 			print("[Arena] late resync: added %s" % String(e.get("name", "?")))
 			continue
-		var m = _team_mechs[t][i]
-		if is_instance_valid(m) and bool(e.get("dead", false)) and not m.is_dead:
+		_team_mechs[t].append(m)
+		if m.is_dead:
+			continue
+		if bool(e.get("retired", false)):
+			_retire(m)
+		elif bool(e.get("dead", false)):
 			if e.get("pos") is Vector3 and (e["pos"] as Vector3).is_finite():
 				m.position = e["pos"]  # where it died, not where the hello state had it (its blast, the wreck)
 			m.call("_sync_death")
-		elif is_instance_valid(m) and not m.is_dead:
+		else:
 			# T669: a wall raised, or dropped, inside the gap (those broadcasts never reached us) -- as the server has it now
 			m.call("apply_wall_state", e.get("wall", []))
-	for t in added:
-		_refresh_team_bars(t)  # the HUD's bars / tags follow the team lists (as a spawn does)
+			_sync_staged(m, e)
+	for t in 2:
+		if _team_mechs[t] != was[t]:
+			_refresh_team_bars(t)  # the HUD's bars / tags follow the team lists (as a spawn does)
 	if st.get("slot_used") is Dictionary:
 		_peer_slot_used = st["slot_used"]
 	if st.get("beacons") is Array and st.get("scores") is Array:
@@ -1131,6 +1177,9 @@ func hand_back(pid: int) -> void:
 	_disconnected_peers.erase(pid)
 	_held.erase(Game.peer_token(pid))
 	_restore_input(rp, pid)
+	var net_input := rp.get("input_source") as NetworkInputSource
+	if net_input != null:  # null: no live mech to give back
+		net_input.mid_life = true  # else every press of this life ran again at once
 	print("[Arena] peer %d is back: its mech is its own again" % pid)
 
 func _on_mp_match_ended(winner_team: int, stats: Array) -> void:
@@ -1513,20 +1562,25 @@ func _send_pick(si: int, sp: int) -> void:
 	var my_id := multiplayer.get_unique_id()
 	if _start_pick_open:
 		_close_start_pick()
-		if si == 0 and sp == 0:  # keep the mech you're in, where it stands: the server reveals it (T279)
-			if multiplayer.is_server():
-				_reveal_first(my_id)
-			else:
-				_rpc_keep_first.rpc_id(1)
+		if not Game.host_in:  # the host is still loading: it goes out when there is an Arena to take it
+			Game.host_is_in.connect(_send_start_pick.bind(my_id, si, sp), CONNECT_ONE_SHOT)
 			return
-		if multiplayer.is_server():
-			_process_start_pick(my_id, si, sp)
-		else:
-			_rpc_start_pick.rpc_id(1, si, sp)
+		_send_start_pick(my_id, si, sp)
 	elif multiplayer.is_server():
 		_process_pick_next_mech(my_id, si, sp)
 	else:
 		_rpc_pick_next_mech.rpc_id(1, si, sp)
+
+func _send_start_pick(my_id: int, si: int, sp: int) -> void:
+	if si == 0 and sp == 0:  # keep the mech you're in, where it stands: the server reveals it (T279)
+		if multiplayer.is_server():
+			_reveal_first(my_id)
+		else:
+			_rpc_keep_first.rpc_id(1)
+	elif multiplayer.is_server():
+		_process_start_pick(my_id, si, sp)
+	else:
+		_rpc_start_pick.rpc_id(1, si, sp)
 
 # Server: one swap per peer, only out of an untouched first mech, only early.
 # Slot 0 at another spawn = the same mech, moved (retire + respawn, no life lost).
@@ -1542,7 +1596,7 @@ func _process_start_pick(sender: int, slot: int, spawn: int) -> void:
 			squad = entry["squad"]
 			team = entry.get("team", -1)
 	if team < 0 or slot < 0 or slot >= used.size() or (slot > 0 and used[slot]) or slot >= squad.size() \
-			or squad[slot].get("mech", "") == "" or match_node.elapsed > START_PICK_S + 2.0 \
+			or squad[slot].get("mech", "") == "" or match_node.elapsed - float(_pick_from.get(sender, 0.0)) > START_PICK_S + 2.0 \
 			or not spawn_open(team, spawn) or (slot == 0 and spawn == 0):
 		_reveal_first(sender)  # T279: a refused swap keeps (and shows) the first mech
 		return
@@ -1551,7 +1605,7 @@ func _process_start_pick(sender: int, slot: int, spawn: int) -> void:
 		var m: Node = _team_mechs[team][i]
 		if is_instance_valid(m) and m.owner_peer_id == sender and not m.get("is_dead"):
 			first_idx = i
-	if first_idx < 0 or _team_mechs[team][first_idx].health < _team_mechs[team][first_idx].max_health:
+	if first_idx < 0 or not _team_mechs[team][first_idx].get_meta("staged", false) or _team_mechs[team][first_idx].get_meta("dropping", false):
 		_reveal_first(sender)  # T279
 		return  # no swapping out of a fight
 	_rpc_retire_first_mech.rpc(sender, team, first_idx)
@@ -1569,7 +1623,35 @@ const DropPod := preload("res://scripts/DropPod.gd")
 const DROP_START_S := 5.5  # T765 (user: "Both of those animations are a bit too long."): was 8
 const DROP_RESPAWN_S := 3.0
 var drops := false  # real matches (Game.load_arena); probes / harness runs opt in
+var _pick_from: Dictionary = {}  # server: peer -> match clock its start pick runs from
 var _start_swaps: Dictionary = {}  # peer -> its start pick swapped mechs (the next spawn is its full drop)
+
+## Server / single player: every client is in (or had its 5 s) -- the first mechs drop, the start picks run. From the
+## host's own load (before) a client a few seconds slower saw nothing drop, and could lose its pick.
+func _on_live() -> void:
+	for entry in Game.mp_active_match["roster"]:
+		_pick_clock(int(entry.get("peer_id", 0)))
+	if drops:
+		_rpc_start_drops.rpc()
+
+## Server: T279's safety net -- a first mech still staged once its pilot's start pick is long over is revealed (paused
+## with SP's start pick). A pilot who comes in late starts it again.
+func _pick_clock(pid: int) -> void:
+	for entry in Game.mp_active_match["roster"]:
+		if pid == 0 or int(entry.get("peer_id", 0)) != pid:
+			continue
+		var from: float = match_node.elapsed
+		_pick_from[pid] = from
+		get_tree().create_timer(START_PICK_S + 4.0, false).timeout.connect(func() -> void:
+			if _pick_from[pid] == from:
+				_reveal_first(int(entry["peer_id"])))  # its id now: a rejoin moves the slot to a new one
+
+# Server -> all: every first mech drops in; one staged for its pilot's start pick drops once that's made (T754).
+@rpc("authority", "call_local", "reliable")
+func _rpc_start_drops() -> void:
+	for m in _team_mechs[0] + _team_mechs[1]:
+		if is_instance_valid(m) and m.get_meta("staged", false) and not m.get_meta("dropping", false) and not m.get_meta("picking", false):
+			_begin_drop(m, DROP_START_S)
 
 func _begin_drop(m: Node, secs: float) -> void:
 	if not is_instance_valid(m) or m.get("is_dead"):
@@ -1579,7 +1661,9 @@ func _begin_drop(m: Node, secs: float) -> void:
 	if not Game.dedicated:
 		add_child(DropPod.new(m, secs, secs >= DROP_START_S, m == player_mech))
 	if multiplayer.is_server():
-		get_tree().create_timer(secs, false).timeout.connect(_land_by_server.bind(m))
+		var landing := get_tree().create_timer(secs, false)
+		m.set_meta("drop_timer", landing)  # what's left of it, for a late client
+		landing.timeout.connect(_land_by_server.bind(m))
 
 func _land_by_server(m: Node) -> void:
 	if _match_over or not is_instance_valid(m) or m.get("is_dead") or not m.get_meta("dropping", false):
@@ -1595,8 +1679,10 @@ func _rpc_land(team: int, idx: int) -> void:
 	if team < 0 or team > 1 or idx < 0 or idx >= _team_mechs[team].size():
 		return
 	var m: Node = _team_mechs[team][idx]
-	if not is_instance_valid(m) or not m.get_meta("dropping", false):
-		return
+	if is_instance_valid(m) and m.get_meta("dropping", false):
+		_land(m)
+
+func _land(m: Node) -> void:
 	m.remove_meta("dropping")
 	_stage(m, false)
 	if Game.has_node("MPHarness"):
@@ -1655,13 +1741,6 @@ func _rpc_keep_first() -> void:
 	if multiplayer.is_server():
 		_reveal_first(multiplayer.get_remote_sender_id())
 
-# Server safety net: whatever is still staged once the start pick is long over gets revealed.
-func _reveal_stale_staged() -> void:
-	for t in 2:
-		for m in _team_mechs[t]:
-			if is_instance_valid(m) and m.get_meta("staged", false) and not m.get("is_dead"):
-				_reveal_first(int(m.owner_peer_id))
-
 # Client -> server: start pick (V41: server validates).
 @rpc("any_peer", "reliable")
 func _rpc_start_pick(slot: int, spawn: int) -> void:
@@ -1674,13 +1753,16 @@ func _rpc_retire_first_mech(peer_id: int, team: int, idx: int) -> void:
 	_start_swaps[peer_id] = true  # T754: the mech spawned next is its start pick -- the full drop
 	if idx < 0 or idx >= _team_mechs[team].size():
 		return
-	var m: Node = _team_mechs[team][idx]
+	_retire(_team_mechs[team][idx])
+	if _peer_slot_used.has(peer_id):
+		_peer_slot_used[peer_id][0] = false
+
+func _retire(m: Node) -> void:
 	m.is_dead = true  # out of snapshots, targeting and input-silence checks
+	m.set_meta("retired", true)  # but it didn't die (stats)
 	m.visible = false
 	m.process_mode = Node.PROCESS_MODE_DISABLED
 	(m.get_node("CollisionShape3D") as CollisionShape3D).set_deferred("disabled", true)
-	if _peer_slot_used.has(peer_id):
-		_peer_slot_used[peer_id][0] = false
 
 func _refresh_team_bars(team: int) -> void:
 	if team == _local_team:
@@ -2228,6 +2310,10 @@ func snapshot_entries() -> Array:
 			if m.owner_peer_id > 1:  # T205: a client's mech -> its prediction's reference
 				e["ack"] = m.input_ack
 				e["ackt"] = m.input_ack_ticks
+				if float(m.get("flight_t")) >= 0.0:  # T790: the leap's clock, and that one is coming
+					e["af"] = m.get("flight_t")
+				elif float(m.get("_aval_in")) >= 0.0:
+					e["aw"] = true
 				if m.get("lunging"):  # B131: the owner's lunge clock rides the snapshot too
 					e["lt"] = m.get("lunge_t")
 					e["ld"] = m.get("_lunge_dir")

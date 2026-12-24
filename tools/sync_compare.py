@@ -25,7 +25,7 @@ from oracles import (  # noqa: E402
     friendly_fire, prediction_recon, hit_confirm, active_set_desync, reload_desync,
     aim_desync, input_delivery, beam_aim, log_flood, peer_closed, scene_routes, lobby_roster,
     hud_layout, world_invariants, interp_smoothness, latency_recovery, rpc_modes, fair_start, soak, menu_flow, bot_takeover, peer_drop, profile_parity, loop_audio,
-    dedicated, net_security, agency, parity, wall_desync, early_return,
+    dedicated, net_security, agency, parity, wall_desync, early_return, start_sync,
 )
 
 # Registry of oracle modules. Add modules here as they land.
@@ -43,6 +43,7 @@ ORACLES = {
     wall_desync.NAME: wall_desync,  # T663
     client_fire.NAME: client_fire,  # T519
     beacon_desync.NAME: beacon_desync,
+    start_sync.NAME: start_sync,
     spawn_join.NAME: spawn_join,
     friendly_fire.NAME: friendly_fire,
     prediction_recon.NAME: prediction_recon,

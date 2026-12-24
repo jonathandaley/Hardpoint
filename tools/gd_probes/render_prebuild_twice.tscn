@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/gd_probes/render_prebuild_twice.gd" id="1"]
+
+[node name="render_prebuild_twiceProbe" type="Node"]
+script = ExtResource("1")

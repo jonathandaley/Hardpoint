@@ -1,0 +1,107 @@
+{
+  "name": "slow_host_pick",
+  "seed": 5191,
+  "port": 8954,
+  "map_path": "res://resources/maps/MathTemple.tres",
+  "mech": "res://resources/mechs/Heron.tres",
+  "weapons": [
+    "res://scenes/weapons/MachineGunLight.tscn",
+    "res://scenes/weapons/MachineGunLight.tscn"
+  ],
+  "start_pick": true,
+  "duration_ticks": 1300,
+  "oracles": [
+    "client_fire",
+    "input_delivery",
+    "health_desync",
+    "spawn_join",
+    "team_assignment",
+    "crash_scan",
+    "log_flood",
+    "rpc_integrity"
+  ],
+  "thresholds": {
+    "min_client_shots": 20
+  },
+  "actions": [
+    {
+      "tick": 20,
+      "peer": "server",
+      "action": "start_pick",
+      "slot": 0,
+      "spawn": 0
+    },
+    {
+      "tick": 30,
+      "peer": "client_1",
+      "action": "start_pick",
+      "slot": 1,
+      "spawn": 0
+    },
+    {
+      "tick": 260,
+      "peer": "server",
+      "action": "place_mech",
+      "slot": "server",
+      "near": "client_1",
+      "ahead": 10
+    }
+  ],
+  "peers": {
+    "server": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "pulses": []
+      },
+      "load_delay_s": 6.0
+    },
+    "client_1": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "tick": 800,
+            "fire_primary": true
+          },
+          {
+            "tick": 1150,
+            "fire_primary": false
+          }
+        ],
+        "pulses": [
+          {
+            "tick": 900,
+            "action": "ability"
+          }
+        ]
+      }
+    }
+  },
+  "_comment": "start_pick with a host that loads 6 s slower than its client (load_delay_s): the client picks slot 1 half a second into its own Arena, while the host has none. The pick must wait for the host's Arena (Game.host_in) and reach it. Before, the RPC (and ~20 input packets, 'Node not found: Arena' on the host) was dropped with the picker closed for good: the client's first mech stayed staged for 14 s and then it was slot 0's. client_fire / input_delivery: the picked mech is in play with its input; crash_scan: nothing was sent to the missing Arena. skip_auto: the client's clock starts 6 s before the server's, so its run ends earlier and their ticks don't line up.",
+  "skip_auto": [
+    "peer_drop",
+    "interp_smoothness"
+  ]
+}

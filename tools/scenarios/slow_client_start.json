@@ -1,0 +1,92 @@
+{
+  "name": "slow_client_start",
+  "seed": 7541,
+  "port": 8955,
+  "map_path": "res://resources/maps/MathTemple.tres",
+  "mech": "res://resources/mechs/Heron.tres",
+  "weapons": [
+    "res://scenes/weapons/MachineGunLight.tscn",
+    "res://scenes/weapons/MachineGunLight.tscn"
+  ],
+  "start_pick": true,
+  "duration_ticks": 1000,
+  "oracles": [
+    "start_sync",
+    "spawn_join",
+    "team_assignment",
+    "log_flood"
+  ],
+  "actions": [
+    {
+      "tick": 20,
+      "peer": "server",
+      "action": "start_pick",
+      "slot": 2,
+      "spawn": 0
+    },
+    {
+      "tick": 60,
+      "peer": "client_1",
+      "action": "start_pick",
+      "slot": 1,
+      "spawn": 0
+    },
+    {
+      "tick": 450,
+      "peer": "client_1",
+      "action": "mech_report"
+    },
+    {
+      "tick": 700,
+      "peer": "server",
+      "action": "mech_report"
+    }
+  ],
+  "peers": {
+    "server": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          }
+        ]
+      }
+    },
+    "client_1": {
+      "load_delay_s": 9.0,
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "_comment": "A client that loads its Arena 9 s after the start (load_delay_s; the server goes live without it after 5 s), with drop pods and the start pick on, a bot a side: meanwhile the bots drop and the host swaps its first mech. Then the client makes its own pick. start_sync: both have the same mechs, in the same order, all in play -- before, the client never got the one-time RPCs: bots and the host's first mech stayed staged for the whole match, the host's swapped mech never existed there. skip_auto: the client's clock starts ~4 s after the server's. (No crash_scan: broadcasts to an Arena still loading log 'Node not found'; the state sent at its ack makes up for them.)",
+  "drop_pods": true,
+  "bots_per_team": 1,
+  "skip_auto": [
+    "interp_smoothness",
+    "fair_start",
+    "peer_drop",
+    "prediction_recon",
+    "parity"
+  ]
+}

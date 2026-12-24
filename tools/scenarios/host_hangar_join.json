@@ -1,0 +1,108 @@
+{
+  "name": "host_hangar_join",
+  "menu": true,
+  "seed": 0,
+  "port": 8950,
+  "map_path": "res://resources/maps/MathTemple.tres",
+  "duration_ticks": 300,
+  "oracles": [
+    "menu_flow",
+    "spawn_join",
+    "team_assignment",
+    "crash_scan",
+    "log_flood",
+    "rpc_integrity"
+  ],
+  "_comment": "menu_flow with the host in the lobby's HANGAR (T731) while the client joins. The client's lobby entry was made by the Lobby scene only, so it was in no list, couldn't ready up and the match started without it (MENU FAIL: every client in the lobby and ready). Now Game makes it: the client readies up and flies the squad it picked.",
+  "peers": {
+    "server": {
+      "squad": [
+        {
+          "mech": "Hippogriff",
+          "weapons": [
+            "RIFLE LT",
+            "LASER LT",
+            "MISSILE LT"
+          ]
+        },
+        {
+          "mech": "Everest",
+          "weapons": [
+            "MG HV",
+            "ORBITAL HV"
+          ]
+        }
+      ],
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              -1
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "tick": 150,
+            "move": [
+              0,
+              0
+            ],
+            "look": [
+              1.0,
+              0.0
+            ]
+          }
+        ]
+      }
+    },
+    "client_1": {
+      "squad": [
+        {
+          "mech": "Kestrel",
+          "weapons": [
+            "ARC LT",
+            "SHOTGUN LT"
+          ]
+        },
+        {
+          "mech": "Slip",
+          "weapons": [
+            "MG LT"
+          ]
+        }
+      ],
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              -1
+            ],
+            "look": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "tick": 150,
+            "move": [
+              1,
+              0
+            ],
+            "look": [
+              -1.0,
+              0.0
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "host_hangar": true
+}

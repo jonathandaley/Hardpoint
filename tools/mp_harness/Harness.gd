@@ -50,7 +50,6 @@ var _lobby_wait: bool = false  # T159: server enters Lobby only after client ack
 # T147: HUD layout dumps at these ticks (from override); scenario "hud_dump_ticks".
 var _hud_ticks: Array = []
 var _hud_file_started: bool = false  # first dump truncates (reruns into the same dir)
-var _live_logged: bool = false  # T162: server prints the sync tick it went live (all clients in)
 # T152 soak: perf/leak samples every 600 ticks; server ends the run 300 ticks after match end.
 var _perf_next: int = -1
 var _match_end_frame: int = -1
@@ -89,6 +88,11 @@ func _ready() -> void:
 	Game.harness_drop_pods = bool(_scenario.get("drop_pods", false))  # T754: scripted runs normally skip the drop pods
 	Game.harness_client_nav = _role != "server" and bool(_scenario.get("peers", {}).get(_sync_role(), {}).get("bot", false))  # T555: bake while loading
 	Game.test_late_ready_delay_s = float(_scenario.get("peers", {}).get(_sync_role(), {}).get("late_ready_delay_s", 0.0))  # T557
+	Game.test_load_delay_s = float(_scenario.get("peers", {}).get(_sync_role(), {}).get("load_delay_s", 0.0))
+	if Game.test_load_delay_s > 0.0 or _scenario.has("lost_check_ticks"):  # it sits on the title past TitleScreen.IDLE_S: no reel (an arena of its own)
+		Game.settings["cinematics"] = false
+		if get_tree().current_scene != null:
+			get_tree().current_scene.set("_reel", null)
 	var peers: Dictionary = _scenario.get("peers", {})
 	_expected_clients = 0
 	for k in peers:
@@ -106,6 +110,11 @@ func _ready() -> void:
 	if String(peers.get(_sync_role(), {}).get("skills", "")) == "random":
 		_random_skills()
 	Game.match_ended_mp.connect(_on_match_ended_mp)
+	Game.mp_went_live.connect(func() -> void:  # T162: the sync tick the server went live (all clients in)
+		var at := Engine.get_physics_frames()
+		for _i in 2:  # a slow host goes live as its Arena comes in: the sync clock starts with the first logged tick
+			await get_tree().physics_frame
+		print("[Harness] live at sync tick %d" % maxi(0, at - int(Game.get("_sync_start_frame")))))
 	if _scenario.get("dedicated", false) and _role == "server":
 		# T204: the real --server mode (Game.start_dedicated); clients JOIN through the menus
 		Game.start_dedicated(_port, _scenario.get("server_opts", {}))
@@ -209,7 +218,7 @@ func _quit_with_server() -> void:
 	# never connects, so multiplayer.server_disconnected never fires for it)
 	Game.mp_server_lost.connect(func() -> void:
 		print("[Harness] server gone, quitting (%s)" % _role)
-		for _i in 90:  # B144: physics ticks (1.5 s), not uncapped headless process frames -- those
+		for _i in maxi(90, int(_scenario.get("lost_check_ticks", 0))):  # B144: physics ticks (1.5 s), not uncapped headless process frames -- those
 			await get_tree().physics_frame  # ran out before a deadline ~35 ticks away (2 / 12 red)
 		if _quitting:  # B124: our own deadline came first and is settling -- it routed us, not the loss
 			return
@@ -370,6 +379,8 @@ func _menu_flow() -> void:
 	if _role != "server":
 		_click("ReadyBtn")
 		return  # the server's START loads Arena here; _process binds input as usual
+	if _scenario.get("host_hangar", false) and not await _host_hangar_trip():
+		return
 	var map_opt: OptionButton = get_tree().current_scene.get_node("HostControls/MapRow/MapOption")
 	var lobby_maps: Array = get_tree().current_scene.get("_MAP_OPTIONS")
 	for i in lobby_maps.size():
@@ -387,6 +398,21 @@ func _menu_flow() -> void:
 		return
 	await get_tree().process_frame
 	_click("StartButton")
+
+# "host_hangar": the host is in the lobby's HANGAR (T731) while every client joins, then comes back.
+func _host_hangar_trip() -> bool:
+	_click("HangarButton")
+	if not await _wait_scene("Hangar"):
+		return false
+	print("[Harness] host in the hangar, %d client(s) connected" % multiplayer.get_peers().size())
+	for _i in 1800:
+		if multiplayer.get_peers().size() >= _expected_clients:
+			break
+		await get_tree().physics_frame
+	for _i in 60:  # its squad and profile arrive meanwhile
+		await get_tree().physics_frame
+	_click("MatchmakingButton")
+	return await _wait_scene("Lobby")
 
 # Title -> SignIn -> Hangar (optional squad) -> FIND MATCH -> HOST or JOIN -> MPEntry by real clicks.
 func _menu_connect(squad: Array = []) -> bool:
@@ -570,15 +596,11 @@ func _check_rejoined() -> void:
 func _process(_delta: float) -> void:
 	if _rejoining:
 		_check_rejoined()
-	if _role == "server" and not _live_logged and Game.mp_live:
-		_live_logged = true
-		print("[Harness] live at sync tick %d" % (Engine.get_physics_frames() - int(Game.get("_sync_start_frame"))))
 	_lobby_tick()
 	if _scenario.get("chaos", false) and _role != "server":
 		_chaos_tick()  # T555
 	if _override_done and _match_n < _matches and not is_instance_valid(_mine):
 		_override_done = false  # T163: match over; bind to the next match's mech
-		_live_logged = false
 		var old := get_node_or_null("ReplayInput")
 		if old != null:
 			old.name = "ReplayInputOld"
@@ -663,7 +685,7 @@ func _lobby_tick() -> void:
 		for pid in peers:
 			squads += 1 if not (peers[pid].get("squad", []) as Array).is_empty() else 0
 		print("[Harness] lobby_check peers=%d expected=%d squads=%d roster=%d" % [peers.size(),
-			_expected_clients + 1, squads, (Game.mp_active_match["roster"] as Array).size()])
+			_expected_clients + 1 - int(_scenario.get("lobby_gone", 0)), squads, (Game.mp_active_match["roster"] as Array).size()])
 		if _role == "server" and _match_n < _matches:
 			_begin_match()  # T163: next match from the lobby, same peers
 
@@ -847,6 +869,14 @@ func _run_action(a: Dictionary) -> void:
 			_back_to_lobby_early()
 		"mute_input":  # T744: alive but silent -- this client sends no input for `ms` (a loading stall)
 			Game.harness_mute_input_until = Time.get_ticks_msec() + int(a.get("ms", 7000))
+		"mech_report":  # every mech as this peer has it, in snapshot (team list) order -- the start_sync oracle
+			var arena := get_tree().current_scene
+			var rows: Array = [[], []]
+			for t in 2 if arena != null and arena.name == "Arena" else 0:
+				for m in arena.get("_team_mechs")[t]:
+					rows[t].append(null if not is_instance_valid(m) else [String(m.name), m.is_dead, m.get_meta("dropping", false),
+						m.get_meta("staged", false), m.visible, m.is_stealthy, m.collision_layer])
+			print("[Harness] mech_report %s" % JSON.stringify(rows))
 		"mark":  # T556: what F9 does (Game._input -> mark_moment)
 			Game.mark_moment()
 		"end_match":

@@ -1,0 +1,87 @@
+{
+  "name": "lobby_ghost",
+  "seed": 8484,
+  "port": 8951,
+  "map_path": "res://resources/maps/MathTemple.tres",
+  "mech": "res://resources/mechs/Hippogriff.tres",
+  "duration_ticks": 1700,
+  "oracles": [
+    "lobby_roster",
+    "peer_closed",
+    "crash_scan",
+    "log_flood"
+  ],
+  "actions": [
+    {
+      "tick": 60,
+      "peer": "client_1",
+      "action": "pause_quit"
+    },
+    {
+      "tick": 200,
+      "peer": "server",
+      "action": "end_match",
+      "winner": 0
+    },
+    {
+      "tick": 260,
+      "peer": "server",
+      "action": "lobby_after_match"
+    }
+  ],
+  "_comment": "client_1 quits mid-match (its slot is held 30 s for a rejoin); then the match ends and everyone goes back to the lobby. The lobby must list the two players still there (lobby_gone 1): the quitter's entry stayed, marked [STATS] for good, which blocked START, and it got a slot in the next match.",
+  "peers": {
+    "server": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              -1
+            ],
+            "look": [
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "client_1": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              -1
+            ],
+            "look": [
+              2,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "client_2": {
+      "input": {
+        "keyframes": [
+          {
+            "tick": 0,
+            "move": [
+              0,
+              -1
+            ],
+            "look": [
+              2,
+              0
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "lobby_gone": 1
+}

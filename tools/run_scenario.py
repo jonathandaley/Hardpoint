@@ -183,7 +183,7 @@ def main():
         p = os.path.join(out_dir, name)
         n = sum(1 for _ in open(p)) if os.path.exists(p) else 0
         print(f"[run_scenario] {name}: {n} lines")
-        if n == 0:
+        if n == 0 and name[:-len(".jsonl")] not in scenario.get("no_match_peers", []):  # a peer that never enters the match
             ok = False
     for role in ["server"] + peer_keys:
         if not isolation_ok(out_dir, role):
