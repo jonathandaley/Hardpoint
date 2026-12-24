@@ -823,6 +823,7 @@ func _bay_columns(backdrop: Control, bay: Node, squad: Array, slot_used: Array, 
 		wl.add_theme_font_size_override("font_size", 8)
 		wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		wl.custom_minimum_size.y = 28.0  # two lines for every mech: a wrapped loadout lifted its name above the others
 		col.add_child(wl)
 
 ## The short names of the weapons a display mech carries (the catalog's).
