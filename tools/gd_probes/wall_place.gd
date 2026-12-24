@@ -149,6 +149,37 @@ func _ready() -> void:
 	if a < 5.5:
 		bad.append("with a mech 4 m ahead the wall went up %.2f m ahead (on it)" % a)
 	e.call("_drop_walls")
+	# the same on ground that answers a box query many times over (terrain is a trimesh; here, small slabs sunk in the
+	# deck along the wall's foot): the mech was never listed and the wall went up on it. Then a mech in its drop pod.
+	var many: Array = []
+	for i in 14:
+		var b := StaticBody3D.new()
+		var bc := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		bx.size = Vector3(0.3, 0.3, 0.3)
+		bc.shape = bx
+		b.add_child(bc)
+		arena.add_child(b)
+		b.global_position = Vector3(e.global_position.x, DECK_Y - 0.12, e.global_position.z) + fwd * 4.0 + across * (0.42 * (i - 6.5))
+		many.append(b)
+	for k in 2:
+		await get_tree().physics_frame
+	e.call("_raise_wall", 8.0)
+	await get_tree().physics_frame
+	if float(ahead.call()) < 5.5:
+		bad.append("with a mech 4 m ahead on many-piece ground the wall went up %.2f m ahead (on it)" % float(ahead.call()))
+	e.call("_drop_walls")
+	for b in many:
+		b.queue_free()
+	(s as CollisionObject3D).collision_layer = 0
+	for k in 2:
+		await get_tree().physics_frame
+	e.call("_raise_wall", 8.0)
+	await get_tree().physics_frame
+	if float(ahead.call()) < 5.5:
+		bad.append("with a mech in its pod 4 m ahead the wall went up %.2f m ahead (on it)" % float(ahead.call()))
+	e.call("_drop_walls")
+	(s as CollisionObject3D).collision_layer = 1
 	# mechs at every spot it tries
 	w.global_position = e.global_position + fwd * 6.0
 	var x: Node3D = t1[1]

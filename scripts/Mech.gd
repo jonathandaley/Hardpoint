@@ -2275,16 +2275,34 @@ const WALL_TRIES := [WALL_AHEAD, WALL_AHEAD + 2.0, WALL_AHEAD + 4.0]
 
 ## T668: would a slab here hold any mech (ours included) inside it? T674: or stand inside another wall?
 func _wall_blocked(at: Vector3, yaw: float, h: float) -> bool:
-	var box := BoxShape3D.new()
-	box.size = Vector3(WALL_W, h, WALL_T + 0.2)
-	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = box
-	q.transform = Transform3D(Basis(Vector3.UP, yaw), at)
-	q.collide_with_areas = false
-	for hit in get_world_3d().direct_space_state.intersect_shape(q, 8):
-		if (hit.collider as Node).is_in_group("mechs") or (hit.collider as Node).is_in_group("walls"):
+	# measured against each mech and wall, not a physics query: terrain gives one box many hits, which filled the
+	# query's 8 slots before the mech was listed -- and a mech in its drop pod is on no collision layer at all
+	var half := Vector2(WALL_W, WALL_T + 0.2) * 0.5
+	for m in get_tree().get_nodes_in_group("mechs"):
+		var cs := m.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		if m.get("is_dead") or cs == null or not (cs.shape is CapsuleShape3D):
+			continue
+		var cap := cs.shape as CapsuleShape3D
+		var k := cs.global_basis.get_scale().x
+		var p := (cs.global_position - at).rotated(Vector3.UP, -yaw)
+		var out := Vector2(maxf(absf(p.x) - half.x, 0.0), maxf(absf(p.z) - half.y, 0.0))
+		if out.length() < cap.radius * k and absf(p.y) < 0.5 * (h + cap.height * k):
+			return true
+	var foot := _wall_foot(at, yaw, half)
+	for w in get_tree().get_nodes_in_group("walls"):
+		var size: Vector3 = w.get("wall_size")
+		if absf(w.global_position.y - at.y) < 0.5 * (h + size.y) and not Geometry2D.intersect_polygons(foot,
+				_wall_foot(w.global_position, w.global_rotation.y, Vector2(size.x, size.z) * 0.5)).is_empty():
 			return true
 	return false
+
+## A slab's outline on the ground, `half` its width and thickness.
+static func _wall_foot(at: Vector3, yaw: float, half: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var p := at + Vector3(c.x * half.x, 0.0, c.y * half.y).rotated(Vector3.UP, yaw)
+		out.append(Vector2(p.x, p.z))
+	return out
 
 ## The ground under `p` (the world only: mechs and other walls don't count); NAN if none within reach (T668).
 func _wall_ground_y(p: Vector3) -> float:
