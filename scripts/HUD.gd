@@ -1199,6 +1199,7 @@ func _update_name_tags() -> void:
 		add_child(tag)
 		_name_tags.append(tag)
 	var roster: Array = Game.mp_active_match["roster"]
+	var was: Array = _name_tags.map(func(t: Label) -> bool: return t.visible)
 	for i in mechs.size():
 		var tag: Label = _name_tags[i]
 		var bg: ColorRect = bgs[i]
@@ -1212,6 +1213,38 @@ func _update_name_tags() -> void:
 		tag.offset_right = bg.offset_right + 50.0
 		tag.offset_top = bg.offset_top - 11.0
 		tag.offset_bottom = bg.offset_top - 1.0
+	_thin_name_tags(mechs, was)
+
+## Bunched-up mechs' names printed over each other: the one aimed at, then the nearest, keeps its name; one that would
+## touch a name already up is left out (its bar stays). `was`: up last frame -- those come a little before the rest and
+## need less room, so names don't blink as mechs shift about.
+const TAG_KEEP := 0.8  # its distance counts this much
+const TAG_ROOM := 4.0  # px a name needs beside it to come back
+
+func _thin_name_tags(mechs: Array, was: Array) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var aimed = null
+	if is_instance_valid(_player_mech):
+		aimed = _player_mech.get("locked_target")
+		if not is_instance_valid(aimed):
+			aimed = _player_mech.get("lock_eligible_target")
+	var order: Array = []  # [distance, index]
+	for i in mechs.size():
+		if _name_tags[i].visible:
+			var d := 0.0 if mechs[i] == aimed else cam.global_position.distance_to(mechs[i].global_position)
+			order.append([d * (TAG_KEEP if was[i] else 1.0), i])
+	order.sort_custom(func(a, b): return a[0] < b[0])
+	var up: Array[Rect2] = []
+	for o in order:
+		var tag: Label = _name_tags[o[1]]
+		var w := tag.get_minimum_size().x
+		var r := Rect2((tag.offset_left + tag.offset_right - w) * 0.5, tag.offset_top, w, tag.offset_bottom - tag.offset_top)
+		var room := r if was[o[1]] else r.grow_individual(TAG_ROOM, 0.0, TAG_ROOM, 0.0)
+		tag.visible = not up.any(func(u: Rect2) -> bool: return u.intersects(room))
+		if tag.visible:
+			up.append(r)
 
 # T373 (HUMAN_FOUND 2026-11-09: "energy shield health visible to every peer: a blue bar under the
 # health bar"): a mech with an energy shield gets a thin blue bar right under its over-head health
