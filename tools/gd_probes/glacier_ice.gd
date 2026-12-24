@@ -2,7 +2,8 @@ extends Node
 # T720 probe (user 2026-12-12: the lake "just reads as blue coloring, not ice"): Glacier's lake has
 # its own glossy, textured ice sheet, every vertex of it inside the flat part of the lake floor
 # (lake_k 1, ground at LAKE_Y) and a few cm over it -- so it never floats over the shore's slope
-# or sinks into it.
+# or sinks into it. HUMAN_FOUND 2026-12-23 ("Shadows fight with the ice lake on glacier."): a mech's shadow disc on
+# the lake lies clear over the sheet (it was at exactly its height).
 
 func _fail(msg: String) -> void:
 	push_error("[probe] glacier_ice: " + msg)
@@ -32,6 +33,16 @@ func _ready() -> void:
 		_fail("a sheet vertex reaches the shore slope (lake_k %.3f)" % worst_k)
 	if worst_dy < 0.01 or worst_dy > 0.07:
 		_fail("the sheet sits %.3f m off the floor somewhere (want ~0.04)" % worst_dy)
+	var mech := Node3D.new()
+	mech.position = Vector3(0.0, map.call("ground_y", 0.0, 6.0), 6.0)
+	add_child(mech)
+	var disc: Node3D = preload("res://scripts/BlobShadow.gd").new()
+	mech.add_child(disc)
+	for i in 5:
+		await get_tree().physics_frame
+	var over: float = disc.global_position.y - (float(map.get("LAKE_Y")) + worst_dy)
+	if not disc.visible or over < 0.02:
+		_fail("a mech's shadow on the lake is %.3f m over the ice sheet (visible %s; want 0.02 or more)" % [over, disc.visible])
 	var n := sheet.mesh.get_faces().size() / 3
 	var up := sheet.mesh.get_faces()
 	var a: Vector3 = up[0]

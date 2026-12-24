@@ -5,6 +5,7 @@ extends MeshInstance3D
 # fades with height (jumps), hides with the mech (death) and while it is stealthed.
 
 const MAX_DROP := 12.0  # m below the mech's feet that still gets a shadow
+const LIFT := 0.07      # m over the collider: clear of what is drawn flush on it (Glacier's ice sheet, 0.04, the same height as the disc before: they flickered; Factory's pads, 0.06)
 const FADE_H := 8.0     # m of height over which the disc shrinks/fades to its minimum
 
 var radius := 1.0
@@ -98,6 +99,6 @@ func _process(_delta: float) -> void:
 	var k := clampf(1.0 - (m.global_position.y - hit.position.y) / FADE_H, 0.3, 1.0)
 	visible = true
 	var d := 2.0 * radius * k
-	global_transform = Transform3D(Basis(x * d, n, x.cross(n) * d), hit.position + n * 0.04)
+	global_transform = Transform3D(Basis(x * d, n, x.cross(n) * d), hit.position + n * LIFT)
 	transparency = 1.0 - k
 	_put(true)
