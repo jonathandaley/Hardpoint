@@ -923,6 +923,7 @@ func _die_impl() -> void:
 	for w in _weapons:
 		if is_instance_valid(w):
 			w.on_fire_release()
+	_ability_loop_stop()  # the anchor / charge / repair hum: _process, which ends it, has just stopped for good
 	$CollisionShape3D.disabled = true
 	_drop_walls()  # T663: its walls fall with it (every peer: the death RPC runs this on clients)
 	_launch_cockpit_pod()  # T267: every mech, on every peer (the death RPC runs this on clients)
@@ -2383,6 +2384,7 @@ func _drop_walls() -> void:
 	walls.clear()
 
 func _exit_tree() -> void:
+	_ability_loop_stop()
 	for w in walls:
 		if is_instance_valid(w) and not w.is_queued_for_deletion():
 			w.queue_free()  # T663: a freed mech takes its walls (no remove_child: the arena may be mid-teardown)
@@ -3112,6 +3114,13 @@ func _ability_edge(edge: String, now: bool, on_key: String, off_key: String) -> 
 	if k != "":
 		_ability_sfx(k)
 
+func _ability_loop_stop() -> void:
+	_ab_loop_key = ""
+	if _ab_loop != null:
+		_ab_loop.stop()
+		_ab_loop.queue_free()
+		_ab_loop = null
+
 func _ability_sounds() -> void:
 	if Game.dedicated:
 		return
@@ -3124,10 +3133,8 @@ func _ability_sounds() -> void:
 	if not is_dead and not is_stealthy:
 		want = "charge_loop" if charging() else "repair_loop" if field_repair else "anchor_loop" if anchored else ""  # T780
 	if want != _ab_loop_key:
+		_ability_loop_stop()
 		_ab_loop_key = want
-		if _ab_loop != null:
-			_ab_loop.queue_free()
-			_ab_loop = null
 		var st := SoundManager._load_sfx(want) as AudioStreamWAV if want != "" else null
 		if st != null:
 			st = st.duplicate()

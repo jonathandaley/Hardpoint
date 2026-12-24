@@ -110,10 +110,19 @@ func _ready() -> void:
 	_heard.clear()
 	m.is_stealthy = false
 	await _expect("stealth off", ["cloak_off"])
+	m.field_repair = true  # it dies with a loop running: the hum used to drone on at the wreck till the match ended
+	await _frames(3)
+	loop = m.get("_ab_loop")
+	if loop == null or not (loop as AudioStreamPlayer3D).playing:
+		_fail("setup: no repair hum before the death")
+	_heard.clear()
 	m.invincible = false
 	m.call("_die")  # T716: the wreck's boom and the pod's rocket whoosh (T776: no eject pop)
 	await _expect("death", ["death_boom", "eject_whoosh"])
 	if "eject_pop" in _heard or SoundManager._SFX_PATHS.has("eject_pop"):
 		_fail("the eject pop still plays (user: \"Remove the eject-pop sound entirely.\")")
+	await _frames(5)
+	if is_instance_valid(loop) and (loop as AudioStreamPlayer3D).playing:
+		_fail("the repair hum plays on after its mech died")
 	print("[probe] ability_sounds done")
 	get_tree().quit(0)
