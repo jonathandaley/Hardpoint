@@ -85,6 +85,7 @@ func _panel_texture() -> ImageTexture:
 			img.set_pixel(e, i, Color("#262a30"))
 	for r in [Vector2i(4, 4), Vector2i(59, 4), Vector2i(4, 59), Vector2i(59, 59)]:
 		img.set_pixel(r.x, r.y, Color("#5a6069"))
+	img = FineTexels.grain(img)
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
@@ -226,10 +227,11 @@ func _pipe(at: Vector3, length: float, r: float, mat: Material) -> void:
 
 ## Yellow / black diagonal stripes: 8 x 8 px over 1 m, nearest, world triplanar.
 func _hazard_mat() -> StandardMaterial3D:
-	var img := Image.create(8, 8, false, Image.FORMAT_RGB8)
-	for y in 8:
-		for x in 8:
-			img.set_pixel(x, y, Color("#e0a020") if (x + y) % 8 < 4 else Color("#1c1c1c"))
+	var n := 8 * FineTexels.k()  # TEXTURE DETAIL: the same stripes in smaller steps
+	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+	for y in n:
+		for x in n:
+			img.set_pixel(x, y, Color("#e0a020") if (x + y) % n < n / 2 else Color("#1c1c1c"))
 	img.generate_mipmaps()
 	var m := _mat(Color.WHITE, 0.8, 0.0)
 	m.albedo_texture = ImageTexture.create_from_image(img)

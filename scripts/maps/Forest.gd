@@ -281,7 +281,7 @@ static func bark_image() -> Image:
 
 func _bark_mat() -> StandardMaterial3D:
 	var m := _mat(Color.WHITE)
-	m.albedo_texture = ImageTexture.create_from_image(bark_image())
+	m.albedo_texture = ImageTexture.create_from_image(FineTexels.refine(bark_image()))
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true

@@ -102,6 +102,7 @@ const _RANK := {"A": 0, "MI": 1, "MO": 1, "SO": 1, "D": 2, "K": 3, "E": 3}
 
 static func _parts(key: String, s: float) -> Array:
 	var ck := "%s@%s" % [key, s]
+	ck += "|%d" % preload("res://scripts/FineTexels.gd").k()  # TEXTURE DETAIL changes the steel
 	if _meshes.has(ck):
 		return _meshes[ck]
 	var tools := {}
@@ -147,7 +148,7 @@ static func _material(mk: String) -> StandardMaterial3D:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.albedo_color = Color.html(mk.substr(2))
 	elif _TEX.has(mk):
-		m.albedo_texture = load(_TEX[mk])
+		m.albedo_texture = preload("res://scripts/FineTexels.gd").tile(_TEX[mk])
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 		m.roughness = 0.7
 	else:

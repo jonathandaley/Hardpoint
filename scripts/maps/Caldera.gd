@@ -306,6 +306,7 @@ func _lava_tex() -> ImageTexture:
 			var v := 0.5 + 0.5 * sin(x * 0.9 + sin(y * 0.7) * 2.0) * cos(y * 0.8 - x * 0.3)
 			var c := Color(1.0, 0.75, 0.3).lerp(Color(0.35, 0.08, 0.03), smoothstep(0.35, 0.7, v + r.randf_range(-0.1, 0.1)))
 			img.set_pixel(x, y, c)
+	img = FineTexels.refine(img)
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 

@@ -88,12 +88,15 @@ func _flat_lake(p: Vector2, out: Vector2) -> bool:
 	return true
 
 func _ice_image(rng: RandomNumberGenerator) -> Image:
-	var img := Image.create(ICE_PX, ICE_PX, false, Image.FORMAT_RGB8)
+	# TEXTURE DETAIL: at most 2x here (one 134 m image: 4x would be seconds of drawing), cracks half as wide
+	var n := mini(FineTexels.k(), 2)
+	var px := ICE_PX * n
+	var img := Image.create(px, px, false, Image.FORMAT_RGB8)
 	var fn := FastNoiseLite.new()
 	fn.seed = 720
-	fn.frequency = 0.045
-	for j in ICE_PX:
-		for i in ICE_PX:
+	fn.frequency = 0.045 / n
+	for j in px:
+		for i in px:
 			var v := fn.get_noise_2d(i, j)
 			img.set_pixel(i, j, ICE_FROST if v > 0.45 else (ICE_MID if v > 0.15 else ICE_DARK))  # mostly clear
 	for c in 110:  # cracks: long, nearly straight 1-px lines, each forking once
@@ -105,7 +108,10 @@ func _ice_image(rng: RandomNumberGenerator) -> Image:
 			p += dir
 			if p.x < 0 or p.y < 0 or p.x >= ICE_PX or p.y >= ICE_PX:
 				break
-			img.set_pixel(int(p.x), int(p.y), ICE_CRACK)
+			img.set_pixel(int(p.x * n), int(p.y * n), ICE_CRACK)
+			if n > 1:  # the half step back, so the finer line has no holes
+				var q := ((p - dir * 0.5) * n).clamp(Vector2.ZERO, Vector2.ONE * (px - 1))
+				img.set_pixel(int(q.x), int(q.y), ICE_CRACK)
 			if s == fork:
 				dir = dir.rotated(rng.randf_range(0.6, 1.2) * (1.0 if rng.randf() < 0.5 else -1.0))
 	return img

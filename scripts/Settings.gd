@@ -145,6 +145,8 @@ func _build_graphics_page() -> void:
 	# T428: lower = faster on a weak graphics card, blurrier 3D; the HUD stays sharp
 	_build_choice_section(graphics_box, "RESOLUTION (IN MATCH)", "render_scale", "Res",
 		[[1.0, "100%"], [0.75, "75%"], [0.5, "50%"]], 1.0)
+	_build_choice_section(graphics_box, "TEXTURE DETAIL", "texel_detail", "Texel",
+		[[1, "CHUNKY"], [2, "FINE"], [4, "ULTRA"]], 1)  # smaller texels, never smoothed (FineTexels)
 
 # T749: what each slider's "i" says it covers (keep in step with the buses SoundManager plays on)
 const VOLUME_INFO := {

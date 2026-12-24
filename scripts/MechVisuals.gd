@@ -32,9 +32,10 @@ static func _mat(col: Color) -> StandardMaterial3D:
 # texel size, TEX_REF 1.16 m per tile. Triplanar in the box's own space is a planar
 # projection per face, so the BoxMeshes need no UVs.
 const TEX_M := 1.16
+const FineTexels := preload("res://scripts/FineTexels.gd")
 static func _mat_tex(path: String) -> StandardMaterial3D:
 	var m := _mat(Color.WHITE)
-	m.albedo_texture = load(path)
+	m.albedo_texture = FineTexels.tile(path)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	m.uv1_triplanar = true
 	m.uv1_scale = Vector3.ONE / TEX_M
@@ -64,9 +65,9 @@ const GLOW_FLOOR := 0.7
 static var _speckles := {}
 
 static func _glow_speckle(tex_path: String, emit: Color, energy: float) -> StandardMaterial3D:
-	var key := "%s|%s" % [tex_path, emit.to_html()]
+	var key := "%s|%s|%d" % [tex_path, emit.to_html(), FineTexels.k()]
 	if not _speckles.has(key):
-		var img: Image = (load(tex_path) as Texture2D).get_image()
+		var img: Image = FineTexels.tile(tex_path).get_image()
 		if img.is_compressed():
 			img.decompress()
 		img.convert(Image.FORMAT_RGB8)
