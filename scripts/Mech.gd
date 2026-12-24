@@ -1104,6 +1104,10 @@ func _slide(delta: float) -> void:
 	move_and_slide()
 	_try_step_up_from_collisions()
 	_lunge_contacts()  # T342
+	if flight_t >= 0.0:  # T790
+		flight_t += delta
+		if flight_t > AVAL_MIN_AIR_S and (is_on_floor() or _step_up_remaining > 0.0):
+			flight_t = -1.0
 
 # ---- T205: client-side prediction of the own mech ----
 # The owning client moves its mech from local input every tick (same code as the
@@ -1123,7 +1127,7 @@ var _pred_held := false       # T472: the server has us stopped where the predic
 const _PRED_HIST_MAX := 120   # 2 s of ticks
 var _pred_live := false       # first snapshot seen (the server holds mechs until live)
 var _pred_synced := false     # first record matched: timelines aligned
-var _pred_hist: Array = []    # [seq, n-th tick on it, position after the tick]
+var _pred_hist: Array = []    # [seq, n-th tick on it, position after the tick, velocity, flight clock (T790)]
 
 func _predicting() -> bool:
 	return _input_source != null and owner_peer_id == multiplayer.get_unique_id() and not is_dead
@@ -1132,7 +1136,7 @@ func _pred_record() -> void:
 	var n := 1
 	if not _pred_hist.is_empty() and int(_pred_hist[-1][0]) == _net_input_seq:
 		n = int(_pred_hist[-1][1]) + 1
-	_pred_hist.append([_net_input_seq, n, global_position])
+	_pred_hist.append([_net_input_seq, n, global_position, velocity, flight_t])
 	if _pred_hist.size() > _PRED_HIST_MAX:
 		_pred_hist.pop_front()
 
@@ -1148,6 +1152,32 @@ func snap_to_server() -> void:
 	if _predicting() and _last_server_pos != Vector3.INF:
 		global_position = _last_server_pos
 		velocity = Vector3.ZERO
+
+## T790 (avalanche_net flakes, 160 ms + 1% loss): a leap (AVALANCHE, Pegasus's jump) flies at up to ~19 m/s and
+## takes no input, but records are matched by input tick: a server that set off, or acked, a few ticks off the
+## owner's timeline (a resend stall) read as an error of meters on the same arc. So in the air both sides are
+## compared at the same time since take-off. -1 = on its feet; runs where the mech simulates (_slide).
+var flight_t := -1.0
+var _srv_flew_ms := -100000    # owner: the last snapshot that had the server's copy in the air
+const FLIGHT_SEEN_MS := 2500   # over any flight + round trip, under the leaps' recharge
+
+## The record to hold against this snapshot: `i` (by input tick), or in a flight the one at the server's flight
+## clock; -1 = nothing to compare (only one side is in the air).
+func _flight_match(entry: Dictionary, i: int) -> int:
+	var sf: float = float(entry.get("af", -1.0))
+	if sf >= 0.0:
+		_srv_flew_ms = Time.get_ticks_msec()
+		for k in range(_pred_hist.size() - 1, -1, -1):
+			if absf(float(_pred_hist[k][4]) - sf) < 0.5 / float(Engine.physics_ticks_per_second):
+				return k
+		return -1 if flight_t >= 0.0 or _aval_in >= 0.0 else i
+	if float(_pred_hist[i][4]) < 0.0:
+		return i
+	if entry.get("aw", false) or Time.get_ticks_msec() - _srv_flew_ms < FLIGHT_SEEN_MS:
+		return -1  # it is about to leap, or landed a little before us
+	flight_t = -1.0  # the server never leapt (it refused the press): back to its word
+	_aval_fly = -1.0
+	return i
 
 func _reconcile(entry: Dictionary) -> void:
 	var server_pos: Vector3 = entry.get("pos", global_position)
@@ -1180,7 +1210,12 @@ func _reconcile(entry: Dictionary) -> void:
 				< server_pos.distance_to(_pred_hist[i][2]):
 			i = k
 	_lunge_sync(entry, _pred_hist.size() - 1 - i)  # B131
-	var err: Vector3 = server_pos - (_pred_hist[i][2] as Vector3)
+	var at := i
+	if _pred_synced:
+		at = _flight_match(entry, i)
+		if at < 0:
+			return
+	var err: Vector3 = server_pos - (_pred_hist[at][2] as Vector3)
 	if not _pred_synced:
 		# The first snapshot (the starting point) was already up to a round trip old; the
 		# server kept moving meanwhile, so the first matched record trails it by about
@@ -1203,20 +1238,39 @@ func _reconcile(entry: Dictionary) -> void:
 	# only re-slid it: jitter). A stopped server and a real divergence (records are matched by input tick, so
 	# latency doesn't inflate err) -> stop walking here too until the server moves again; the error eases out.
 	var srv_v: Vector3 = entry.get("vel", Vector3.ONE)
-	var srv_still := Vector2(srv_v.x, srv_v.z).length() < 0.05
+	var srv_still := Vector2(srv_v.x, srv_v.z).length() < 0.05 and not entry.has("af")  # T790: a leap straight up isn't stopped
 	if srv_still and err.length() > PRED_HELD_M:
 		_pred_held = true
 	elif not srv_still:
 		_pred_held = false
 	var snap := err.length() > PRED_SNAP_M
 	var corr: Vector3 = err if snap else err * PRED_BLEND
+	var first := mini(i, at)
 	if snap:
-		velocity = entry.get("vel", velocity)
-	if err.length() >= PRED_DEADZONE:  # on the error: a small steady offset still eases out
+		# T790: the snapshot's velocity is a round trip old. In the air what stays wrong is the DIFFERENCE to ours at
+		# that tick (gravity is the same for both), and it moved us off all the way to now; taken as it was, a climb
+		# threw the mech on up and the next snapshots snapped again. On the ground it is walking speed: take it.
+		var dv := Vector3.ZERO
+		if is_on_floor():
+			velocity = Vector3(srv_v.x, minf(srv_v.y, 0.0), srv_v.z)
+		else:
+			dv = srv_v - (_pred_hist[at][3] as Vector3)
+			velocity += dv
+		var dt := 1.0 / float(Engine.physics_ticks_per_second)
+		var to := global_position + corr + dv * dt * float(_pred_hist.size() - 1 - at)
+		for k in range(first, _pred_hist.size()):
+			_pred_hist[k][2] = (_pred_hist[k][2] as Vector3) + corr + dv * dt * float(k - at)
+			_pred_hist[k][3] = (_pred_hist[k][3] as Vector3) + dv
+		# and down through collision, from no lower than where the server stands: a correction near the ground
+		# put the mech under the floor, and it fell out of the world (T429's fix covered the first alignment only)
+		global_position = Vector3(to.x, maxf(to.y, server_pos.y), to.z)
+		if to.y < server_pos.y:
+			move_and_collide(Vector3(0.0, to.y - server_pos.y, 0.0))
+	elif err.length() >= PRED_DEADZONE:  # on the error: a small steady offset still eases out
 		global_position += corr
-		for k in range(i, _pred_hist.size()):
+		for k in range(first, _pred_hist.size()):
 			_pred_hist[k][2] = (_pred_hist[k][2] as Vector3) + corr
-	_pred_hist = _pred_hist.slice(i)  # keep the match: the next snapshot's tick-early neighbour
+	_pred_hist = _pred_hist.slice(first)  # keep the match: the next snapshot's tick-early neighbour
 	Game.sync_log_event("pred_recon", name, {"err": snappedf(err.length(), 0.001), "snap": snap})
 
 # T197 (B84): no step-up while launching upward. The jump sets velocity.y in the same tick,
@@ -1493,7 +1547,7 @@ func _rpc_input(seq: int, payload: Dictionary) -> void:
 	if seq != input_ack:  # T205 (unreliable_ordered: newer only)
 		input_ack = seq
 		input_ack_ticks = 0
-	_input_source.push_input(payload)
+	_input_source.push_input(payload, seq)
 
 ## T532: the wheel / up-down arrows step the mortar's range (only while a mortar is mounted).
 ## T551: Tracer Rounds -- the pilot's T toggle (tracers_on) and whether this mech's shots carry tracers now.
@@ -1560,6 +1614,8 @@ func _handle_movement(delta: float) -> void:
 		return
 	if _aval_in >= 0.0:  # T680: the windup counts down where the mech simulates; off the floor, no leap
 		_aval_in -= delta
+		if _aval_seq > 0:  # T790: count from the press's own packet, on the owner's input ticks: one that came late
+			_aval_in = minf(_aval_in, AVAL_WINDUP_S - float((input_ack - _aval_seq) * 2 + input_ack_ticks) * delta)
 		if _aval_in < 0.0 and (is_on_floor() or _step_up_remaining > 0.0):
 			_aval_leap()
 			return
@@ -2117,6 +2173,7 @@ const AVAL_COLOR := Color(0.93, 0.97, 1.0)
 var slow_s := 0.0
 var stomp_hits := 0              # enemies its landings have caught (T679 balance log)
 var _aval_in := -1.0             # s until the leap (server + the owner's prediction)
+var _aval_seq := 0               # server: the input packet the press came in, 0 = not a remote player's (T790)
 var _aval_air := -1.0            # server: s since the leap, -1 = not leaping
 var _aval_fly := -1.0            # server + owner prediction: s since the leap, -1 = on its feet
 var _aval_fx_s := 0.0            # every peer: the crouch + swirl's clock
@@ -2126,6 +2183,7 @@ var _aval_flurry: CPUParticles3D = null
 func _aval_begin() -> void:
 	_ability_sfx("aval_windup")  # T713
 	_aval_in = AVAL_WINDUP_S
+	_aval_seq = int(_input_source.get("ability_seq")) if _input_source is NetworkInputSource else 0
 	_aval_fx_s = AVAL_FX_S
 	_aval_flurry_stop()
 	if not is_stealthy:
@@ -2166,6 +2224,7 @@ func _aval_leap() -> void:
 	velocity.x = _desired_move_dir.x * AVAL_FWD
 	velocity.z = _desired_move_dir.z * AVAL_FWD
 	_aval_fly = 0.0
+	flight_t = 0.0  # T790
 	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
 		_aval_air = 0.0
 
@@ -3015,6 +3074,7 @@ func _charge_aura(k: float, tint := Color(1.0, 0.08, 0.03)) -> void:
 	am.set_shader_parameter("tint", tint)  # T780: brown for the anchor
 
 func _jump_launch() -> void:
+	flight_t = 0.0  # T790
 	velocity.y = 15.0
 	# T240 (HUMAN_FOUND_ISSUES 2026-11-04): standing still, the jump goes straight up (it
 	# lunged along the facing); moving, it carries the move direction as before

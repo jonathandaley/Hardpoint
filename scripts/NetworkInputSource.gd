@@ -12,9 +12,10 @@ var _fire_secondary: bool = false
 var _slot_toggle: int = -1
 var _reload: bool = false
 var _ability: bool = false
+var ability_seq := 0  # T790: the packet the newest ability press came in
 var _last_presses: Array = [0, 0, 0, 0, 0, 0]  # T158: last cumulative counts seen
 
-func push_input(payload: Dictionary) -> void:
+func push_input(payload: Dictionary, seq := 0) -> void:
 	# V41 / V61: every field is a client's claim -- wrong type = ignored, values bounded
 	var mv = payload.get("move")
 	if mv is Vector2 and mv.is_finite():
@@ -46,6 +47,7 @@ func push_input(payload: Dictionary) -> void:
 			_reload = true
 		elif i == 1:
 			_ability = true
+			ability_seq = seq
 		elif n % 2 == 1:
 			_slot_toggle = i - 2
 	for i in 6:

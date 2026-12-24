@@ -2225,6 +2225,10 @@ func snapshot_entries() -> Array:
 			if m.owner_peer_id > 1:  # T205: a client's mech -> its prediction's reference
 				e["ack"] = m.input_ack
 				e["ackt"] = m.input_ack_ticks
+				if float(m.get("flight_t")) >= 0.0:  # T790: the leap's clock, and that one is coming
+					e["af"] = m.get("flight_t")
+				elif float(m.get("_aval_in")) >= 0.0:
+					e["aw"] = true
 				if m.get("lunging"):  # B131: the owner's lunge clock rides the snapshot too
 					e["lt"] = m.get("lunge_t")
 					e["ld"] = m.get("_lunge_dir")
