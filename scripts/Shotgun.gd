@@ -71,7 +71,7 @@ func _do_fire() -> void:
 
 @rpc("authority", "unreliable")
 func _rpc_pellet_ghosts(aim_points: Array) -> void:
-	if not is_inside_tree() or multiplayer.is_server():  # V50 / B130: a straggler for a node already out of the tree
+	if not is_inside_tree() or multiplayer.is_server() or owner_mech == null:  # V50 / B130: a straggler for a node already out of the tree
 		return
 	VFX.casing(self, true)  # T263
 	var from := shot_origin()
@@ -82,6 +82,7 @@ func _rpc_pellet_ghosts(aim_points: Array) -> void:
 		ghost.smoke_trail = ghost.smoke_trail and i % SMOKE_EVERY == 0  # T330
 		ghost.speed = projectile_speed
 		ghost.lifetime = range / projectile_speed
+		ghost._exclude_rids = owner_mech.get_exclude_rids()
 		get_tree().current_scene.add_child(ghost)
 		ghost.global_transform = Transform3D(Basis(), from).looking_at(ap)
 

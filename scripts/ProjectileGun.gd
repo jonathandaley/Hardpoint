@@ -68,11 +68,11 @@ func _rpc_spawn_ghost(pos: Vector3, basis: Basis, speed: float, lifetime: float,
 	ghost.team = team
 	ghost.tracer = tracer  # T551
 	ghost.missile_look = get("missile_look") == true  # T692
+	if owner_mech != null:
+		ghost._exclude_rids = owner_mech.get_exclude_rids()
 	if get("splash_radius") != null:  # T258: missile ghosts burst where they hit
 		ghost.explode = true
 		ghost.splash_radius = get("splash_radius")
-		if owner_mech != null:
-			ghost._exclude_rids = owner_mech.get_exclude_rids()
 	get_tree().current_scene.add_child(ghost)
 	if get("splash_radius") == null:  # T263: a bullet's casing on this client too (missiles have none)
 		VFX.casing(self)

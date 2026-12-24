@@ -138,14 +138,16 @@ func _physics_process_impl(delta: float) -> void:
 	_distance_traveled += step.length()
 
 	if is_ghost:
-		if explode:  # cosmetic only: a ghost never damages, it just bursts on what it meets
-			var gq := PhysicsRayQueryParameters3D.create(global_position, global_position + step)
-			gq.exclude = _exclude_rids
-			var gr := get_world_3d().direct_space_state.intersect_ray(gq)
-			if gr:
+		# cosmetic only: a ghost never damages, it just ends (a missile bursts) on what it meets -- bullets too: they
+		# flew on through the wall that had stopped the server's
+		var gq := PhysicsRayQueryParameters3D.create(global_position, global_position + step)
+		gq.exclude = _exclude_rids
+		var gr := get_world_3d().direct_space_state.intersect_ray(gq)
+		if gr:
+			if explode:
 				_explode_at(gr.position)
-				queue_free()
-				return
+			queue_free()
+			return
 		global_position += step
 		return
 

@@ -1,7 +1,7 @@
 extends Node
 # A client's ghosts end where the real shot does (audit 2026-12-24): a homing rocket's ghost reached its target and then
 # circled it till its lifetime ran out (a swarm left ~20 of them), and flew through walls. Here a rocket ghost flown at a
-# mech is gone at the mech, and one flown at a mech behind a slab is gone at the slab; with nothing in the way it flies on.
+# mech is gone at the mech, and one flown at a mech behind a slab is gone at the slab; a bullet's ghost too.
 
 const DECK_Y := 400.0
 
@@ -82,6 +82,13 @@ func _ready() -> void:
 	r = await _fly(_homing(t), 6.0)
 	if (r[1] as Vector3).z < -10.0:
 		bad.append("a rocket ghost flew through a slab at z -10 (last at %s)" % r[1])
+	var b: Node3D = load("res://scenes/weapons/ProjectileGrey.tscn").instantiate()
+	b.set("is_ghost", true)
+	b.set("speed", 40.0)
+	b.set("lifetime", 2.0)
+	r = await _fly(b, 1.5)
+	if r[0] > 1.0 or (r[1] as Vector3).z < -10.0:
+		bad.append("a bullet ghost flew through the slab (last at %s)" % r[1])
 	if not bad.is_empty():
 		push_error("[probe] ghost_stops FAIL: " + "; ".join(bad))
 		get_tree().quit(1)
