@@ -45,6 +45,9 @@ func _ready() -> void:
 		_fail("the swap cost a life (lives %d)" % player.get("lives"))
 	if used != [false, false, false, true, false]:
 		_fail("slot bookkeeping after the swap: %s" % [used])
+	for e in arena.call("_build_mp_stats"):  # audit 2026-12-24: the unused first mech was a death and a flown mech in the career
+		if int(e["peer_id"]) == multiplayer.get_unique_id() and (int(e["deaths"]) != 0 or e["mechs"] != ["Vesuvius"]):
+			_fail("the swap in the match stats: %d deaths, flown %s" % [int(e["deaths"]), str(e["mechs"])])
 	await get_tree().process_frame
 	var own_count: String = (hud.get("_team_count_labels")[0] as Label).text
 	if own_count != "1 / 1":  # T217: one player, however many mechs it has used

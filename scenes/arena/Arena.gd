@@ -811,7 +811,7 @@ func _build_mp_stats() -> Array:
 		var deaths := 0
 		var flown: Array = []  # T661: one mech name a life
 		for m in _team_mechs[t]:
-			if is_instance_valid(m) and m.roster_idx == ri:
+			if is_instance_valid(m) and m.roster_idx == ri and not m.get_meta("retired", false):  # swapped out at the start pick: never flown
 				dealt += m.damage_dealt_total
 				taken += m.damage_taken_total
 				healed += m.healed_others_total  # T536
@@ -1677,6 +1677,7 @@ func _rpc_retire_first_mech(peer_id: int, team: int, idx: int) -> void:
 		return
 	var m: Node = _team_mechs[team][idx]
 	m.is_dead = true  # out of snapshots, targeting and input-silence checks
+	m.set_meta("retired", true)  # but it didn't die (stats)
 	m.visible = false
 	m.process_mode = Node.PROCESS_MODE_DISABLED
 	(m.get_node("CollisionShape3D") as CollisionShape3D).set_deferred("disabled", true)
