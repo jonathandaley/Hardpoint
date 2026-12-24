@@ -688,7 +688,8 @@ func _input(event: InputEvent) -> void:
 
 func _toggle_pause() -> void:
 	if pause_menu.visible:
-		_on_pause_resume()
+		if not pause_menu.back():
+			_on_pause_resume()
 		return
 	# T161: SP pauses the match; MP can't pause a shared simulation (a host pause
 	# would freeze the server for everyone), so it only opens the menu.

@@ -9,10 +9,15 @@ signal self_destruct_requested  # T278
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		if is_instance_valid(_audio):
-			_close_audio()  # T778: Esc backs out of AUDIO first
-		else:
+		if not back():
 			emit_signal("resume_requested")
+
+## T778: Esc backs out of AUDIO first (true). In MP the tree isn't paused, so Arena sees the Esc before us and asks too.
+func back() -> bool:
+	if not is_instance_valid(_audio):
+		return false
+	_close_audio()
+	return true
 
 # T778 (HUMAN_FOUND 2026-12-16: "Audio settings should be available in pause menu."): AUDIO opens Settings' own AUDIO
 # page (one page, so the two never drift) over the paused match; its BACK or Esc returns here.

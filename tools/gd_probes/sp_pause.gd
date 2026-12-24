@@ -2,7 +2,8 @@ extends Node
 # T161 probe: the single-player pause (Arena._toggle_pause sets get_tree().paused)
 # must freeze the match -- match clock, bots, beacons -- while the pause menu
 # still works. Pre-T161 Arena set itself PROCESS_MODE_ALWAYS and every child
-# inherited it, so pausing froze nothing.
+# inherited it, so pausing froze nothing. Audit 2026-12-24: also in a match that isn't paused (MP), Esc on the AUDIO
+# page goes back to the menu, not out of it.
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # the probe itself must run while paused
@@ -60,6 +61,23 @@ func _ready() -> void:
 				await get_tree().physics_frame
 			if pm.find_child("PauseAudio", true, false) != null or not get_tree().paused or not (pm.get_node("Panel") as Control).visible:
 				push_error("[probe] sp_pause: Esc on the audio page didn't return to the (still paused) pause menu")
+		# the same in MP: the tree runs on under the menu, and Arena gets the Esc first
+		get_tree().paused = false
+		ab.pressed.emit()
+		await get_tree().process_frame
+		var mp_esc := InputEventAction.new()
+		mp_esc.action = "ui_cancel"
+		mp_esc.pressed = true
+		Input.parse_input_event(mp_esc)
+		for i in 10:
+			await get_tree().process_frame
+		if not pm.visible or pm.find_child("PauseAudio", true, false) != null or not (pm.get_node("Panel") as Control).visible:
+			push_error("[probe] sp_pause: in an unpaused (MP) match Esc on the audio page closed the whole menu (menu %s, page %s)" % [
+				pm.visible, pm.find_child("PauseAudio", true, false) != null])
+			arena.call("_on_pause_resume")
+			arena.call("_toggle_pause")
+		get_tree().paused = true
+		during = _state(arena, match_node)
 	var esc := InputEventAction.new()  # resume the way a player does: Esc while paused
 	esc.action = "ui_cancel"
 	esc.pressed = true
