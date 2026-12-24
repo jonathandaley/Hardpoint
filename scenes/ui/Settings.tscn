@@ -36,18 +36,14 @@ color = Color(0.3, 0.3, 0.3, 1)
 mouse_filter = 2
 
 [node name="Scroll" type="ScrollContainer" parent="."]
-offset_left = 0.0
-offset_top = 32.0
-offset_right = 640.0
+offset_left = 24.0
+offset_top = 40.0
+offset_right = 616.0
 offset_bottom = 306.0
 
 [node name="Content" type="VBoxContainer" parent="Scroll"]
-offset_left = 24.0
-offset_top = 12.0
-offset_right = 616.0
-offset_bottom = 12.0
 size_flags_horizontal = 3
-theme_override_constants/separation = 20
+theme_override_constants/separation = 16
 
 [node name="SensSection" type="Label" parent="Scroll/Content"]
 theme_override_font_sizes/font_size = 14

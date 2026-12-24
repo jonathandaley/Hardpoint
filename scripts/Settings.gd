@@ -71,16 +71,13 @@ func _build_controls_section() -> void:
 	controls_page.add_child(bg)
 
 	var scroll := ScrollContainer.new()
-	scroll.offset_left   = 0.0
-	scroll.offset_top    = 32.0
-	scroll.offset_right  = 640.0
+	scroll.offset_left   = 24.0  # the page's margin is the scroll box's: it ignores its child's offsets
+	scroll.offset_top    = 16.0  # no title here: the eleven rows fit without scrolling
+	scroll.offset_right  = 616.0
 	scroll.offset_bottom = 306.0
 	controls_page.add_child(scroll)
 
 	var vbox := VBoxContainer.new()
-	vbox.offset_left  = 24.0
-	vbox.offset_top   = 12.0
-	vbox.offset_right = 616.0
 	vbox.add_theme_constant_override("separation", 8)
 	scroll.add_child(vbox)
 
@@ -237,14 +234,13 @@ func _build_page(pname: String, title_text: String) -> VBoxContainer:
 	add_child(page)
 	page.add_child($Background.duplicate())
 	var scroll := ScrollContainer.new()
-	scroll.offset_top = 32.0
-	scroll.offset_right = 640.0
+	scroll.offset_left = 24.0
+	scroll.offset_top = 40.0
+	scroll.offset_right = 616.0
 	scroll.offset_bottom = 306.0
 	page.add_child(scroll)
 	var box := VBoxContainer.new()
 	box.name = pname + "Box"
-	box.offset_left = 24.0
-	box.offset_top = 12.0
 	box.add_theme_constant_override("separation", 8)
 	scroll.add_child(box)
 	var title := Label.new()

@@ -6,6 +6,7 @@ extends Node
 # and none may run off the screen (a parent / child pair aside), clipped to the
 # containers that clip them. A panel drawn over a button hides it (a modal over the lineup is fine).
 # The lobby's rows line up in columns that stay on the screen whatever the names (and [RDY] with them).
+# Settings keeps a margin on every page, and its first page fits without scrolling.
 # On demand, rendered: xvfb-run ... godot --path . --audio-driver Dummy res://tools/gd_probes/ui_overlap.tscn -- <dir>
 # saves a PNG of each page.
 
@@ -124,6 +125,19 @@ func _ready() -> void:
 			"res://scenes/ui/TutorialIndex.tscn"]:
 		var n := await _open(p)
 		await _scan(p.get_file().get_basename(), n)
+		if n.name == "Settings":
+			if (n.get_node("Scroll") as ScrollContainer).get_v_scroll_bar().visible:
+				_hits.append("Settings: the first page scrolls (its last row is cut off)")
+			for page in ["", "ControlsPage", "GraphicsPage", "AudioPage"]:
+				if page != "":
+					(n.get_node(page) as Control).visible = true
+					await _scan(page, n.get_node(page))
+				var root: Node = n if page == "" else n.get_node(page)
+				var box := root.find_children("*", "ScrollContainer", true, false)[0].get_child(0) as Control
+				if page == "ControlsPage" and (box.get_parent() as ScrollContainer).get_v_scroll_bar().visible:
+					_hits.append("Settings ControlsPage: it scrolls (its last row is cut off)")
+				if box.global_position.x < 16.0:
+					_hits.append("Settings %s: no left margin (%d px)" % [page, roundi(box.global_position.x)])
 		await _close(n)
 	var h := await _open("res://scenes/ui/Hangar.tscn")
 	await _scan("hangar_squad", h)
