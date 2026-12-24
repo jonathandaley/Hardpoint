@@ -464,6 +464,12 @@ func apply_pilot_skills() -> void:
 		if not is_instance_valid(weapon):
 			continue
 		weapon.damage *= 1.0 + dmg_eff
+		if weapon is Shotgun:  # these two don't deal `damage`: the skill did nothing for them
+			weapon.damage_close *= 1.0 + dmg_eff
+			weapon.damage_far *= 1.0 + dmg_eff
+		elif weapon is Patience:
+			weapon.min_damage *= 1.0 + dmg_eff
+			weapon.max_damage *= 1.0 + dmg_eff
 		if weapon is ProjectileGun:
 			weapon.projectile_speed *= 1.0 + spd_eff
 			weapon.reload_time       = maxf(0.1, weapon.reload_time * (1.0 - rl_eff))
