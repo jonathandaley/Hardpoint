@@ -38,8 +38,9 @@ func _ready() -> void:
 	add_child(mech)
 	var disc: Node3D = preload("res://scripts/BlobShadow.gd").new()
 	mech.add_child(disc)
-	for i in 5:
+	for i in 3:  # the collider in, then the disc's own _process
 		await get_tree().physics_frame
+		await get_tree().process_frame
 	var over: float = disc.global_position.y - (float(map.get("LAKE_Y")) + worst_dy)
 	if not disc.visible or over < 0.02:
 		_fail("a mech's shadow on the lake is %.3f m over the ice sheet (visible %s; want 0.02 or more)" % [over, disc.visible])
