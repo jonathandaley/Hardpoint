@@ -3,11 +3,14 @@ extends "res://scripts/InputSource.gd"
 
 var _look_delta: Vector2 = Vector2.ZERO
 var _wheel := 0.0
+## The mouse in the screen's own pixels: event.relative is scaled to the 640x360 canvas, so the same hand movement aimed
+## slower the larger the window. x 0.5 = the feel of the default 1280x720 window, at every size.
+const LOOK_SCALE := 0.5
 const ARROW_STEPS_S := 6.0  # T532: the up / down arrows held = 6 wheel notches a second (no-mouse players)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_look_delta += event.relative
+		_look_delta += event.screen_relative * LOOK_SCALE
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_wheel += 1.0
