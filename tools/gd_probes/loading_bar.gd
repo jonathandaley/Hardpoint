@@ -2,7 +2,8 @@ extends Node
 # T752 probe (user 2026-12-14: "There's currently no smooth transition from lobby to match, so anything that takes a
 # bit should have a loading bar."): an SP match started the real way (Game.start_sp_match): a loading screen is up
 # from the same frame, on top of everything; its bar only moves forward and ends full; it covers the arena's build
-# and stays until the bots' nav bake is in; then it goes and the match is there.
+# and stays until the bots' nav bake is in; then it goes and the match is there. Audit 2026-12-24: ENTER, SPACE or
+# TAB + ENTER behind it never press PLAY a second time (it restarted the load).
 
 func _fail(msg: String) -> void:
 	push_error("[probe] loading_bar FAIL: " + msg)
@@ -17,7 +18,23 @@ func _ready() -> void:
 	get_tree().current_scene = stand_in
 	Game.loadout["team_size"] = 2
 	Game.loadout["mode"] = "beacons"
+	var plays := [0]
+	var play := Button.new()  # the hangar's PLAY, focused by the click that started the match
+	play.pressed.connect(func() -> void: plays[0] += 1)
+	stand_in.add_child(play)
+	play.grab_focus()
 	Game.start_sp_match()
+	for k in [KEY_ENTER, KEY_SPACE, KEY_TAB, KEY_ENTER]:
+		for down in [true, false]:
+			var e := InputEventKey.new()
+			e.keycode = k
+			e.physical_keycode = k
+			e.pressed = down
+			Input.parse_input_event(e)
+		Input.flush_buffered_events()
+	if plays[0] != 0:
+		_fail("ENTER behind the loading screen pressed PLAY %d times more" % plays[0])
+		return
 	var ls = Game.get("loading")
 	if ls == null or not is_instance_valid(ls) or not ls.is_inside_tree():
 		_fail("no loading screen the moment the match starts")

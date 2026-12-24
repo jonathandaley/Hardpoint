@@ -3,7 +3,7 @@ extends CanvasLayer
 ## should have a loading bar."): a full-screen starfield with a bar, on top of everything, from the lobby / hangar
 ## until the match is ready to look at. Game.load_arena drives the first part (threaded loads of the arena, map and
 ## squads' scenes, then the arena build); the arena hands over the rest (hold_until: the bots' nav bake), and the
-## screen goes after two drawn frames (shader compiles land behind it). Blocks the mouse while up.
+## screen goes after two drawn frames (shader compiles land behind it). Blocks the mouse and the keys while up.
 
 var _bar: ProgressBar
 var _step: Label
@@ -32,6 +32,7 @@ func _ready() -> void:
 	(stars.material as ShaderMaterial).shader = preload("res://shaders/starfield.gdshader")
 	stars.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(stars)
+	get_viewport().gui_release_focus()
 	_stars = stars
 	if bool(Game.settings.get("cinematics", true)):  # T753: the frigate cruising past, behind the bar
 		_frigate = load("res://scripts/FrigateView.gd").new("fly")
@@ -69,6 +70,11 @@ func _ready() -> void:
 	_step.add_theme_font_size_override("font_size", 11)
 	_step.modulate = Color(0.7, 0.75, 0.85)
 	box.add_child(_step)
+
+## The pressed PLAY kept the keyboard's focus behind this screen: ENTER or SPACE pressed it again and the load started over.
+func _input(event: InputEvent) -> void:
+	if not event is InputEventMouse and _stars.mouse_filter == Control.MOUSE_FILTER_STOP:
+		get_viewport().set_input_as_handled()
 
 func set_step(frac: float, text: String) -> void:
 	_bar.value = maxf(_bar.value, clampf(frac, 0.0, 1.0))  # never runs backward
