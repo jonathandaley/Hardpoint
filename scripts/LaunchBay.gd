@@ -18,7 +18,8 @@ const MARGIN := (VIEW_W - 5.0 * SPACING) * 0.5 / VIEW_W
 const MAX_H := 3.55           # Hangar.LINEUP_MAX_H: a taller mech is shrunk to fit under its gantry
 const SHUTTER_DELAY_S := 0.3
 const SHUTTER_S := 1.2
-const LAUNCH_S := 1.3         # close 0..0.45, hatch 0.45..0.7, drop 0.7..1.3 (DropPod waits this long to fall)
+const CLOSE_S := 0.45
+const LAUNCH_S := 1.3         # close 0..CLOSE_S, hatch 0.45..0.7, drop 0.7..1.3 (DropPod waits this long to fall)
 
 var squad: Array = []         # [{mech, weapons}] -- "" mech: an empty bay
 var used: Array = []          # slots already spent: empty bays
@@ -34,6 +35,8 @@ var _launch_i := -1
 var _launch_t := 0.0
 var _pod: Dictionary = {}
 var _pod_root: Node3D
+var _parts: PackedVector2Array = []  # the launching mech's meshes in the pod: how far out each reaches, its lowest point
+var _mech_scale := Vector3.ONE
 var _hatch: Array = []        # per bay: its four hatch leaves
 var _hatch_light: OmniLight3D
 
@@ -223,7 +226,31 @@ func launch(i: int) -> void:
 	_pod = DropPod.build_pod(_pod_root, mat)
 	DropPod.set_open(_pod, 1.0)
 	m.reparent(_pod_root)  # it drops with the pod
+	_mech_scale = m.scale
+	_parts.clear()
+	var to_pod := _pod_root.global_transform.affine_inverse()
+	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var reach := Vector2(0.0, INF)
+		for c in 8:
+			var p := to_pod * mi.global_transform * mi.get_aabb().get_endpoint(c)
+			reach = Vector2(maxf(reach.x, maxf(absf(p.x), absf(p.z))), minf(reach.y, p.y))
+		_parts.append(reach)
 	_hatch_light.position = Vector3(bay_x(i), 0.4, 0.0)
+
+## The share of its size at which the mech is inside the pod's four walls, this far open: the wide ones' guns are up to
+## 1.6 m wider than the pod a side and stuck out through it (HUMAN_FOUND 2026-12-23: "Mech parts show through the
+## folding drop pod in the hangar if they're big mechs."), so the closing walls shrink them.
+func _fit_in_pod() -> float:
+	var tilt: float = -(_pod["panels"][0] as Node3D).rotation.z
+	var room := DropPod.POD_W * 0.5 * cos(tilt) - 0.18  # 0.18: a wall's thickness
+	var k := 1.0
+	for p in _parts:
+		var out := p.x * cos(tilt) - maxf(p.y, 0.5) * sin(tilt)  # (the feet stand on the open walls)
+		if out * k > room:
+			k = room / out
+	return k
 
 func launching() -> bool:
 	return _launch_i >= 0
@@ -237,7 +264,10 @@ func _process(delta: float) -> void:
 		return
 	_launch_t += delta
 	var t := _launch_t
-	DropPod.set_open(_pod, 1.0 - clampf(t / 0.45, 0.0, 1.0))
+	DropPod.set_open(_pod, 1.0 - clampf(t / CLOSE_S, 0.0, 1.0))
+	var m: Node3D = _mechs[_launch_i]
+	m.scale = _mech_scale * _fit_in_pod()
+	m.visible = t < CLOSE_S  # shut: nothing to see
 	var iris := clampf((t - 0.45) / 0.25, 0.0, 1.0)
 	for leaf in _hatch[_launch_i]:
 		(leaf as MeshInstance3D).position = Vector3(0.6 + iris * 0.9, 0.03, 0.6 + iris * 0.9)
