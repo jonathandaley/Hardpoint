@@ -1,0 +1,91 @@
+extends Node
+# Probe (HUMAN_FOUND 2026-12: "the starting view is not always aligned with how it'll end (middle beacon spawn point
+# looking back toward his own side, for example)"; motion audit 2026-12-24): what the pilot sees riding a drop pod down
+# is what it gets in play.
+#  - a beacon respawn: the ride looks the way the landed mech faces, and mouse movement on the way down is dropped, not
+#    saved up and applied at the landing.
+# SP with the drop seam on, rush (the beacons are spawn points).
+
+const DropPod := preload("res://scripts/DropPod.gd")
+var _failed := false
+
+class Mouse extends PlayerInputSource:  # a player's own input, moved here (headless never captures the mouse)
+	func get_look_delta() -> Vector2:
+		var d := _look_delta
+		_look_delta = Vector2.ZERO
+		return d
+
+func _fail(msg: String) -> void:
+	push_error("[probe] drop_view FAIL: " + msg)
+	_failed = true
+
+func _until(cond: Callable, limit: float) -> bool:
+	var t := 0.0
+	while t < limit and not cond.call():
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	return cond.call()
+
+func _pod_of(arena: Node, m: Node) -> Node:
+	for c in arena.get_children():
+		if c.get_script() == DropPod and c.get("mech") == m and not c.is_queued_for_deletion():
+			return c
+	return null
+
+func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z).normalized()
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	Game.force_drops = true
+	Game.settings["cinematics"] = false
+	Game.mp_active_match["roster"] = []
+	Game.loadout["team_size"] = 1
+	Game.loadout["mode"] = "rush"
+	Game.loadout["map_def"] = load("res://resources/maps/Badlands.tres")
+	var arena: Node = load("res://scenes/arena/Arena.tscn").instantiate()
+	get_tree().root.add_child.call_deferred(arena)
+	for i in 3:
+		await get_tree().process_frame
+	Game.force_drops = false
+	arena.get("hud").squad_slot_selected.emit(0)
+	await get_tree().process_frame
+	arena.get("hud").spawn_selected.emit(0)
+	var me: Node3D = arena.get("player_mech")
+	if not await _until(func() -> bool: return not me.get_meta("staged", false), 9.0):
+		_fail("setup: the first mech never landed")
+	for b in arena.get("_players"):  # the bots stay out of it
+		if String(b.name).begins_with("Bot"):
+			b.process_mode = Node.PROCESS_MODE_DISABLED
+	me.call("_apply_damage", 1e9)
+	await get_tree().create_timer(1.0).timeout
+	var home: int = arena.get("_map").spawn_points(0).size()
+	arena.call("_rpc_spawn_next_mech", 1, 1, int(me.get("team")), home + 2)
+	me = arena.get("player_mech")
+	var pod := _pod_of(arena, me)
+	if pod == null or not me.get_meta("staged", false):
+		_fail("setup: no drop at the beacon")
+		get_tree().quit(1)
+		return
+	var src := Mouse.new()
+	add_child(src)
+	me.set("_input_source", src)
+	var shown := Vector3.FORWARD
+	var k := 0
+	while me.get_meta("staged", false) and k < 400:
+		if k == 60:
+			src.set("_look_delta", Vector2(400, 0))  # mouse movement mid-ride
+		shown = _flat(-(pod.get("_cam") as Camera3D).global_basis.z)
+		k += 1
+		await get_tree().process_frame
+	var faces := rad_to_deg(shown.angle_to(_flat(-me.global_basis.z)))
+	if faces > 10.0:
+		_fail("the ride looked %.0f deg off the way the landed mech faces" % faces)
+	for i in 3:
+		await get_tree().physics_frame
+	var left: Vector2 = src.get("_look_delta")
+	var turned := rad_to_deg(_flat(-(me.get("torso") as Node3D).global_basis.z).angle_to(_flat(-me.global_basis.z)))
+	if turned > 1.0 or left != Vector2.ZERO:
+		_fail("mouse movement during the ride was applied at the landing (%.0f deg, %s left)" % [turned, left])
+	print("[probe] drop_view done (ride vs mech %.1f deg, torso turned %.1f deg)" % [faces, turned])
+	get_tree().quit(1 if _failed else 0)

@@ -1067,6 +1067,8 @@ func _physics_process_impl(delta: float) -> void:
 	# server doesn't pause for the pick, so gravity sank it through the floor -- into FALL_KILL_Y on
 	# a slow pick. It waits where it stands.
 	if get_meta("staged", false):
+		if _input_source != null:
+			_handle_look()  # drops it
 		_staged_settle(delta)  # T519: stands on the floor, nothing else
 		return
 
@@ -1538,6 +1540,10 @@ func _handle_wheel() -> void:
 			return
 
 func _handle_look() -> void:
+	if get_meta("staged", false):  # riding its pod: read and dropped, else it all lands at once with the mech
+		_input_source.get_look_delta()
+		_input_source.get_wheel()
+		return
 	# V47 (B38): a remote client's aim arrives absolute; apply it as-is. Deltas over
 	# the lossy _rpc_input channel lost rotation for good, and the server scaled them
 	# by its OWN sensitivity -> server aim drifted from what the client saw.
