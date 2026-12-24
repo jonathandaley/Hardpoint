@@ -34,6 +34,7 @@ var _feed_lines: Array = []        # [bbcode, age s]
 const FEED_LINES := 4
 const FEED_LIFE_S := 6.0
 var _spectate_label: Label = null
+var _spectating := false
 
 var _beacons: Array = []
 var _beacon_dots: Array = []       # BeaconDot per beacon, top-center ownership circles
@@ -473,20 +474,32 @@ func start_spectating(mech: Node) -> void:
 		_spectate_label.add_theme_font_size_override("font_size", 14)
 		_spectate_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_spectate_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		_spectate_label.offset_top = 12.0
+		_spectate_label.offset_top = 62.0  # clear of the beacon dots, the alive counts and the ability line
 		_spectate_label.offset_left  = -200.0
 		_spectate_label.offset_right =  200.0
-		_spectate_label.offset_bottom = 30.0
+		_spectate_label.offset_bottom = 80.0
 		add_child(_spectate_label)
 	var mech_team: int = mech.get("team") if "team" in mech else -1
 	var is_ally: bool = mech_team == _player_team
 	var tag: String = "ALLY" if is_ally else "ENEMY"
 	var col: Color = Color(0.45, 0.80, 1.0) if is_ally else Color(1.0, 0.45, 0.35)
-	_spectate_label.text = "SPECTATING %s: %s" % [tag, mech.name.to_upper()]
+	_spectate_label.text = "SPECTATING %s: %s" % [tag, _pilot_name(mech)]
 	_spectate_label.add_theme_color_override("font_color", col)
-	_spectate_label.visible = true
+	_spectating = true
+	_spectate_label.visible = false  # _process shows it, after the ride
+
+## The callsign of `mech`'s pilot, else what it flies.
+func _pilot_name(mech: Node) -> String:
+	var roster: Array = Game.mp_active_match["roster"]
+	var ri := int(mech.get("roster_idx"))
+	var callsign := str(roster[ri].get("name", "")) if ri >= 0 and ri < roster.size() else ""
+	if callsign != "":
+		return callsign
+	var sp = mech.get_meta("spawn", [""])  # [mech_def path, ...] (T206)
+	return String(sp[0]).get_file().get_basename()
 
 func stop_spectating() -> void:
+	_spectating = false
 	if _spectate_label != null:
 		_spectate_label.visible = false
 	crosshair.visible = true
@@ -911,6 +924,8 @@ func _process(delta: float) -> void:
 			shield_bar_bg.visible = false
 			shield_bar_fg.visible = false
 
+	if _spectate_label != null:  # our own death's ride up with the canister comes first
+		_spectate_label.visible = _spectating and (arena == null or float(arena.get("_ride_left")) <= 0.0)
 	if _clock_label != null and _match != null:
 		var left := ceili(maxf(0.0, float(_match.get("time_limit")) - float(_match.get("elapsed"))))
 		_clock_label.text = "%d:%02d" % [left / 60, left % 60]
