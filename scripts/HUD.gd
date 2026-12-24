@@ -320,6 +320,7 @@ const _BAR_W      := 120.0
 const _BAR_H      := 14.0
 const _BAR_Y      := 6.0
 const _BAR_GAP    := 8.0   # gap between bar and dot strip
+const _HEALTH_END := 178.0  # the health bar's right edge (HUD.tscn): the score bars stop _BAR_GAP short of it
 
 func setup_beacon_bars(beacons: Array) -> void:
 	for dot in _beacon_dots:
@@ -342,6 +343,8 @@ func setup_beacon_bars(beacons: Array) -> void:
 	var vp: Vector2 = get_viewport().get_visible_rect().size
 	var strip_w: float = float(n) * _DOT_SIZE + float(max(0, n - 1)) * _DOT_GAP
 	var strip_x: float = (vp.x - strip_w) * 0.5
+	# at 640 wide (every window shape up to 16:9) a full-length bar lay over the end of the health bar
+	var bar_w := minf(_BAR_W, strip_x - _BAR_GAP * 2.0 - _HEALTH_END)
 
 	# Beacon dot circles
 	var dot_script := load("res://scripts/BeaconDot.gd")
@@ -365,10 +368,10 @@ func setup_beacon_bars(beacons: Array) -> void:
 		var bar_right: float
 		if s == 0:
 			bar_right = strip_x - _BAR_GAP
-			bar_left  = bar_right - _BAR_W
+			bar_left  = bar_right - bar_w
 		else:
 			bar_left  = strip_x + strip_w + _BAR_GAP
-			bar_right = bar_left + _BAR_W
+			bar_right = bar_left + bar_w
 		var bg := ColorRect.new()
 		bg.color = Color(0.08, 0.08, 0.08, 0.88)
 		bg.offset_left   = bar_left
@@ -383,7 +386,7 @@ func setup_beacon_bars(beacons: Array) -> void:
 		fg.offset_top    = _BAR_Y
 		fg.offset_bottom = _BAR_Y + _BAR_H
 		add_child(fg)
-		_score_bars.append({"bg": bg, "fg": fg, "left": bar_left, "right": bar_right, "max_w": _BAR_W, "team": t})
+		_score_bars.append({"bg": bg, "fg": fg, "left": bar_left, "right": bar_right, "max_w": bar_w, "team": t})
 		if _match != null and _match.get("deathmatch"):  # T285: no score at all
 			bg.visible = false
 			fg.visible = false
