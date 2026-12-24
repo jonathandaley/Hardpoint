@@ -174,6 +174,7 @@ func _brick_mat(c: Color) -> StandardMaterial3D:
 					var xs := (x + (4 if row % 2 else 0)) % 16
 					var v: float = 0.68 if y == row * 4 + 3 or xs % 8 == 0 else shades[xs / 8] - r.randf_range(0.0, 0.06)
 					img.set_pixel(x, y, Color(v, v, v))
+		img = FineTexels.grain(img)
 		img.generate_mipmaps()
 		_bricks = ImageTexture.create_from_image(img)
 	var m := _mat(c.lightened(0.15))  # the tile's average is ~0.85: keep the walls' tone

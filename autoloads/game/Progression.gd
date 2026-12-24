@@ -122,6 +122,7 @@ var settings: Dictionary = {
 	"casings_long": true,  # T263: spent casings pool 1000 (ON) or 150 (GRAPHICS > LONG-LASTING CASINGS)
 	"fancy_effects": true,  # T523: GRAPHICS > FANCY EFFECTS; T687 (user 2026-12-10: "All graphics should default to fancy.") on
 	"render_scale": 1.0,  # T428: the match's 3D view at 1.0 / 0.75 / 0.5 of the window (GRAPHICS > RESOLUTION)
+	"texel_detail": 1,  # GRAPHICS > TEXTURE DETAIL: 1 chunky (as designed) / 2 fine / 4 ultra = texels that many times smaller
 	"record_matches": false,  # T389: the T157 session recorder on a player's machine (Settings, for bug reports)
 	"reload_sound": true,  # T717: AUDIO > RELOAD SOUND (a clunk when your magazine is full again)
 }
@@ -406,6 +407,8 @@ func _load_settings() -> void:
 	settings["fancy_effects"]     = cfg.get_value("settings", "fancy_effects",     settings["fancy_effects"])
 	settings["record_matches"]    = cfg.get_value("settings", "record_matches",    settings["record_matches"])
 	settings["reload_sound"]      = cfg.get_value("settings", "reload_sound",      settings["reload_sound"])
+	var detail := int(cfg.get_value("settings", "texel_detail", settings["texel_detail"]))
+	settings["texel_detail"]      = detail if detail in [1, 2, 4] else 1
 	settings["render_scale"]      = clampf(float(cfg.get_value("settings", "render_scale", settings["render_scale"])), 0.5, 1.0)
 	shoulder = {"shoulder": 1.0, "right": 1.0, "left": -1.0, "first": 2.0}.get(settings["view"], 0.0)  # T252/T802 ("shoulder": before T802)
 	apply_volumes()
@@ -544,6 +547,7 @@ func save_settings() -> void:
 	cfg.set_value("settings", "fancy_effects",     settings.get("fancy_effects",     true))
 	cfg.set_value("settings", "record_matches",    settings.get("record_matches",    false))
 	cfg.set_value("settings", "reload_sound",      settings.get("reload_sound",      true))
+	cfg.set_value("settings", "texel_detail",      settings.get("texel_detail",      1))
 	cfg.set_value("settings", "render_scale",      settings.get("render_scale",      1.0))
 	_save_cfg(cfg, _SETTINGS_PATH)
 

@@ -76,7 +76,7 @@ func _windows_texture(rng: RandomNumberGenerator) -> ImageTexture:
 			for dy in 3:
 				for dx in 3:
 					img.set_pixel(x + dx, y + dy, c)
-	return ImageTexture.create_from_image(img)
+	return ImageTexture.create_from_image(FineTexels.grain(img))
 
 func build() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -247,7 +247,7 @@ func _shopfront_image() -> Image:
 		for x in range(p * 4, p * 4 + 3):
 			for y in range(1, 7):
 				img.set_pixel(x, y, panes[p])
-	return img
+	return FineTexels.grain(img)
 
 ## 32 x 32 px over 12 m: wall with a 2-shade pixel grain, rows of 3 x 4 px windows (lit / dark).
 ## [albedo, emission]: the emission has only the lit windows, so the wall itself doesn't glow.
@@ -267,7 +267,7 @@ func _lowrise_images(wall: Color, wr: RandomNumberGenerator) -> Array:
 					img.set_pixel(x + dx, y + dy, c)
 					if lit:
 						glow.set_pixel(x + dx, y + dy, c)
-	return [img, glow]
+	return [FineTexels.grain(img), glow]
 
 func _deco(size: Vector3, pos: Vector3, mat: Material, label: String) -> void:
 	var mi := MeshInstance3D.new()

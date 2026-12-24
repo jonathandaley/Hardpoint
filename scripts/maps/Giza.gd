@@ -163,19 +163,22 @@ const COURSE_M := 3.0
 static func course_image(base: Color, seed: int) -> Image:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
-	var img := Image.create(COURSE_PX, COURSE_PX, false, Image.FORMAT_RGB8)
+	var n := FineTexels.k()  # TEXTURE DETAIL: finer grain and thinner mortar, the same blocks
+	var px := COURSE_PX * n
+	var line := maxi(1, n / 2)
+	var img := Image.create(px, px, false, Image.FORMAT_RGB8)
 	var mortar := base.darkened(0.45)
 	for row in 2:
-		var shift := 0 if row == 0 else COURSE_PX / 4
+		var shift := 0 if row == 0 else px / 4
 		var shades := [rng.randf_range(-0.1, 0.06), rng.randf_range(-0.1, 0.06)]
-		for y in range(row * 8, row * 8 + 8):
-			for x in COURSE_PX:
-				var xs := (x + shift) % COURSE_PX
+		for y in range(row * 8 * n, (row + 1) * 8 * n):
+			for x in px:
+				var xs := (x + shift) % px
 				var c: Color
-				if y == row * 8 or xs % 8 == 0:
+				if y - row * 8 * n < line or xs % (8 * n) < line:
 					c = mortar
 				else:
-					var k: float = shades[xs / 8] + rng.randf_range(-0.04, 0.04)
+					var k: float = shades[xs / (8 * n)] + rng.randf_range(-0.04, 0.04)
 					c = base.lightened(k) if k > 0.0 else base.darkened(-k)
 				img.set_pixel(x, y, c)
 	img.generate_mipmaps()

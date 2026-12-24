@@ -169,6 +169,7 @@ func _dress(m: StandardMaterial3D, grain: Texture2D) -> void:
 ## square like the mechs' (their armor: ~10 cm blocks; Redwood bark 15 cm, user T355). Was a
 ## 128 px smooth noise at ~1.6 cm a texel, filtered: a blur.
 const GRAIN_N := 32
+const FineTexels := preload("res://scripts/FineTexels.gd")
 const OBSTACLE_TEXEL_M := 0.12
 const FLOOR_TEXEL_M := 0.25
 const GRAIN_SHADES := [0.74, 0.83, 0.92, 1.0]  # obstacles: the old grain's 0.72-1 ramp
@@ -198,6 +199,7 @@ static func pixel_grain(seed: int, shades: Array = GRAIN_SHADES) -> ImageTexture
 			var v := clampf(lerpf(top, bot, ty) + rng.randf_range(-0.18, 0.18), 0.0, 0.999)
 			var k: float = shades[int(v * shades.size())]
 			img.set_pixel(x, y, Color(k, k, k))
+	img = FineTexels.refine(img, seed)
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 

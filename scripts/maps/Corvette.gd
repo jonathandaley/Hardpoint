@@ -76,6 +76,7 @@ func _panel_texture(base: Color, seam: Color) -> ImageTexture:
 	for e in [8, 56]:  # vents / fastener rows
 		for i in range(12, 52, 4):
 			img.set_pixel(i, e, seam)
+	img = FineTexels.grain(img)
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
