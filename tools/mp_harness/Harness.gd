@@ -50,7 +50,6 @@ var _lobby_wait: bool = false  # T159: server enters Lobby only after client ack
 # T147: HUD layout dumps at these ticks (from override); scenario "hud_dump_ticks".
 var _hud_ticks: Array = []
 var _hud_file_started: bool = false  # first dump truncates (reruns into the same dir)
-var _live_logged: bool = false  # T162: server prints the sync tick it went live (all clients in)
 # T152 soak: perf/leak samples every 600 ticks; server ends the run 300 ticks after match end.
 var _perf_next: int = -1
 var _match_end_frame: int = -1
@@ -111,6 +110,11 @@ func _ready() -> void:
 	if String(peers.get(_sync_role(), {}).get("skills", "")) == "random":
 		_random_skills()
 	Game.match_ended_mp.connect(_on_match_ended_mp)
+	Game.mp_went_live.connect(func() -> void:  # T162: the sync tick the server went live (all clients in)
+		var at := Engine.get_physics_frames()
+		for _i in 2:  # a slow host goes live as its Arena comes in: the sync clock starts with the first logged tick
+			await get_tree().physics_frame
+		print("[Harness] live at sync tick %d" % maxi(0, at - int(Game.get("_sync_start_frame")))))
 	if _scenario.get("dedicated", false) and _role == "server":
 		# T204: the real --server mode (Game.start_dedicated); clients JOIN through the menus
 		Game.start_dedicated(_port, _scenario.get("server_opts", {}))
@@ -592,15 +596,11 @@ func _check_rejoined() -> void:
 func _process(_delta: float) -> void:
 	if _rejoining:
 		_check_rejoined()
-	if _role == "server" and not _live_logged and Game.mp_live:
-		_live_logged = true
-		print("[Harness] live at sync tick %d" % (Engine.get_physics_frames() - int(Game.get("_sync_start_frame"))))
 	_lobby_tick()
 	if _scenario.get("chaos", false) and _role != "server":
 		_chaos_tick()  # T555
 	if _override_done and _match_n < _matches and not is_instance_valid(_mine):
 		_override_done = false  # T163: match over; bind to the next match's mech
-		_live_logged = false
 		var old := get_node_or_null("ReplayInput")
 		if old != null:
 			old.name = "ReplayInputOld"

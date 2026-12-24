@@ -1498,7 +1498,7 @@ func _maybe_forward_input() -> void:
 		"lob": lob_range,  # T532
 		"tr": tracers_on,  # T551
 	}
-	if not multiplayer.get_peers().has(1) or not Game.server_heard:
+	if not multiplayer.get_peers().has(1) or not Game.server_heard or not Game.host_in:
 		return  # T206: a late joiner's Arena runs a few ticks before its handshake completes; B101: and
 		# we're connected before the server is (B89 order) -- wait for its first snapshot
 	if Time.get_ticks_msec() < Game.harness_mute_input_until:

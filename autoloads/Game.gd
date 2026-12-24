@@ -275,6 +275,7 @@ func disconnect_mp() -> void:
 # roster as "this is an MP match", so a later SP match would spawn as MP).
 func _clear_mp_session() -> void:
 	lobby_hangar = false  # T731
+	host_in = true
 	_mp_return_deadline = 0.0  # a results screen's 30 s must not run on into the next session (it opens the lobby)
 	_mp_return_confirmations.clear()
 	mp_lobby["peers"].clear()
@@ -688,6 +689,7 @@ func _rpc_change_scene(path: String) -> void:
 # while live, so nothing streams into a scene a client hasn't loaded yet or has
 # already left (Godot drops those packets and logs 'Node not found').
 var mp_live: bool = false
+signal mp_went_live
 # T511 (two_matches@bad: a client's reliable match start sat > 5 s behind resends; the await below
 # timed out, went live and streamed into a client with no Arena: "Node not found: Arena"): the
 # unreliable streams go only to clients that have this match's Arena (acked, sent an input to one of
@@ -722,10 +724,33 @@ func server_await_clients(then: Callable, peers = null) -> void:
 	if _await_acks.is_empty():
 		_finish_await()
 		return
-	get_tree().create_timer(5.0, true).timeout.connect(func() -> void:
-		if my_id == _await_id and _await_then.is_valid():
-			push_warning("[Game] transition: no ack from %s after 5 s, continuing" % str(_await_acks))
-			_finish_await())
+	get_tree().create_timer(5.0, true).timeout.connect(_await_timeout.bind(my_id))
+
+func _await_timeout(my_id: int) -> void:
+	if my_id != _await_id or not _await_then.is_valid():
+		return
+	if _await_acks.has(multiplayer.get_unique_id()):  # our own Arena is still loading: no match to go live with
+		get_tree().create_timer(5.0, true).timeout.connect(_await_timeout.bind(my_id))
+		return
+	push_warning("[Game] transition: no ack from %s after 5 s, continuing" % str(_await_acks))
+	_finish_await()
+
+## The host may load slower than its clients (load_arena is async, T752 / T782): it counts as one of the acks itself,
+## and a client holds its input and its start pick until the host's Arena is there -- they went to a node that didn't
+## exist, and the pick was gone for good (the client got squad slot 0).
+signal host_is_in
+var host_in := true  # client: the server's Arena of this match exists (false from the match start until it says so)
+
+func host_arena_in() -> void:  # server, from its Arena
+	_rpc_host_in.rpc()
+	_await_acks.erase(multiplayer.get_unique_id())
+	if _await_acks.is_empty() and _await_then.is_valid():
+		_finish_await()
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_host_in() -> void:
+	host_in = true
+	host_is_in.emit()
 
 func _finish_await() -> void:
 	_await_id += 1
@@ -1065,6 +1090,9 @@ func _cancel_load() -> void:
 	_prebuilt_map = null
 	late_join = null
 	arena_drops = false
+	_await_id += 1  # nor does anyone wait to go live with it
+	_await_acks.clear()
+	_await_then = Callable()
 
 ## T752: the arena is built -- the loading screen stays up till `ready` (the nav bake), then goes. Drops the preloads.
 func arena_built(ready: Callable) -> void:
@@ -1081,8 +1109,11 @@ func _rpc_match_start(map_path: String, roster: Array, match_seed: int, mode: St
 		mp_live = false
 		_left_arena = false  # T729
 		_stream_peers.clear()  # T511: each client streams from its own ack
-		server_await_clients(func() -> void: mp_live = true)
+		server_await_clients(func() -> void:
+			mp_live = true
+			mp_went_live.emit(), Array(multiplayer.get_peers()) + [multiplayer.get_unique_id()])
 	else:
+		host_in = false
 		server_heard = true  # T511: the server sent us this -- it has us connected (B101), so our input may
 		# flow before any snapshot (the snapshots now wait for that input or our ack: no deadlock)
 	_sync_next_match()

@@ -130,6 +130,8 @@ func _ready() -> void:
 		_create_nav_region()
 	match_node.match_ended.connect(_on_match_ended)
 	match_node.start()
+	if multiplayer.is_server():
+		Game.host_arena_in()
 	# MovementLogger: a CSV + a stuck-% analysis per match, never pruned. T389: debug runs
 	# only (the editor binary / project folder), never a shipped release.
 	if not Game.dedicated and OS.is_debug_build():  # T387: not on a server that runs for weeks
@@ -1514,20 +1516,25 @@ func _send_pick(si: int, sp: int) -> void:
 	var my_id := multiplayer.get_unique_id()
 	if _start_pick_open:
 		_close_start_pick()
-		if si == 0 and sp == 0:  # keep the mech you're in, where it stands: the server reveals it (T279)
-			if multiplayer.is_server():
-				_reveal_first(my_id)
-			else:
-				_rpc_keep_first.rpc_id(1)
+		if not Game.host_in:  # the host is still loading: it goes out when there is an Arena to take it
+			Game.host_is_in.connect(_send_start_pick.bind(my_id, si, sp), CONNECT_ONE_SHOT)
 			return
-		if multiplayer.is_server():
-			_process_start_pick(my_id, si, sp)
-		else:
-			_rpc_start_pick.rpc_id(1, si, sp)
+		_send_start_pick(my_id, si, sp)
 	elif multiplayer.is_server():
 		_process_pick_next_mech(my_id, si, sp)
 	else:
 		_rpc_pick_next_mech.rpc_id(1, si, sp)
+
+func _send_start_pick(my_id: int, si: int, sp: int) -> void:
+	if si == 0 and sp == 0:  # keep the mech you're in, where it stands: the server reveals it (T279)
+		if multiplayer.is_server():
+			_reveal_first(my_id)
+		else:
+			_rpc_keep_first.rpc_id(1)
+	elif multiplayer.is_server():
+		_process_start_pick(my_id, si, sp)
+	else:
+		_rpc_start_pick.rpc_id(1, si, sp)
 
 # Server: one swap per peer, only out of an untouched first mech, only early.
 # Slot 0 at another spawn = the same mech, moved (retire + respawn, no life lost).
