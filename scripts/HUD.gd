@@ -244,16 +244,23 @@ func tracer_notice(on: bool) -> void:
 		_tracer_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 		_tracer_label.offset_top = -78.0
 		_tracer_label.offset_bottom = -60.0
-		_tracer_label.offset_left = -80.0
-		_tracer_label.offset_right = 80.0
-		_tracer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_tracer_label.add_theme_font_size_override("font_size", 14)
 		add_child(_tracer_label)
+	_beside_mech(_tracer_label)
 	_tracer_label.text = "TRACERS ON" if on else "TRACERS OFF"
 	_tracer_label.modulate = Color(1.0, 0.85, 0.35, 1.0) if on else Color(0.7, 0.7, 0.7, 1.0)
 	var tw := _tracer_label.create_tween()
 	tw.tween_interval(1.2)
 	tw.tween_property(_tracer_label, "modulate:a", 0.0, 0.4)
+
+## A short message goes beside our own mech, not over it: right of it, or left of it when it stands on the right (the
+## left shoulder's view).
+const BESIDE_PX := 90.0  # from the middle of the screen
+func _beside_mech(l: Label) -> void:
+	var left := Game.shoulder == -1.0
+	l.offset_left = -310.0 if left else BESIDE_PX
+	l.offset_right = -BESIDE_PX if left else 310.0
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if left else HORIZONTAL_ALIGNMENT_LEFT
 
 func spawn_picker_open() -> bool:  # T677
 	return not _spawn_ui.is_empty()
@@ -1325,16 +1332,18 @@ func pickup_toast(text: String, color: Color) -> void:
 		_toast.add_theme_font_size_override("font_size", 16)
 		_toast.add_theme_constant_override("outline_size", 4)
 		_toast.add_theme_color_override("font_outline_color", Color.BLACK)
-		_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_toast.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		_toast.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		_toast.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 		_toast.offset_top = -120.0
 		_toast.offset_bottom = -96.0
-		_toast.offset_left = -200.0
-		_toast.offset_right = 200.0
 		_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_toast)
+	_beside_mech(_toast)
 	_toast.text = text
-	_toast.add_theme_color_override("font_color", color)
+	_toast.offset_top = -120.0  # a longer one before it grew it upward
+	_toast.add_theme_color_override("font_color", color.lightened(0.35) if color.get_luminance() < 0.5 else color)  # DAMAGE's red
 	_toast.modulate.a = 1.0
 	var tw := _toast.create_tween()
 	tw.tween_interval(TOAST_S * 0.6)
