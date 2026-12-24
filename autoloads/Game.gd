@@ -266,6 +266,7 @@ func disconnect_mp() -> void:
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	_cancel_load()
 	_clear_mp_session()
 	_session_stop()
 
@@ -532,7 +533,9 @@ func _on_mp_auth(id: int, data: PackedByteArray) -> void:
 			loadout["map_def"] = md
 		if test_late_ready_delay_s > 0.0:  # T557 test seam: a slow late-join load (a big map on a weak PC)
 			await get_tree().create_timer(test_late_ready_delay_s).timeout
-		load_arena.call_deferred()  # T752
+		(func() -> void:
+			if late_join != null:  # else the server was lost meanwhile (_cancel_load)
+				load_arena()).call_deferred()  # T752
 		return
 	mp_refused_reason = text
 	_leave_server.call_deferred()  # not from inside the multiplayer poll
@@ -615,6 +618,7 @@ func _on_mp_peer_disconnected(id: int) -> void:
 
 func _on_mp_connection_failed() -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	_cancel_load()
 	_clear_mp_session()
 	_session_stop()
 	mp_join_failed.emit()
@@ -629,6 +633,7 @@ func _leave_server() -> void:
 	if mp != null and mp.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED:
 		mp.close()  # refused (still mid-handshake); a lost host's peer is already down
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	_cancel_load()
 	_clear_mp_session()
 	_session_stop()
 	mp_server_lost.emit()
@@ -693,6 +698,7 @@ func stream_peers() -> Array:
 	var ws := multiplayer.multiplayer_peer as WebSocketMultiplayerPeer
 	return Array(multiplayer.get_peers()).filter(func(p): return _stream_peers.has(p) and \
 		(ws == null or ws.get_peer(p) == null or ws.get_peer(p).get_ready_state() == WebSocketPeer.STATE_OPEN))
+var test_load_delay_s := 0.0  # test seam: the harness (peer "load_delay_s") holds this peer's arena load -- a slow PC
 var _await_acks: Array = []
 var _await_then: Callable = Callable()
 var _await_id: int = 0
@@ -952,6 +958,8 @@ func load_arena() -> void:
 		loading.call("set_step", 0.75, "BUILDING THE MAP")
 	await get_tree().process_frame  # draw that before the build's long frame
 	await get_tree().process_frame
+	if test_load_delay_s > 0.0:
+		await get_tree().create_timer(test_load_delay_s, true).timeout
 	if my_load != _arena_loads:
 		return
 	if arena_packed != null:
@@ -1024,6 +1032,20 @@ func take_arena_drops() -> bool:
 	return d
 
 var force_drops := false  # probe seam: the next arenas drop whatever made them
+
+## The session ended (host lost, join failed, we left): a match still loading must not open any more -- its roster is
+## gone, so its Arena came up as a single-player match over the title -- nor a dead late join's state wait for the next.
+func _cancel_load() -> void:
+	_arena_loads += 1
+	if is_instance_valid(loading):
+		loading.queue_free()
+	loading = null
+	_preloaded.clear()
+	if is_instance_valid(_prebuilt_map):
+		_prebuilt_map.free()
+	_prebuilt_map = null
+	late_join = null
+	arena_drops = false
 
 ## T752: the arena is built -- the loading screen stays up till `ready` (the nav bake), then goes. Drops the preloads.
 func arena_built(ready: Callable) -> void:

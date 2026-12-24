@@ -1,0 +1,17 @@
+{
+  "name": "host_lost_loading",
+  "seed": 5657,
+  "port": 8949,
+  "map_path": "res://resources/maps/MathTemple.tres",
+  "mech": "res://resources/mechs/Hippogriff.tres",
+  "duration_ticks": 1200,
+  "oracles": ["peer_closed", "crash_scan", "log_flood"],
+  "actions": [{"tick": 30, "peer": "server", "action": "kill_client"}],
+  "lost_check_ticks": 600,
+  "no_match_peers": ["client_1"],
+  "_comment": "The host process is SIGKILLed ~5.5 s into the match while client_1 is still behind its loading screen (load_delay_s 9: a slow PC). The client must land on the title and stay there: before, its load ran on and opened a single-player match over the title. Judged 10 s after the loss (lost_check_ticks), past the end of the load.",
+  "peers": {
+    "server": {"input": {"keyframes": [{"tick": 0, "move": [0, 0], "look": [0.0, 0.0]}]}},
+    "client_1": {"load_delay_s": 9.0, "input": {"keyframes": [{"tick": 0, "move": [0, 0], "look": [0.0, 0.0]}]}}
+  }
+}

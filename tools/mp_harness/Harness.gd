@@ -89,6 +89,11 @@ func _ready() -> void:
 	Game.harness_drop_pods = bool(_scenario.get("drop_pods", false))  # T754: scripted runs normally skip the drop pods
 	Game.harness_client_nav = _role != "server" and bool(_scenario.get("peers", {}).get(_sync_role(), {}).get("bot", false))  # T555: bake while loading
 	Game.test_late_ready_delay_s = float(_scenario.get("peers", {}).get(_sync_role(), {}).get("late_ready_delay_s", 0.0))  # T557
+	Game.test_load_delay_s = float(_scenario.get("peers", {}).get(_sync_role(), {}).get("load_delay_s", 0.0))
+	if Game.test_load_delay_s > 0.0 or _scenario.has("lost_check_ticks"):  # it sits on the title past TitleScreen.IDLE_S: no reel (an arena of its own)
+		Game.settings["cinematics"] = false
+		if get_tree().current_scene != null:
+			get_tree().current_scene.set("_reel", null)
 	var peers: Dictionary = _scenario.get("peers", {})
 	_expected_clients = 0
 	for k in peers:
@@ -209,7 +214,7 @@ func _quit_with_server() -> void:
 	# never connects, so multiplayer.server_disconnected never fires for it)
 	Game.mp_server_lost.connect(func() -> void:
 		print("[Harness] server gone, quitting (%s)" % _role)
-		for _i in 90:  # B144: physics ticks (1.5 s), not uncapped headless process frames -- those
+		for _i in maxi(90, int(_scenario.get("lost_check_ticks", 0))):  # B144: physics ticks (1.5 s), not uncapped headless process frames -- those
 			await get_tree().physics_frame  # ran out before a deadline ~35 ticks away (2 / 12 red)
 		if _quitting:  # B124: our own deadline came first and is settling -- it routed us, not the loss
 			return
