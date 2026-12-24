@@ -20,8 +20,9 @@ func _do_fire() -> void:
 	var aim_result := space.intersect_ray(aim_query)
 	var aim_point: Vector3 = aim_result.position if aim_result \
 		else cam.global_position + cam_fwd * range
-	if (aim_point - global_position).dot(cam_fwd) <= 0.0:
-		aim_point = global_position + cam_fwd * range
+	var from := shot_origin()
+	if (aim_point - from).dot(cam_fwd) <= 0.0:
+		aim_point = from + cam_fwd * range
 
 	var proj := PROJECTILE_SCENE.instantiate() as Projectile
 	proj.damage = damage
@@ -39,10 +40,10 @@ func _do_fire() -> void:
 	proj.missile_look = true  # T692
 	proj.on_hit = func(body, pos): _emit_hit_if_visible(body, pos, true)
 	get_tree().current_scene.add_child(proj)
-	proj.global_transform = Transform3D(Basis(), global_position).looking_at(aim_point)
+	proj.global_transform = Transform3D(Basis(), from).looking_at(aim_point)
 	# T258: clients saw no missiles at all (this override skipped ProjectileGun's ghost send).
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
-		rpc_fx(&"_rpc_spawn_ghost", [global_position, proj.global_transform.basis,
+		rpc_fx(&"_rpc_spawn_ghost", [from, proj.global_transform.basis,
 			proj.speed, proj.lifetime, proj.team, proj.tracer])  # T462, T551
 
 func damage_range() -> Vector2:  # T538: splash alone (a near miss) .. direct + splash

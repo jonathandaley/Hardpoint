@@ -36,6 +36,7 @@ func _do_fire() -> void:
 	var aim_dist: float = cam.global_position.distance_to(center_result.position) \
 		if center_result else r
 
+	var from := shot_origin()
 	var ghost_aims: Array = []  # audit #15: pellet aim points for the client ghost broadcast
 	for _i in pellet_count:
 		var pellet_fwd := cam_fwd
@@ -60,7 +61,7 @@ func _do_fire() -> void:
 		proj.on_hit = func(body, pos): _emit_hit_if_visible(body, pos, true)
 		proj.smoke_trail = proj.smoke_trail and _i % SMOKE_EVERY == 0  # T330
 		get_tree().current_scene.add_child(proj)
-		proj.global_transform = Transform3D(Basis(), global_position).looking_at(aim_point)
+		proj.global_transform = Transform3D(Basis(), from).looking_at(aim_point)
 		ghost_aims.append(aim_point)
 	VFX.casing(self, true)  # T263: one shell per blast, not per pellet
 	# Audit #15: pellets were server-only; remote peers saw nothing. One RPC per
@@ -73,6 +74,7 @@ func _rpc_pellet_ghosts(aim_points: Array) -> void:
 	if not is_inside_tree() or multiplayer.is_server():  # V50 / B130: a straggler for a node already out of the tree
 		return
 	VFX.casing(self, true)  # T263
+	var from := shot_origin()
 	for i in aim_points.size():
 		var ap = aim_points[i]
 		var ghost := PROJECTILE_SCENE.instantiate() as Projectile
@@ -81,7 +83,7 @@ func _rpc_pellet_ghosts(aim_points: Array) -> void:
 		ghost.speed = projectile_speed
 		ghost.lifetime = range / projectile_speed
 		get_tree().current_scene.add_child(ghost)
-		ghost.global_transform = Transform3D(Basis(), global_position).looking_at(ap)
+		ghost.global_transform = Transform3D(Basis(), from).looking_at(ap)
 
 func damage_range() -> Vector2:  # T538: every pellet hits, far (max range) to point blank
 	return Vector2(damage_far, damage_close) * pellet_count

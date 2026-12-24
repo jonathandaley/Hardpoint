@@ -35,13 +35,13 @@ func _do_fire() -> void:
 	proj.on_hit = func(body, pos): _emit_hit_if_visible(body, pos, true)
 
 	get_tree().current_scene.add_child(proj)
-	var fwd_point := global_position - global_transform.basis.z
-	proj.global_transform = Transform3D(Basis(), global_position).looking_at(fwd_point)
+	var from := shot_origin()
+	proj.global_transform = Transform3D(Basis(), from).looking_at(from - global_transform.basis.z)
 
 	# T100: broadcast ghost to clients when server in MP.
 	var target_path: NodePath = lock_target.get_path() if is_instance_valid(lock_target) else NodePath("")
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
-		_rpc_spawn_ghost.rpc(global_position, proj.global_transform.basis,
+		_rpc_spawn_ghost.rpc(from, proj.global_transform.basis,
 			proj.speed, proj.lifetime, proj.team, arc_time, arc_up_blend, turn_rate, target_path)
 
 @rpc("authority", "reliable")

@@ -137,7 +137,7 @@ func _do_fire() -> void:
 	var target_pos: Vector3 = target.call("center_mass") if target.has_method("center_mass") else target.global_position + Vector3(0, 1.0, 0)  # T319
 
 	var space := get_world_3d().direct_space_state
-	var query := PhysicsRayQueryParameters3D.create(global_position, target_pos)
+	var query := PhysicsRayQueryParameters3D.create(shot_origin(), target_pos)
 	# T299 (user 2026-11-06: "make sure arc hits the mech that it's locked onto, not the first in its
 	# path"): other mechs (and their shields) don't block the bolt; walls and the target's own shield do.
 	var ex: Array = owner_mech.get_exclude_rids()

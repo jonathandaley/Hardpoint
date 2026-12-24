@@ -1532,6 +1532,7 @@ func _muzzle_line_clear(bot_mech: Node3D, w: Node, aim_p: Vector3) -> bool:
 	if c[0] <= 0:
 		var mz = w.get("muzzle_local")
 		var from: Vector3 = (w as Node3D).to_global(mz) if mz is Vector3 else (w as Node3D).global_position
+		from = w.call("shot_origin", from)  # a barrel in a wall sees nothing of it (a ray from inside doesn't hit)
 		var q := PhysicsRayQueryParameters3D.create(from, aim_p)
 		q.exclude = bot_mech.get_exclude_rids()
 		var hit := bot_mech.get_world_3d().direct_space_state.intersect_ray(q)

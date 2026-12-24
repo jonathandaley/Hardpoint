@@ -109,7 +109,7 @@ func _do_fire() -> void:
 	var aq := PhysicsRayQueryParameters3D.create(cam.global_position, cam.global_position + cam_fwd * (range + 20.0))
 	aq.exclude = ex
 	var ah := space.intersect_ray(aq)
-	var from := global_position
+	var from := shot_origin()
 	var aim: Vector3 = ah.position if not ah.is_empty() else cam.global_position + cam_fwd * (range + 20.0)
 	var fwd := (aim - from).normalized()
 	var cos_cone := cos(deg_to_rad(cone_deg))

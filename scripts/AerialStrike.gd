@@ -64,13 +64,13 @@ func _spawn_rocket(lock_target: Node3D) -> void:
 
 	get_tree().current_scene.add_child(proj)
 	_last_rocket = proj  # T521: Swarm arms its split on it
-	var fwd_point := global_position - global_transform.basis.z
-	proj.global_transform = Transform3D(Basis(), global_position).looking_at(fwd_point)
+	var from := shot_origin()
+	proj.global_transform = Transform3D(Basis(), from).looking_at(from - global_transform.basis.z)
 	# Audit #20: rockets were invisible to clients (same family as #15); ghost
 	# broadcast mirrors RocketLauncher's NodePath pattern (audit #8).
 	var target_path: NodePath = lock_target.get_path() if is_instance_valid(lock_target) else NodePath("")
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
-		_rpc_spawn_ghost.rpc(global_position, proj.global_transform.basis,
+		_rpc_spawn_ghost.rpc(from, proj.global_transform.basis,
 			proj.speed, proj.lifetime, proj.team, arc_time, arc_up_blend, turn_rate,
 			jitter, target_path)
 
