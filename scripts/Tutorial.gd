@@ -169,6 +169,9 @@ func _ready() -> void:
 	_buttons.alignment = BoxContainer.ALIGNMENT_END
 	box.add_child(_buttons)
 	if not Game.has_meta("tutorial_loadout"):  # the player's own picks, back when the tutorial ends
+		if Game.loadout.has("sp_map_def"):  # T670: their map pick, kept aside by a gauntlet / quick match: setup_sp_match would fly the drill there
+			Game.loadout["map_def"] = Game.loadout["sp_map_def"]
+			Game.loadout.erase("sp_map_def")
 		Game.set_meta("tutorial_loadout", {"team_size": Game.loadout.get("team_size", 1), "mode": Game.loadout.get("mode", "beacons"),
 			"sp_bots": Game.loadout.get("sp_bots"), "map_def": Game.loadout.get("map_def")})
 	_show_step()

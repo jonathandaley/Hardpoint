@@ -3,7 +3,8 @@ extends Node
 # timed cutoff, just a banner reading (ESC TO EXIT). It should exit automatically if the enemy dies, though."):
 # in the hangar a mech's (i) box shows TRY IT; a real click on it starts that mech's drill in the arena, flying that
 # mech; the drill shows (ESC TO EXIT), doesn't finish on its own (hits / time), and leaves for the hangar when its
-# target dies.
+# target dies. Audit 2026-12-24: after a quick match the drill flies on its own map, not the single-player pick, and
+# that pick is still there afterwards.
 
 const PATH := "res://resources/mechs/Eiger.tres"
 
@@ -111,7 +112,10 @@ func _ready() -> void:
 		if txt == "" or not txt.ends_with(".") or txt[-2] in "0123456789":
 			_fail("%s's drill ability line reads \"%s\"" % [path.get_file(), txt])
 			return
-	# Esc leaves a weapon drill for the hangar
+	# Esc leaves a weapon drill for the hangar (started after a quick match on Badlands; the single-player pick: Quarry)
+	Game.loadout["map_def"] = load("res://resources/maps/Quarry.tres")
+	Game.setup_sp_match("", ["res://resources/maps/Badlands.tres", "beacons"])
+	Game._clear_mp_session()
 	T.start_drill(T.drill_weapon(load("res://scripts/Lobby.gd").WEAPON_CATALOG[0]))
 	var in_arena := false
 	for i in 600:
@@ -120,6 +124,7 @@ func _ready() -> void:
 		if s != null and s.scene_file_path == "res://scenes/arena/Arena.tscn" and s.get("player_mech") != null:
 			in_arena = true
 			break
+	var on_map := String(get_tree().current_scene.get("_map").scene_file_path) if in_arena else ""
 	for i in 20:
 		await get_tree().physics_frame
 	var esc := InputEventAction.new()
@@ -135,6 +140,11 @@ func _ready() -> void:
 			break
 	if not in_arena or not home:
 		_fail("Esc in a weapon drill didn't go back to the hangar (reached arena %s; paused %s)" % [str(in_arena), str(get_tree().paused)])
+		return
+	await get_tree().process_frame
+	var pick: Resource = Game.loadout.get("sp_map_def", Game.loadout.get("map_def"))
+	if on_map != "res://scenes/maps/MathTemple.tscn" or pick == null or pick.resource_path != "res://resources/maps/Quarry.tres":
+		_fail("after a quick match the drill ran on %s and the single-player map pick became %s" % [on_map, pick.resource_path if pick != null else "none"])
 		return
 	print("[probe] tryit_mech done (Eiger drill: banner, kept going, home on the kill; every mech's ability line; Esc exits)")
 	get_tree().quit(0)
