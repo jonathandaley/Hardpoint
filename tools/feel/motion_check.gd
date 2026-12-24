@@ -873,6 +873,7 @@ func _seq_landings() -> void:
 					if s >= home:  # as Arena._spawn_one_mech turns it
 						var foe: Vector3 = a.get("_map").spawn_points(1 - team)[0]
 						yaw = rad_to_deg(atan2(-(foe.x - base.x), -(foe.z - base.z)))
+					(a.get("player_mech") as Node3D).rotation.y = deg_to_rad(yaw)
 					var pod := DropPod.new(a.get("player_mech"), 3.0, false, false)
 					a.add_child(pod)
 					pod.set("_land", at)

@@ -26,7 +26,7 @@ const RIDER_SHAKE_MAX := 0.07  # rad: its pilot, a lot
 const RIDER_SHAKE_S := 0.4
 # T787 (user 2026-12-16: "Seeing all the pods would be cool ... You currently can only see one other"; "make the camera
 # transition from pod to mech smoother -- it currently jumps. Also the camera transition from looking at the side of the
-# ship to following the pod."): the ride camera hangs behind and above the pod, facing the map's middle at a shallow
+# ship to following the pod."): the ride camera hangs behind and above the pod, facing the mech's way at a shallow
 # angle -- the team's line of pods beside it, the other team's across the map; near the ground it eases down behind
 # the mech, and once in play glides into the mech's own camera (HANDOVER_S). The launch bay view fades into the ride.
 const RIDE_BACK := 30.0
@@ -55,7 +55,7 @@ var _landed := false
 var _whooshed := false
 var _shake := 0.0
 var _weight := 0.5  # 0 light .. 1 heavy (max health 175 .. 1000)
-var _toward := Vector3.ZERO  # flat, from the landing spot toward the map's middle (the way the mech faces)
+var _toward := Vector3.ZERO  # flat, the way the mech faces
 var _handover: Camera3D = null
 var _ho_t := 0.0
 var _ho_from := Transform3D()
@@ -299,11 +299,13 @@ func _finish_handover() -> void:
 		_handover.make_current()
 	_handover = null
 
+## The way its mech faces, flat (HUMAN_FOUND 2026-12: "the starting view is not always aligned with how it'll end
+## (middle beacon spawn point looking back toward his own side ...)"): toward the map's middle from a home spawn, the
+## enemy's base from a beacon (T496) -- the ride looked at the middle from everywhere.
 func _ride_toward() -> Vector3:
-	var m := get_tree().get_first_node_in_group("map_scene")
-	var c: Vector2 = m.get("center") if m != null else Vector2.ZERO
-	var d := Vector3(c.x - _land.x, 0.0, c.y - _land.z)
-	return d.normalized() if d.length() > 1.0 else Vector3.FORWARD
+	var d := -mech.global_basis.z
+	d.y = 0.0
+	return d.normalized() if d.length() > 0.01 else Vector3.FORWARD
 
 func _exit_tree() -> void:
 	if _handover != null:
