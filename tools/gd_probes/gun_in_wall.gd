@@ -93,10 +93,14 @@ func _shot(s: Node3D, t: Node3D, gun: String, at: Vector3, aim := true, ticks :=
 	var sh: Node = t.get("_shield")
 	var s0: float = sh.get("shield_hp")
 	w.call("_do_fire")
-	for k in ticks:
+	var left := ticks
+	while left > 0:
 		t.global_position = p0
 		t.set("velocity", Vector3.ZERO)
 		await _t(1)
+		left -= 1
+		if float(t.get("health")) < h0 or float(sh.get("shield_hp")) < s0:
+			left = mini(left, 10)  # it landed: only the rest of the volley to wait for (the suite's 20000 frames ran out)
 	t.set("burn_s", 0.0)
 	cam.rotation = Vector3.ZERO
 	return Vector2(h0 - float(t.get("health")), s0 - float(sh.get("shield_hp")))

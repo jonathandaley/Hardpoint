@@ -19,7 +19,7 @@ func _ready() -> void:
 	# audit 2026-12-24: CINEMATICS was in neither the save nor the load -- every setting survives a restart
 	for k in Game.setting_defaults:
 		var d = Game.setting_defaults[k]
-		var other = "left" if k == "view" else (not d if d is bool else (3 if d is int else 0.5 * float(d)))
+		var other = "left" if k == "view" else 4 if k == "texel_detail" else (not d if d is bool else (3 if d is int else 0.5 * float(d)))
 		Game.settings[k] = other
 		Game.save_settings()
 		Game.settings[k] = d

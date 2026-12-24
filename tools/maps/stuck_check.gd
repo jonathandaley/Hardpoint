@@ -31,6 +31,13 @@ class Walker extends "res://scripts/InputSource.gd":
 	func get_move_direction() -> Vector2:
 		return dir
 
+## The navmesh reaches the map on a worker thread some ms after it is baked (region + map async iterations, seen 159 ms
+## under load): waits for the first path a -> b by the clock, not a few frames. A map with no such path costs 10 s.
+static func nav_ready(tree: SceneTree, nav: RID, a: Vector3, b: Vector3) -> void:
+	var t0 := Time.get_ticks_msec()
+	while NavigationServer3D.map_get_path(nav, a, b, true).is_empty() and Time.get_ticks_msec() - t0 < 10000:
+		await tree.physics_frame
+
 static func run(arena: Node, spacing: float, mech_path := "res://resources/mechs/Hippogriff.tres", extra: Array = []) -> Dictionary:
 	var tree: SceneTree = arena.get_tree()
 	var region: NavigationRegion3D = arena.get("_nav_region")
@@ -42,6 +49,7 @@ static func run(arena: Node, spacing: float, mech_path := "res://resources/mechs
 		await tree.physics_frame
 	var map: Node = arena.get("_map")
 	var nav: RID = arena.get_world_3d().navigation_map
+	await nav_ready(tree, nav, arena.spawn_points(0)[0], tree.get_nodes_in_group("beacons")[0].global_position)
 	var md_map = Game.loadout.get("map_def")
 	var out := {"map": String(md_map.map_name) if md_map != null else String(map.name), "unreached": [], "stuck": [],
 		"islands": [], "tested": 0}

@@ -125,6 +125,8 @@ func _ready() -> void:
 		_fail("navmesh baked 0 polygons (B67)")
 	else:
 		var map: RID = arena.get_world_3d().navigation_map
+		await preload("res://tools/maps/stuck_check.gd").nav_ready(get_tree(), map, a3.global_position,
+			get_tree().get_nodes_in_group("beacons")[0].global_position)
 		for bcn in get_tree().get_nodes_in_group("beacons"):
 			var path := NavigationServer3D.map_get_path(map, a3.global_position, bcn.global_position, true)
 			if path.is_empty() or path[path.size() - 1].distance_to(bcn.global_position) > 2.0:
