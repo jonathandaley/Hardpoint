@@ -14,6 +14,7 @@ var _reload: bool = false
 var _ability: bool = false
 var ability_seq := 0  # T790: the packet the newest ability press came in
 var _last_presses: Array = [0, 0, 0, 0, 0, 0]  # T158: last cumulative counts seen
+var mid_life := false  # takes over a mech whose owner's counts run on (Arena.hand_back): the first packet's are old presses
 
 func push_input(payload: Dictionary, seq := 0) -> void:
 	# V41 / V61: every field is a client's claim -- wrong type = ignored, values bounded
@@ -39,6 +40,9 @@ func push_input(payload: Dictionary, seq := 0) -> void:
 	for i in 6:
 		if typeof(c[i]) != TYPE_INT:
 			return  # V41: malformed, drop the whole update
+	if mid_life:
+		mid_life = false
+		_last_presses = c.map(func(k: int) -> int: return clampi(k, 0, 1 << 30))
 	for i in 6:
 		var n: int = clampi(c[i], 0, 1 << 30) - int(_last_presses[i])
 		if n <= 0:

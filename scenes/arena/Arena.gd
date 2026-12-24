@@ -1129,6 +1129,9 @@ func hand_back(pid: int) -> void:
 	_disconnected_peers.erase(pid)
 	_held.erase(Game.peer_token(pid))
 	_restore_input(rp, pid)
+	var net_input := rp.get("input_source") as NetworkInputSource
+	if net_input != null:  # null: no live mech to give back
+		net_input.mid_life = true  # else every press of this life ran again at once
 	print("[Arena] peer %d is back: its mech is its own again" % pid)
 
 func _on_mp_match_ended(winner_team: int, stats: Array) -> void:
