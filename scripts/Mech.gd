@@ -661,6 +661,8 @@ static func _owning_mech(n: Node) -> Node:
 
 # T96: damage chokepoint; T103 will add server-side validation here.
 func request_damage(amount: float, source: Node3D = null) -> void:
+	if get_meta("staged", false):
+		return  # T754: in its drop pod it isn't in play -- blasts reach mechs by distance, not by collision (self-destruct and the fall go straight to _apply_damage)
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server() and source != null:
 		# T412: a weapon whose hits vary (arc by range, Patience by charge) states its max_damage
 		var max_dmg: float = source.get("max_damage") if "max_damage" in source else (source.get("damage") if "damage" in source else amount)
@@ -1976,7 +1978,7 @@ var _burn_sync_frame := -1000
 var _burn_fx: CPUParticles3D
 
 func ignite(secs: float, dps: float, source: Node3D) -> void:
-	if health <= 0.0 or is_dead:
+	if health <= 0.0 or is_dead or get_meta("staged", false):
 		return
 	_burn_dps = dps if burn_s <= 0.0 else maxf(_burn_dps, dps)
 	_burn_src = source
@@ -2054,7 +2056,7 @@ static var _frost_rng := RandomNumberGenerator.new()  # cosmetic; keeps the glob
 
 ## Server: a RIME tick reached this mech -- `add` more frost (capped at 1), held `hold` s before it thaws.
 func frost(add: float, hold: float) -> void:
-	if health <= 0.0 or is_dead:
+	if health <= 0.0 or is_dead or get_meta("staged", false):
 		return
 	if _energy_shield != null and _energy_shield.get("_active") and float(_energy_shield.get("shield_hp")) > 0.0:
 		return  # T682: the shield takes it
@@ -2173,7 +2175,7 @@ func _stomp_land() -> void:
 	if is_dead or health <= 0.0:
 		return
 	for m in get_tree().get_nodes_in_group("mechs"):
-		if m == self or m.get("team") == team or m.get("is_dead") or float(m.get("health")) <= 0.0:
+		if m == self or m.get("team") == team or m.get("is_dead") or float(m.get("health")) <= 0.0 or m.get_meta("staged", false):
 			continue
 		var d: float = m.global_position.distance_to(global_position)
 		if d > STOMP_R:

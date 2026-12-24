@@ -19,6 +19,8 @@ func take_damage(amount: float, _source: Node3D = null) -> void:
 	var m := get_parent()
 	while m != null and not m.is_in_group("mechs"):
 		m = m.get_parent()
+	if m != null and m.get_meta("staged", false):
+		return  # its mech is still in the drop pod (Mech.request_damage)
 	if m != null:
 		m.shield_blocked_total += minf(amount, shield_hp)  # T679 balance log
 	shield_hp -= amount
