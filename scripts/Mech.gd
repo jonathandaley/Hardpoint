@@ -101,8 +101,11 @@ var _shake_len := _SHAKE_DURATION  # T478: this shake's length (a stomp shakes l
 var walk_speed: float:
 	# T682: RIME's slow by its frost level. T775 (user 2026-12-16: "Stomp's additional slow should not apply to
 	# avalanche."): the avalanche's freeze (T774) is its only slow -- slow_s now carries just the weakening
-	get: return base_walk_speed * _modifiers.get("walk_speed", 1.0) * terrain_speed * lerpf(1.0, FROST_SLOW_K, frost_lv)
+	get: return _unfrosted_speed() * lerpf(1.0, FROST_SLOW_K, frost_lv)
 var terrain_speed := 1.0  # T225: set by the map each tick (swamp water slows wading mechs)
+
+func _unfrosted_speed() -> float:
+	return base_walk_speed * _modifiers.get("walk_speed", 1.0) * terrain_speed
 
 # ---- T462: respawned mechs and unreliable RPCs ----
 # Net sweep 2026-11-17 (bot_lock@bad, 3 in ~8 runs): "Node not found: Arena/Mech_r2_s1/Torso/
@@ -1585,8 +1588,9 @@ func _handle_movement(delta: float) -> void:
 		return
 	if dir2d == Vector2.ZERO:
 		_desired_move_dir = Vector3.ZERO
-		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 8.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 8.0 * delta)
+		var brake := _unfrosted_speed() * 8.0 * delta  # not walk_speed: frozen solid that is 0 (T771), and it slid on
+		velocity.x = move_toward(velocity.x, 0.0, brake)
+		velocity.z = move_toward(velocity.z, 0.0, brake)
 		return
 	var aim := torso.global_transform.basis
 	var forward := -aim.z
