@@ -194,7 +194,7 @@ func show_spawn_picker(points: Array, rearm := true) -> void:
 	_pointer_screens_changed()  # T497
 
 ## T541: Orbital targeting -- the minimap at the spawn picker's size in the middle, with a banner.
-var _orbital_banner: Label = null
+var _orbital_banner: VBoxContainer = null  # two short lines on top of the map: one long one lay over the health bar
 func orbital_targeting_shown(on: bool, left: int) -> void:
 	if minimap == null:
 		return
@@ -203,8 +203,10 @@ func orbital_targeting_shown(on: bool, left: int) -> void:
 			_orbital_banner.queue_free()
 		_orbital_banner = null
 		minimap.bg_alpha = 0.55
+		minimap.z_index = 0
 		_minimap_corner()
 		return
+	minimap.z_index = STARS_Z + 1  # over the name tags, bars and toasts, as the spawn picker's
 	minimap.set_anchors_preset(Control.PRESET_CENTER)
 	minimap.offset_left = -SPAWN_MAP_PX * 0.5
 	minimap.offset_right = SPAWN_MAP_PX * 0.5
@@ -212,15 +214,26 @@ func orbital_targeting_shown(on: bool, left: int) -> void:
 	minimap.offset_bottom = SPAWN_MAP_PX * 0.5 + 20.0
 	minimap.bg_alpha = 0.85
 	if not is_instance_valid(_orbital_banner):
-		_orbital_banner = Label.new()
-		_orbital_banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-		_orbital_banner.offset_top = 34.0
-		_orbital_banner.offset_bottom = 60.0
-		_orbital_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_orbital_banner.add_theme_font_size_override("font_size", 18)
+		_orbital_banner = VBoxContainer.new()
+		_orbital_banner.set_anchors_preset(Control.PRESET_CENTER)
+		_orbital_banner.offset_left = -SPAWN_MAP_PX * 0.5
+		_orbital_banner.offset_right = SPAWN_MAP_PX * 0.5
+		_orbital_banner.offset_bottom = minimap.offset_top + 2.0
+		_orbital_banner.offset_top = _orbital_banner.offset_bottom - 26.0
+		_orbital_banner.add_theme_constant_override("separation", -4)
+		_orbital_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_orbital_banner.modulate = Color(0.55, 0.9, 1.0)
+		_orbital_banner.z_index = STARS_Z + 1
+		for t in [["", 12], ["ESC / RIGHT-CLICK CANCELS", 9]]:
+			var line := Label.new()
+			line.text = t[0]
+			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			line.add_theme_font_size_override("font_size", t[1])
+			line.add_theme_constant_override("outline_size", 3)
+			line.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+			_orbital_banner.add_child(line)
 		add_child(_orbital_banner)
-	_orbital_banner.text = "ORBITAL STRIKE: CLICK A TARGET%s  -  ESC / RIGHT-CLICK CANCELS" % (
+	(_orbital_banner.get_child(0) as Label).text = "ORBITAL STRIKE: CLICK A TARGET%s" % (
 		"" if left <= 1 else " (%d LEFT)" % left)
 
 ## T551: "TRACERS ON / OFF" for a moment after T.
