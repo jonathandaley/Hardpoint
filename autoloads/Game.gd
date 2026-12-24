@@ -690,6 +690,8 @@ func _rpc_change_scene(path: String) -> void:
 # already left (Godot drops those packets and logs 'Node not found').
 var mp_live: bool = false
 signal mp_went_live
+signal mp_client_in(id: int)  # server: this client's Arena of the running match is built (its ack)
+var _acks_are_arena := false  # server: a transition ack means "in the Arena" (else "back in the lobby")
 # T511 (two_matches@bad: a client's reliable match start sat > 5 s behind resends; the await below
 # timed out, went live and streamed into a client with no Arena: "Node not found: Arena"): the
 # unreliable streams go only to clients that have this match's Arena (acked, sent an input to one of
@@ -767,6 +769,8 @@ func _rpc_transition_ack() -> void:
 		return
 	if not _mp_return_confirmations.has(multiplayer.get_remote_sender_id()):  # T729: not one back in the lobby early
 		_stream_peers[multiplayer.get_remote_sender_id()] = true  # T511: in the new scene (only read while live)
+		if _acks_are_arena:
+			mp_client_in.emit(multiplayer.get_remote_sender_id())
 	_await_acks.erase(multiplayer.get_remote_sender_id())  # V41: unknown sender = no-op
 	if _await_acks.is_empty() and _await_then.is_valid():
 		_finish_await()
@@ -777,6 +781,7 @@ const STREAM_DRAIN_S := 0.3  # B61: > bad-profile jitter (±30 ms) + snapshot in
 # then the server follows.
 func server_change_scene(path: String, to = null) -> void:  # T729: to = these clients only
 	mp_live = false
+	_acks_are_arena = false
 	_stream_peers.clear()  # T511
 	# B61: snapshots/scores ride unreliable ENet channels, the change rides a reliable one;
 	# on a jittery link a snapshot sent just before can land after it, once the client's
@@ -1107,6 +1112,7 @@ func _rpc_match_start(map_path: String, roster: Array, match_seed: int, mode: St
 		# T159: stream nothing until every client has loaded Arena (it acks from Arena._ready);
 		# set up before any ack can arrive.
 		mp_live = false
+		_acks_are_arena = true
 		_left_arena = false  # T729
 		_stream_peers.clear()  # T511: each client streams from its own ack
 		server_await_clients(func() -> void:

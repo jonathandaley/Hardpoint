@@ -869,6 +869,14 @@ func _run_action(a: Dictionary) -> void:
 			_back_to_lobby_early()
 		"mute_input":  # T744: alive but silent -- this client sends no input for `ms` (a loading stall)
 			Game.harness_mute_input_until = Time.get_ticks_msec() + int(a.get("ms", 7000))
+		"mech_report":  # every mech as this peer has it, in snapshot (team list) order -- the start_sync oracle
+			var arena := get_tree().current_scene
+			var rows: Array = [[], []]
+			for t in 2 if arena != null and arena.name == "Arena" else 0:
+				for m in arena.get("_team_mechs")[t]:
+					rows[t].append(null if not is_instance_valid(m) else [String(m.name), m.is_dead, m.get_meta("dropping", false),
+						m.get_meta("staged", false), m.visible, m.is_stealthy, m.collision_layer])
+			print("[Harness] mech_report %s" % JSON.stringify(rows))
 		"mark":  # T556: what F9 does (Game._input -> mark_moment)
 			Game.mark_moment()
 		"end_match":
