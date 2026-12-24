@@ -144,6 +144,14 @@ func _ready() -> void:
 		bad.append("the tank didn't run down (%d -> %d)" % [ammo0, ammo_low])
 	if int(gun.get("ammo")) <= ammo_low:
 		bad.append("the tank didn't refill (%d after, %d at the stop)" % [gun.get("ammo"), ammo_low])
+	# an enemy lined up behind N: N took the tick again for it (the ray to it ends on N)
+	_place(r, n.global_position + fwd * 4.0)
+	await get_tree().physics_frame
+	n.set("burn_s", 0.0)
+	var n0: float = n.get("health")
+	gun.call("_do_fire")
+	if absf(n0 - float(n.get("health")) - float(gun.get("damage"))) > 0.01:
+		bad.append("one tick did %.1f to N with an enemy lined up behind it (want %.1f)" % [n0 - float(n.get("health")), gun.get("damage")])
 	if not bad.is_empty():
 		_fail("; ".join(bad))
 		return

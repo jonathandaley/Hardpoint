@@ -114,6 +114,7 @@ func _do_fire() -> void:
 	var fwd := (aim - from).normalized()
 	var cos_cone := cos(deg_to_rad(cone_deg))
 	var own_team: int = owner_mech.get("team")
+	var in_cone: Array = []
 	for m in get_tree().get_nodes_in_group("mechs"):
 		if m == owner_mech or m.get("team") == own_team or m.get("is_dead") or float(m.get("health")) <= 0.0:
 			continue
@@ -122,12 +123,24 @@ func _do_fire() -> void:
 		var d := to.length()
 		if d > range or d < 0.01 or to.normalized().dot(fwd) < cos_cone:
 			continue
-		var q := PhysicsRayQueryParameters3D.create(from, c)
+		in_cone.append([d, m, c])
+	# nearest first, and each mech (or wall) burned once a tick: every enemy lined up behind another one's ray ends on
+	# the front one, which took the damage again for each
+	in_cone.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var done := {}
+	for e: Array in in_cone:
+		var m: Node = e[1]
+		var q := PhysicsRayQueryParameters3D.create(from, e[2])
 		q.exclude = ex
 		var hit := space.intersect_ray(q)
 		if hit.is_empty():
 			continue
-		_hit(hit, damage)
+		var who: Node = _owner_of(hit.collider)
+		if who == null:
+			who = hit.collider
+		if not done.has(who):
+			done[who] = true
+			_hit(hit, damage)
 		if _owner_of(hit.collider) == m and m.has_method("ignite"):
 			m.call("ignite", burn_s, burn_dps, self)
 
