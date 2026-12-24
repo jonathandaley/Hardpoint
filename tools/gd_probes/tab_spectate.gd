@@ -62,12 +62,22 @@ func _ready() -> void:
 	mine.invincible = false
 	mine.call("_apply_damage", 1e9)
 	for i in 120:
+		var early = arena.get("hud").get("_spectate_label")
+		if float(arena.get("_ride_left")) > 0.1 and early != null and early.visible:
+			_fail("SPECTATING shown during our own death's ride")
+			break
+		await get_tree().physics_frame
+	for i in 60:
 		await get_tree().physics_frame
 	var spec: Camera3D = arena.get("_spec_cam")
 	if spec == null or not spec.current or arena.get("_spectated_mech") == mine:
 		_fail("out of lives, not following a teammate (setup)")
 	else:
 		var first: Node = arena.get("_spectated_mech")
+		var lbl: Label = arena.get("hud").get("_spectate_label")
+		var callsign := String(Game.mp_active_match["roster"][int(first.get("roster_idx"))].get("name", ""))
+		if not lbl.visible or callsign == "" or not lbl.text.ends_with(callsign):
+			_fail("the spectating label reads '%s' (want the pilot, %s)" % [lbl.text, callsign])
 		_tab()
 		for i in 3:
 			await get_tree().process_frame

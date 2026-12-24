@@ -63,6 +63,22 @@ func _ready() -> void:
 	if not near_door or not opened or not faded or is_instance_valid(ls):
 		_fail("loading done: near the door %s, door opened %s, faded %s, screen gone %s (after %.1f s)" % [near_door, opened, faded, not is_instance_valid(ls), t])
 		return
+	# loaded just as a crossing ends: the ship flies on through the zoom (it began its next pass, 90 m away, mid-zoom)
+	fly = load("res://scripts/FrigateView.gd").new("fly")
+	get_tree().root.add_child(fly)
+	fly.set("_t", float(fly.get("CROSS_S")) - 0.2)
+	await get_tree().process_frame
+	var fly_cam := fly.get("_cam") as Camera3D
+	fly.call("zoom_in")
+	var step_max := 0.0
+	for i in 60:
+		var was := fly_cam.position
+		await get_tree().process_frame
+		step_max = maxf(step_max, fly_cam.position.distance_to(was))
+	fly.queue_free()
+	if step_max > 6.0:
+		_fail("the zoom on the bay door jumped %.0f m in a frame" % step_max)
+		return
 	print("[probe] frigate_view: zoom + door + fade, screen gone %.2f s after the load" % t)
 	ls = load("res://scripts/LoadingScreen.gd").new()
 	get_tree().root.add_child(ls)

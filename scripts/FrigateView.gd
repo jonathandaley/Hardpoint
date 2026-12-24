@@ -21,6 +21,7 @@ const OPEN_S := 0.45
 const DOOR_AT := Vector3(-2.06, 0.0, -1.0)  # the bay door's middle on the port flank, ship space
 const CAM_HOME := Vector3(-40.0, -4.0, 0.0)
 var _zoom_t := -1.0
+var _pass := 0.0  # crossings done
 var _leaves: Array[Node3D] = []
 func _init(v := "fly") -> void:
 	view = v
@@ -172,7 +173,9 @@ const CROSS_S := 7.0
 const CROSS_M := 90.0  # its travel each pass (the frame spans ~60 m at the ship)
 
 func _step(t: float) -> void:
-	var u := fmod(t, CROSS_S) / CROSS_S
+	if _zoom_t < 0.0:
+		_pass = floorf(t / CROSS_S)
+	var u := t / CROSS_S - _pass  # zooming in, it flies on: starting its next pass then threw the camera 85 m
 	_ship.position = Vector3(0, 0.8 * sin(t * 0.9), lerpf(CROSS_M * 0.5, -CROSS_M * 0.5, u))
 	_ship.rotation = Vector3(0.03 * sin(t * 0.9 + 0.6), 0.0, 0.04 * sin(t * 0.7))
 	var k := smoothstep(0.0, ZOOM_S, _zoom_t) if _zoom_t >= 0.0 else 0.0

@@ -163,7 +163,10 @@ var _eye := Vector3.INF
 ## First person: the body -- and a gun on the centerline, which the eye sits in -- moves to render layer 20, which
 ## this mech's camera leaves out; side guns stay in view.
 const OWN_BODY_LAYER := 20
+const BODY_HIDE_M := 1.0  # camera arm shorter than this: the camera is about at the eye
+const BODY_GONE_M := 0.35  # going in, the body stays till here
 var _body_hidden := false
+var glide_at_eye := false  # DropPod: its camera, gliding into ours, is about there too
 
 func _hide_own_body(hide: bool) -> void:
 	if hide == _body_hidden:
@@ -287,7 +290,6 @@ func _update_shoulder(delta: float) -> void:
 			Game.settings["view"] = nxt[1]
 			Game.save_settings()
 		shoulder = Game.shoulder
-	_hide_own_body(shoulder == FIRST and camera.current)
 	if shoulder == FIRST:
 		camera_arm.spring_length = move_toward(camera_arm.spring_length, 0.0, delta * 20.0)
 		camera_arm.position = camera_arm.position.move_toward(_eye_local(), delta * 6.0)
@@ -330,6 +332,8 @@ func _process(delta: float) -> void:
 		_update_field_ring()  # T487
 	if owner_peer_id != 0:  # bots keep a centerd camera
 		_update_shoulder(delta)
+		# by where the camera is, not by the view picked: the arm takes 0.25 s in and out (it vanished 5 m from the camera)
+		_hide_own_body(camera_arm.spring_length < (BODY_HIDE_M if _body_hidden else BODY_GONE_M) and (camera.current or glide_at_eye))
 	_tilt_guns()
 	if _shake_timer > 0.0:
 		_shake_timer = maxf(0.0, _shake_timer - delta)
@@ -1079,6 +1083,8 @@ func _physics_process_impl(delta: float) -> void:
 	# server doesn't pause for the pick, so gravity sank it through the floor -- into FALL_KILL_Y on
 	# a slow pick. It waits where it stands.
 	if get_meta("staged", false):
+		if _input_source != null:
+			_handle_look()  # drops it
 		_staged_settle(delta)  # T519: stands on the floor, nothing else
 		return
 
@@ -1604,6 +1610,10 @@ func _handle_wheel() -> void:
 			return
 
 func _handle_look() -> void:
+	if get_meta("staged", false):  # riding its pod: read and dropped, else it all lands at once with the mech
+		_input_source.get_look_delta()
+		_input_source.get_wheel()
+		return
 	# V47 (B38): a remote client's aim arrives absolute; apply it as-is. Deltas over
 	# the lossy _rpc_input channel lost rotation for good, and the server scaled them
 	# by its OWN sensitivity -> server aim drifted from what the client saw.

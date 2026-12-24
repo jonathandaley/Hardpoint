@@ -25,9 +25,9 @@ text = "LOBBY"
 
 [node name="PeerScroll" type="ScrollContainer" parent="."]
 horizontal_scroll_mode = 0
-offset_left = 110.0
+offset_left = 25.0
 offset_top = 48.0
-offset_right = 530.0
+offset_right = 615.0
 offset_bottom = 178.0
 
 [node name="PeerList" type="VBoxContainer" parent="PeerScroll"]

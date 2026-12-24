@@ -26,7 +26,7 @@ const RIDER_SHAKE_MAX := 0.07  # rad: its pilot, a lot
 const RIDER_SHAKE_S := 0.4
 # T787 (user 2026-12-16: "Seeing all the pods would be cool ... You currently can only see one other"; "make the camera
 # transition from pod to mech smoother -- it currently jumps. Also the camera transition from looking at the side of the
-# ship to following the pod."): the ride camera hangs behind and above the pod, facing the map's middle at a shallow
+# ship to following the pod."): the ride camera hangs behind and above the pod, facing the mech's way at a shallow
 # angle -- the team's line of pods beside it, the other team's across the map; near the ground it eases down behind
 # the mech, and once in play glides into the mech's own camera (HANDOVER_S). The launch bay view fades into the ride.
 const RIDE_BACK := 30.0
@@ -34,6 +34,15 @@ const RIDE_UP := 12.0
 const RIDE_AHEAD := 40.0
 const HANDOVER_S := 0.6
 const BAY_FADE_S := 0.35
+# HUMAN_FOUND 2026-12: "Drop pods should fade instead of vanishing." -- and at impact the cap is blown off (it lies with
+# the petals till they fade) and the fire trail burns out: both were gone in one frame
+const REST_S := 1.0  # the open pod lies there this long after control
+const FADE_S := 0.6
+const TRAIL_END_S := 0.25
+const CAP_UP := 11.0   # m/s
+const CAP_SIDE := 8.0
+const CAP_G := 20.0
+const CAP_DOWN_S := 1.4  # it's on the ground
 
 var mech: Node3D
 var secs := 3.0
@@ -48,14 +57,18 @@ var _body: Node3D
 var _trail: MeshInstance3D
 var _pod: Dictionary = {}
 var _shell_m: StandardMaterial3D
+var _trail_m: StandardMaterial3D
+var _cap_side := Vector3.RIGHT
 var _cam: Camera3D
 var _overlay: CanvasLayer
 var _heat: ColorRect
 var _landed := false
+var _lost := false  # its mech died on the way down
+var _clear_t := 0.0  # it starts to fade then
 var _whooshed := false
 var _shake := 0.0
 var _weight := 0.5  # 0 light .. 1 heavy (max health 175 .. 1000)
-var _toward := Vector3.ZERO  # flat, from the landing spot toward the map's middle (the way the mech faces)
+var _toward := Vector3.ZERO  # flat, the way the mech faces
 var _handover: Camera3D = null
 var _ho_t := 0.0
 var _ho_from := Transform3D()
@@ -70,12 +83,14 @@ func _init(m: Node3D, drop_s: float, is_full: bool, is_local: bool) -> void:
 
 func _ready() -> void:
 	_land = mech.global_position
+	mech.connect("died", _on_mech_died)
 	_weight = clampf((float(mech.get("max_health")) - 175.0) / 825.0, 0.0, 1.0)
 	# a full drop falls after its pilot's hangar part; that pilot with CINEMATICS off has no hangar, so the fall fills the time
 	var no_bay := local and not bool(Game.settings.get("cinematics", true))
 	_fall_t0 = LaunchBay.LAUNCH_S if full and not no_bay else 0.0
 	_impact_t = maxf(secs - IMPACT_BEFORE_S, _fall_t0 + 0.5)
 	_height = FULL_H if full else SHORT_H
+	_clear_t = secs + REST_S
 	_build_pod()
 	if local:
 		_cam = Camera3D.new()
@@ -178,6 +193,18 @@ static func set_open(pod: Dictionary, k: float) -> void:
 		(h as Node3D).rotation.z = -OPEN_RAD * e
 	(pod["cap"] as Node3D).visible = k <= 0.01
 
+static var _speckle_tex: ImageTexture
+
+## White, with an even spread of alphas: raising the scissor threshold takes it away speck by speck.
+static func _speckle() -> ImageTexture:
+	if _speckle_tex == null:
+		var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+		var rng := RandomNumberGenerator.new()  # cosmetic
+		for i in 4096:
+			img.set_pixel(i % 64, i / 64, Color(1, 1, 1, rng.randf_range(0.02, 0.98)))
+		_speckle_tex = ImageTexture.create_from_image(img)
+	return _speckle_tex
+
 func _build_pod() -> void:
 	_body = Node3D.new()
 	add_child(_body)
@@ -186,6 +213,13 @@ func _build_pod() -> void:
 	shell_m.emission_enabled = true
 	shell_m.emission = Color(1.0, 0.4, 0.1)
 	shell_m.emission_energy_multiplier = 0.0  # heat glow, set per frame
+	# the fade is pixels dropping out: still an opaque draw (no blending, no sorting), and set up from the start, so no
+	# new shader has to compile mid-fight (ALPHA_HASH does nothing in the Compatibility renderer)
+	shell_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	shell_m.alpha_scissor_threshold = 0.0
+	shell_m.albedo_texture = _speckle()
+	shell_m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	shell_m.uv1_scale = Vector3(1.125, 1.25, 1.0)  # ~0.1 m a speck on a panel
 	_shell_m = shell_m
 	_pod = build_pod(_body, shell_m)
 	_trail = MeshInstance3D.new()
@@ -200,6 +234,7 @@ func _build_pod() -> void:
 	trail_m.albedo_color = Color(1.0, 0.55, 0.15, 0.45)
 	trail_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_trail.material_override = trail_m
+	_trail_m = trail_m
 	_body.add_child(_trail)
 
 func _process(delta: float) -> void:
@@ -224,15 +259,27 @@ func _step(t: float) -> void:
 	var speed := absf(_height * (1.35 - 0.7 * u)) / maxf(_impact_t - _fall_t0, 0.01)  # m/s, -dy/dt
 	var heat := clampf(1.0 - absf(u - 0.45) * 2.0, 0.0, 1.0) if u < 1.0 else 0.0
 	_shell_m.emission_energy_multiplier = heat * 1.2
-	_trail.visible = u < 1.0 and t >= _fall_t0
-	_trail.scale = Vector3(1, clampf(speed * 0.25, 1.0, 40.0), 1)
+	var burn := 1.0 - clampf((t - _impact_t) / TRAIL_END_S, 0.0, 1.0)
+	_trail.visible = burn > 0.0 and t >= _fall_t0
+	_trail.scale = Vector3(1, maxf(clampf(speed * 0.25, 1.0, 40.0) * burn * burn, 0.01), 1)
+	_trail_m.albedo_color.a = 0.45 * burn
 	_trail.position = Vector3(0, POD_H + 1.1 + _trail.scale.y * 0.5, 0)
-	if not _landed and t >= _impact_t:
+	if not _landed and t >= _impact_t and not _lost:
 		_landed = true
 		_impact()
 	if _landed:  # the shells swing open and the mech is seen inside (still out of play till _rpc_land)
 		set_open(_pod, clampf((t - _impact_t) / BURST_S, 0.0, 1.0))
-		if t > secs + 1.5:
+		var cap := _pod["cap"] as Node3D
+		var a := minf(t - _impact_t, CAP_DOWN_S)
+		cap.visible = true
+		cap.position = Vector3(0, maxf(POD_H + 0.55 + CAP_UP * a - 0.5 * CAP_G * a * a, 0.55), 0) + _cap_side * CAP_SIDE * a
+		cap.rotation = Vector3(TAU * a / CAP_DOWN_S, PI * 0.25, 0.0)  # one flip, flat again at rest
+	if _landed or _lost:
+		var gone := clampf((t - _clear_t) / FADE_S, 0.0, 1.0)
+		_shell_m.alpha_scissor_threshold = gone
+		if _lost:
+			_trail_m.albedo_color.a *= 1.0 - gone
+		if gone >= 1.0:
 			queue_free()
 	if _cam != null and is_instance_valid(_cam) and _handover != null:  # T787: gliding into the mech's camera
 		_ho_t += get_process_delta_time()
@@ -240,6 +287,10 @@ func _step(t: float) -> void:
 		if is_instance_valid(_handover):
 			_cam.global_transform = _ho_from.interpolate_with(_handover.global_transform, e)
 			_cam.fov = lerpf(_ho_fov, _handover.fov, e)
+			# landing in first person: the body goes as this camera reaches the eye, not after it flew through its back
+			if _cam.global_position.distance_to(_handover.global_position) < Mech.BODY_HIDE_M and is_instance_valid(mech):
+				_cam.set_cull_mask_value(Mech.OWN_BODY_LAYER, _handover.get_cull_mask_value(Mech.OWN_BODY_LAYER))
+				mech.set("glide_at_eye", true)
 		if _ho_t >= HANDOVER_S or not is_instance_valid(_handover):
 			_finish_handover()
 	elif _cam != null and is_instance_valid(_cam):
@@ -263,7 +314,24 @@ func _step(t: float) -> void:
 				(_heat.material as ShaderMaterial).set_shader_parameter("focus",
 					_cam.unproject_position(ahead) / _cam.get_viewport().get_visible_rect().size)
 
+## Its mech died (a self-destruct works on the way down too): the empty pod fades where it is and never lands -- landing
+## showed the wreck again -- and its pilot gets the view and the HUD, with the next mech's picker, back at once.
+func _on_mech_died() -> void:
+	if not _landed:
+		_lost = true
+		_clear_t = _t
+	if local:
+		_handover = null
+		if is_instance_valid(_cam):
+			_cam.queue_free()
+		_overlay.queue_free()
+		_cam = null
+		_heat = null
+		_overlay = null
+		_hud_shown(true)
+
 func _impact() -> void:
+	_cap_side = _ride_toward().cross(Vector3.UP)  # off to the side, out of its pilot's way
 	mech.visible = true  # seen in the opening pod; still staged (no collision, not a target) till _rpc_land
 	SoundManager.play_sfx("pod_land", _land, false, lerpf(1.25, 0.65, _weight), 2.0)
 	if local:
@@ -298,12 +366,16 @@ func _finish_handover() -> void:
 	if is_instance_valid(_handover) and _handover.is_inside_tree():
 		_handover.make_current()
 	_handover = null
+	if is_instance_valid(mech):
+		mech.set("glide_at_eye", false)
 
+## The way its mech faces, flat (HUMAN_FOUND 2026-12: "the starting view is not always aligned with how it'll end
+## (middle beacon spawn point looking back toward his own side ...)"): toward the map's middle from a home spawn, the
+## enemy's base from a beacon (T496) -- the ride looked at the middle from everywhere.
 func _ride_toward() -> Vector3:
-	var m := get_tree().get_first_node_in_group("map_scene")
-	var c: Vector2 = m.get("center") if m != null else Vector2.ZERO
-	var d := Vector3(c.x - _land.x, 0.0, c.y - _land.z)
-	return d.normalized() if d.length() > 1.0 else Vector3.FORWARD
+	var d := -mech.global_basis.z
+	d.y = 0.0
+	return d.normalized() if d.length() > 0.01 else Vector3.FORWARD
 
 func _exit_tree() -> void:
 	if _handover != null:

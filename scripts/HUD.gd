@@ -34,6 +34,7 @@ var _feed_lines: Array = []        # [bbcode, age s]
 const FEED_LINES := 4
 const FEED_LIFE_S := 6.0
 var _spectate_label: Label = null
+var _spectating := false
 
 var _beacons: Array = []
 var _beacon_dots: Array = []       # BeaconDot per beacon, top-center ownership circles
@@ -193,7 +194,7 @@ func show_spawn_picker(points: Array, rearm := true) -> void:
 	_pointer_screens_changed()  # T497
 
 ## T541: Orbital targeting -- the minimap at the spawn picker's size in the middle, with a banner.
-var _orbital_banner: Label = null
+var _orbital_banner: VBoxContainer = null  # two short lines on top of the map: one long one lay over the health bar
 func orbital_targeting_shown(on: bool, left: int) -> void:
 	if minimap == null:
 		return
@@ -202,8 +203,10 @@ func orbital_targeting_shown(on: bool, left: int) -> void:
 			_orbital_banner.queue_free()
 		_orbital_banner = null
 		minimap.bg_alpha = 0.55
+		minimap.z_index = 0
 		_minimap_corner()
 		return
+	minimap.z_index = STARS_Z + 1  # over the name tags, bars and toasts, as the spawn picker's
 	minimap.set_anchors_preset(Control.PRESET_CENTER)
 	minimap.offset_left = -SPAWN_MAP_PX * 0.5
 	minimap.offset_right = SPAWN_MAP_PX * 0.5
@@ -211,15 +214,26 @@ func orbital_targeting_shown(on: bool, left: int) -> void:
 	minimap.offset_bottom = SPAWN_MAP_PX * 0.5 + 20.0
 	minimap.bg_alpha = 0.85
 	if not is_instance_valid(_orbital_banner):
-		_orbital_banner = Label.new()
-		_orbital_banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-		_orbital_banner.offset_top = 34.0
-		_orbital_banner.offset_bottom = 60.0
-		_orbital_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_orbital_banner.add_theme_font_size_override("font_size", 18)
+		_orbital_banner = VBoxContainer.new()
+		_orbital_banner.set_anchors_preset(Control.PRESET_CENTER)
+		_orbital_banner.offset_left = -SPAWN_MAP_PX * 0.5
+		_orbital_banner.offset_right = SPAWN_MAP_PX * 0.5
+		_orbital_banner.offset_bottom = minimap.offset_top + 2.0
+		_orbital_banner.offset_top = _orbital_banner.offset_bottom - 26.0
+		_orbital_banner.add_theme_constant_override("separation", -4)
+		_orbital_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_orbital_banner.modulate = Color(0.55, 0.9, 1.0)
+		_orbital_banner.z_index = STARS_Z + 1
+		for t in [["", 12], ["ESC / RIGHT-CLICK CANCELS", 9]]:
+			var line := Label.new()
+			line.text = t[0]
+			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			line.add_theme_font_size_override("font_size", t[1])
+			line.add_theme_constant_override("outline_size", 3)
+			line.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+			_orbital_banner.add_child(line)
 		add_child(_orbital_banner)
-	_orbital_banner.text = "ORBITAL STRIKE: CLICK A TARGET%s  -  ESC / RIGHT-CLICK CANCELS" % (
+	(_orbital_banner.get_child(0) as Label).text = "ORBITAL STRIKE: CLICK A TARGET%s" % (
 		"" if left <= 1 else " (%d LEFT)" % left)
 
 ## T551: "TRACERS ON / OFF" for a moment after T.
@@ -231,11 +245,9 @@ func tracer_notice(on: bool) -> void:
 		_tracer_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 		_tracer_label.offset_top = -78.0
 		_tracer_label.offset_bottom = -60.0
-		_tracer_label.offset_left = -80.0
-		_tracer_label.offset_right = 80.0
-		_tracer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_tracer_label.add_theme_font_size_override("font_size", 14)
 		add_child(_tracer_label)
+	_beside_mech(_tracer_label)
 	_tracer_label.text = "TRACERS ON" if on else "TRACERS OFF"
 	_tracer_label.modulate = Color(1.0, 0.85, 0.35, 1.0) if on else Color(0.7, 0.7, 0.7, 1.0)
 	if _tracer_tw != null:
@@ -243,6 +255,15 @@ func tracer_notice(on: bool) -> void:
 	_tracer_tw = _tracer_label.create_tween()
 	_tracer_tw.tween_interval(1.2)
 	_tracer_tw.tween_property(_tracer_label, "modulate:a", 0.0, 0.4)
+
+## A short message goes beside our own mech, not over it: right of it, or left of it when it stands on the right (the
+## left shoulder's view).
+const BESIDE_PX := 90.0  # from the middle of the screen
+func _beside_mech(l: Label) -> void:
+	var left := Game.shoulder == -1.0
+	l.offset_left = -310.0 if left else BESIDE_PX
+	l.offset_right = -BESIDE_PX if left else 310.0
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if left else HORIZONTAL_ALIGNMENT_LEFT
 
 func spawn_picker_open() -> bool:  # T677
 	return not _spawn_ui.is_empty()
@@ -323,6 +344,7 @@ const _BAR_W      := 120.0
 const _BAR_H      := 14.0
 const _BAR_Y      := 6.0
 const _BAR_GAP    := 8.0   # gap between bar and dot strip
+const _HEALTH_END := 178.0  # the health bar's right edge (HUD.tscn): the score bars stop _BAR_GAP short of it
 
 func setup_beacon_bars(beacons: Array) -> void:
 	for dot in _beacon_dots:
@@ -345,6 +367,8 @@ func setup_beacon_bars(beacons: Array) -> void:
 	var vp: Vector2 = get_viewport().get_visible_rect().size
 	var strip_w: float = float(n) * _DOT_SIZE + float(max(0, n - 1)) * _DOT_GAP
 	var strip_x: float = (vp.x - strip_w) * 0.5
+	# at 640 wide (every window shape up to 16:9) a full-length bar lay over the end of the health bar
+	var bar_w := minf(_BAR_W, strip_x - _BAR_GAP * 2.0 - _HEALTH_END)
 
 	# Beacon dot circles
 	var dot_script := load("res://scripts/BeaconDot.gd")
@@ -368,10 +392,10 @@ func setup_beacon_bars(beacons: Array) -> void:
 		var bar_right: float
 		if s == 0:
 			bar_right = strip_x - _BAR_GAP
-			bar_left  = bar_right - _BAR_W
+			bar_left  = bar_right - bar_w
 		else:
 			bar_left  = strip_x + strip_w + _BAR_GAP
-			bar_right = bar_left + _BAR_W
+			bar_right = bar_left + bar_w
 		var bg := ColorRect.new()
 		bg.color = Color(0.08, 0.08, 0.08, 0.88)
 		bg.offset_left   = bar_left
@@ -386,7 +410,7 @@ func setup_beacon_bars(beacons: Array) -> void:
 		fg.offset_top    = _BAR_Y
 		fg.offset_bottom = _BAR_Y + _BAR_H
 		add_child(fg)
-		_score_bars.append({"bg": bg, "fg": fg, "left": bar_left, "right": bar_right, "max_w": _BAR_W, "team": t})
+		_score_bars.append({"bg": bg, "fg": fg, "left": bar_left, "right": bar_right, "max_w": bar_w, "team": t})
 		if _match != null and _match.get("deathmatch"):  # T285: no score at all
 			bg.visible = false
 			fg.visible = false
@@ -473,20 +497,32 @@ func start_spectating(mech: Node) -> void:
 		_spectate_label.add_theme_font_size_override("font_size", 14)
 		_spectate_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_spectate_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		_spectate_label.offset_top = 12.0
+		_spectate_label.offset_top = 62.0  # clear of the beacon dots, the alive counts and the ability line
 		_spectate_label.offset_left  = -200.0
 		_spectate_label.offset_right =  200.0
-		_spectate_label.offset_bottom = 30.0
+		_spectate_label.offset_bottom = 80.0
 		add_child(_spectate_label)
 	var mech_team: int = mech.get("team") if "team" in mech else -1
 	var is_ally: bool = mech_team == _player_team
 	var tag: String = "ALLY" if is_ally else "ENEMY"
 	var col: Color = Color(0.45, 0.80, 1.0) if is_ally else Color(1.0, 0.45, 0.35)
-	_spectate_label.text = "SPECTATING %s: %s" % [tag, mech.name.to_upper()]
+	_spectate_label.text = "SPECTATING %s: %s" % [tag, _pilot_name(mech)]
 	_spectate_label.add_theme_color_override("font_color", col)
-	_spectate_label.visible = true
+	_spectating = true
+	_spectate_label.visible = false  # _process shows it, after the ride
+
+## The callsign of `mech`'s pilot, else what it flies.
+func _pilot_name(mech: Node) -> String:
+	var roster: Array = Game.mp_active_match["roster"]
+	var ri := int(mech.get("roster_idx"))
+	var callsign := str(roster[ri].get("name", "")) if ri >= 0 and ri < roster.size() else ""
+	if callsign != "":
+		return callsign
+	var sp = mech.get_meta("spawn", [""])  # [mech_def path, ...] (T206)
+	return String(sp[0]).get_file().get_basename()
 
 func stop_spectating() -> void:
+	_spectating = false
 	if _spectate_label != null:
 		_spectate_label.visible = false
 	crosshair.visible = true
@@ -797,6 +833,7 @@ func _bay_columns(backdrop: Control, bay: Node, squad: Array, slot_used: Array, 
 		wl.add_theme_font_size_override("font_size", 8)
 		wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		wl.custom_minimum_size.y = 28.0  # two lines for every mech: a wrapped loadout lifted its name above the others
 		col.add_child(wl)
 
 ## The short names of the weapons a display mech carries (the catalog's).
@@ -911,6 +948,8 @@ func _process(delta: float) -> void:
 			shield_bar_bg.visible = false
 			shield_bar_fg.visible = false
 
+	if _spectate_label != null:  # our own death's ride up with the canister comes first
+		_spectate_label.visible = _spectating and (arena == null or float(arena.get("_ride_left")) <= 0.0)
 	if _clock_label != null and _match != null:
 		var left := ceili(maxf(0.0, float(_match.get("time_limit")) - float(_match.get("elapsed"))))
 		_clock_label.text = "%d:%02d" % [left / 60, left % 60]
@@ -928,6 +967,9 @@ func _process(delta: float) -> void:
 				fg.offset_right = entry.right
 				fg.offset_left  = entry.right - entry.max_w * pct
 
+	for l in [_toast, _tracer_label]:  # not half under the orbital strike's map
+		if is_instance_valid(l):
+			l.visible = not is_instance_valid(_orbital_banner)
 	_update_ability_label()
 	_update_bog_status()
 	_update_boost_status()
@@ -1171,6 +1213,7 @@ func _update_name_tags() -> void:
 		add_child(tag)
 		_name_tags.append(tag)
 	var roster: Array = Game.mp_active_match["roster"]
+	var was: Array = _name_tags.map(func(t: Label) -> bool: return t.visible)
 	for i in mechs.size():
 		var tag: Label = _name_tags[i]
 		var bg: ColorRect = bgs[i]
@@ -1184,6 +1227,38 @@ func _update_name_tags() -> void:
 		tag.offset_right = bg.offset_right + 50.0
 		tag.offset_top = bg.offset_top - 11.0
 		tag.offset_bottom = bg.offset_top - 1.0
+	_thin_name_tags(mechs, was)
+
+## Bunched-up mechs' names printed over each other: the one aimed at, then the nearest, keeps its name; one that would
+## touch a name already up is left out (its bar stays). `was`: up last frame -- those come a little before the rest and
+## need less room, so names don't blink as mechs shift about.
+const TAG_KEEP := 0.8  # its distance counts this much
+const TAG_ROOM := 4.0  # px a name needs beside it to come back
+
+func _thin_name_tags(mechs: Array, was: Array) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var aimed = null
+	if is_instance_valid(_player_mech):
+		aimed = _player_mech.get("locked_target")
+		if not is_instance_valid(aimed):
+			aimed = _player_mech.get("lock_eligible_target")
+	var order: Array = []  # [distance, index]
+	for i in mechs.size():
+		if _name_tags[i].visible:
+			var d := 0.0 if mechs[i] == aimed else cam.global_position.distance_to(mechs[i].global_position)
+			order.append([d * (TAG_KEEP if was[i] else 1.0), i])
+	order.sort_custom(func(a, b): return a[0] < b[0])
+	var up: Array[Rect2] = []
+	for o in order:
+		var tag: Label = _name_tags[o[1]]
+		var w := tag.get_minimum_size().x
+		var r := Rect2((tag.offset_left + tag.offset_right - w) * 0.5, tag.offset_top, w, tag.offset_bottom - tag.offset_top)
+		var room := r if was[o[1]] else r.grow_individual(TAG_ROOM, 0.0, TAG_ROOM, 0.0)
+		tag.visible = not up.any(func(u: Rect2) -> bool: return u.intersects(room))
+		if tag.visible:
+			up.append(r)
 
 # T373 (HUMAN_FOUND 2026-11-09: "energy shield health visible to every peer: a blue bar under the
 # health bar"): a mech with an energy shield gets a thin blue bar right under its over-head health
@@ -1264,16 +1339,18 @@ func pickup_toast(text: String, color: Color) -> void:
 		_toast.add_theme_font_size_override("font_size", 16)
 		_toast.add_theme_constant_override("outline_size", 4)
 		_toast.add_theme_color_override("font_outline_color", Color.BLACK)
-		_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_toast.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		_toast.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		_toast.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 		_toast.offset_top = -120.0
 		_toast.offset_bottom = -96.0
-		_toast.offset_left = -200.0
-		_toast.offset_right = 200.0
 		_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_toast)
+	_beside_mech(_toast)
 	_toast.text = text
-	_toast.add_theme_color_override("font_color", color)
+	_toast.offset_top = -120.0  # a longer one before it grew it upward
+	_toast.add_theme_color_override("font_color", color.lightened(0.35) if color.get_luminance() < 0.5 else color)  # DAMAGE's red
 	_toast.modulate.a = 1.0
 	if _toast_tw != null:
 		_toast_tw.kill()  # the last one's fade would take this one with it
