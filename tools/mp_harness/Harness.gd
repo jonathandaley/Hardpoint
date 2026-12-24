@@ -685,7 +685,7 @@ func _lobby_tick() -> void:
 		for pid in peers:
 			squads += 1 if not (peers[pid].get("squad", []) as Array).is_empty() else 0
 		print("[Harness] lobby_check peers=%d expected=%d squads=%d roster=%d" % [peers.size(),
-			_expected_clients + 1, squads, (Game.mp_active_match["roster"] as Array).size()])
+			_expected_clients + 1 - int(_scenario.get("lobby_gone", 0)), squads, (Game.mp_active_match["roster"] as Array).size()])
 		if _role == "server" and _match_n < _matches:
 			_begin_match()  # T163: next match from the lobby, same peers
 

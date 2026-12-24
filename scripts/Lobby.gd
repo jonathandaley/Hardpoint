@@ -98,6 +98,7 @@ func _ready() -> void:
 	# B44: Lobby also loads on the V40 return after a match -- the match is over, and
 	# the connected peers must NOT be wiped (only a fresh host session starts empty).
 	Game.mp_active_match["roster"] = []
+	Game.prune_lobby()
 	if multiplayer.is_server() and not Game.mp_lobby["peers"].is_empty():
 		# B62: the match just changed everyone's ELO/level; the lobby copy (match stats'
 		# pre_elo, peer list) was from join time. Refresh own entry, re-ask every client.

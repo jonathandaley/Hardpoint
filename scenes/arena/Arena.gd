@@ -789,6 +789,7 @@ func _on_match_ended(winning_team: int) -> void:
 			Game._mp_return_confirmations.clear()
 			Game._mp_return_deadline = Time.get_ticks_msec() * 0.001 + 30.0
 			Game.set_process(true)
+			Game.prune_lobby()
 			for pid in Game.mp_lobby["peers"]:  # T729: everyone is on the results; each readies again from the lobby
 				Game.mp_lobby["peers"][pid]["ready"] = false
 				Game.mp_lobby["peers"][pid]["stats"] = true

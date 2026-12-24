@@ -275,6 +275,8 @@ func disconnect_mp() -> void:
 # roster as "this is an MP match", so a later SP match would spawn as MP).
 func _clear_mp_session() -> void:
 	lobby_hangar = false  # T731
+	_mp_return_deadline = 0.0  # a results screen's 30 s must not run on into the next session (it opens the lobby)
+	_mp_return_confirmations.clear()
 	mp_lobby["peers"].clear()
 	mp_active_match["roster"] = []
 
@@ -614,10 +616,14 @@ func _on_mp_peer_disconnected(id: int) -> void:
 	mp_peer_disconnected.emit(id)
 	if not multiplayer.is_server():
 		return
-	# Case (a): if in lobby (no active match roster), remove peer and rebroadcast.
-	if mp_active_match["roster"].is_empty() and mp_lobby["peers"].has(id):
+	# Case (a): in the lobby (no active match roster) or on the results, remove the peer and rebroadcast. Mid-match
+	# the entry stays for a rejoin (Arena.HOLD_S); prune_lobby drops it at the match's end.
+	var over := _mp_return_deadline > 0.0
+	if (mp_active_match["roster"].is_empty() or over) and mp_lobby["peers"].has(id):
 		mp_lobby["peers"].erase(id)
 		broadcast_lobby()
+	if over:
+		_return_if_all_back()  # the rest may have been waiting for this one only
 	_forget_peer.call_deferred(id)  # after every handler of this signal (Arena reads peer_token)
 
 func _on_mp_connection_failed() -> void:
@@ -759,6 +765,15 @@ func server_change_scene(path: String, to = null) -> void:  # T729: to = these c
 			get_tree().change_scene_to_file(path)), peers)
 	for p in peers:
 		_rpc_change_scene.rpc_id(p, path)
+
+## Server: a player who quit mid-match leaves the lobby once the match is over -- its entry (kept for a rejoin) had
+## [STATS] set at match end with nobody to clear it, which blocked START, and it got a slot in the next match.
+func prune_lobby() -> void:
+	if not multiplayer.is_server() or multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		return
+	for pid in mp_lobby["peers"].keys():
+		if pid != multiplayer.get_unique_id() and not multiplayer.get_peers().has(pid):
+			mp_lobby["peers"].erase(pid)
 
 func broadcast_lobby() -> void:
 	if not multiplayer.is_server():
@@ -1372,6 +1387,9 @@ func return_peer(pid: int) -> void:
 		get_tree().create_timer(STREAM_DRAIN_S).timeout.connect(func() -> void:  # B61: in-flight ones land first
 			if multiplayer.has_multiplayer_peer() and Array(multiplayer.get_peers()).has(pid):
 				_rpc_change_scene.rpc_id(pid, LOBBY_SCENE))
+	_return_if_all_back()
+
+func _return_if_all_back() -> void:
 	for peer_id in mp_lobby["peers"].keys():
 		if not _mp_return_confirmations.has(peer_id):
 			return
