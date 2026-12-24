@@ -5,6 +5,7 @@ extends Node
 # every window size). No two visible buttons / inputs (spin boxes, sliders, text fields) may overlap, no text may run over one,
 # and none may run off the screen (a parent / child pair aside), clipped to the
 # containers that clip them. A panel drawn over a button hides it (a modal over the lineup is fine).
+# The lobby's rows line up in columns that stay on the screen whatever the names (and [RDY] with them).
 # On demand, rendered: xvfb-run ... godot --path . --audio-driver Dummy res://tools/gd_probes/ui_overlap.tscn -- <dir>
 # saves a PNG of each page.
 
@@ -160,6 +161,23 @@ func _ready() -> void:
 		Game.mp_lobby["peers"][100 + k] = {"pilot_name": "Pilot%d" % k, "squad": [], "ready": k % 2 == 0}
 	Game.broadcast_lobby()
 	await _scan("lobby_full", lobby)
+	var big := ["Kanchenjunga", "Kestrel", "Hippogriff", "Pegasus", "Vesuvius"].map(func(m): return {"mech": "res://resources/mechs/%s.tres" % m, "weapons": []})
+	var pilots := ["ScrapyardSally", "WWWWMMMMWWWWMMMM", "Al", "Hammerhead Henry"]
+	Game.mp_lobby["peers"] = {}
+	for k in 4:
+		Game.mp_lobby["peers"][100 + k] = {"pilot_name": pilots[k], "squad": big if k != 2 else big.slice(1, 2), "elo": 1000 + 111 * k,
+			"ready": k % 2 == 1, "hangar": k == 0, "team_pref": k - 2}
+	Game.broadcast_lobby()
+	await _scan("lobby_long_names", lobby)
+	var cols: Array = []
+	for row in lobby.get("_peer_list").get_children():
+		var xs: Array = row.get_children().map(func(l): return roundi((l as Control).global_position.x))
+		var end: float = (row.get_child(-1) as Control).get_global_rect().end.x
+		if end > 632.0:
+			_hits.append("lobby: the row of '%s' ends at x %d of 640" % [(row.get_child(0) as Label).text, roundi(end)])
+		if not cols.is_empty() and xs != cols:
+			_hits.append("lobby: the row of '%s' is out of line (columns at %s, the first row's %s)" % [(row.get_child(0) as Label).text, xs, cols])
+		cols = xs if cols.is_empty() else cols
 	await _close(lobby)
 	var pm := await _open("res://scenes/ui/PauseMenu.tscn")
 	pm.set("visible", true)  # a CanvasLayer, hidden until paused

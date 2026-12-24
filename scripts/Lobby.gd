@@ -413,6 +413,17 @@ func _update_status() -> void:
 	else:
 		_status_label.text = ""
 
+## A cell of a player's row: `w` px whatever it says, a longer text cut with "..." (as the results table, T382) -- the
+## columns line up and [RDY] stays on the screen.
+func _peer_cell(text: String, w: float, font := 13) -> Label:
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.custom_minimum_size.x = w
+	lbl.clip_text = true
+	lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	lbl.add_theme_font_size_override("font_size", font)
+	return lbl
+
 func _rebuild_peer_list() -> void:
 	for child in _peer_list.get_children():
 		child.queue_free()
@@ -421,40 +432,23 @@ func _rebuild_peer_list() -> void:
 		var entry: Dictionary = peers[id]
 		var row := HBoxContainer.new()
 
-		var name_lbl := Label.new()
-		name_lbl.text = entry.get("pilot_name", "?")
-		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_lbl.add_theme_font_size_override("font_size", 13)
-
-		var elo_lbl := Label.new()
-		elo_lbl.text = "ELO %d" % entry.get("elo", 0)
-		elo_lbl.custom_minimum_size.x = 75
-		elo_lbl.add_theme_font_size_override("font_size", 13)
-
-		var squad_lbl := Label.new()
 		var sq: Array = entry.get("squad", [])
-		if sq.is_empty():
-			squad_lbl.text = "[no squad]"
-		else:
+		var squad_lbl := _peer_cell("[no squad]", 0, 11)
+		if not sq.is_empty():
 			var names: Array = []
 			for e in sq:
 				names.append(_mech_short_name(str(e.get("mech", ""))))
 			squad_lbl.text = ", ".join(names)
 		squad_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		squad_lbl.add_theme_font_size_override("font_size", 11)
 		squad_lbl.add_theme_color_override("font_color", Color(0.6, 0.8, 0.6))
 
-		var ready_lbl := Label.new()
-		ready_lbl.text = "[STATS]" if entry.get("stats", false) else "[HANGAR]" if entry.get("hangar", false) \
-			else "[RDY]" if entry.get("ready", false) else "[   ]"  # T729, T731
+		var ready_lbl := _peer_cell("[STATS]" if entry.get("stats", false) else "[HANGAR]" if entry.get("hangar", false) \
+			else "[RDY]" if entry.get("ready", false) else "[   ]", 66)  # T729, T731: room for [HANGAR]
 		var pref: int = int(entry.get("team_pref", -1)) if typeof(entry.get("team_pref", -1)) == TYPE_INT else -1
-		if pref >= 0:  # T476: the player's team wish
-			name_lbl.text += "  [%s]" % "AB"[pref]
-		ready_lbl.custom_minimum_size.x = 66  # T729 / T731: room for [STATS] / [HANGAR]
-		ready_lbl.add_theme_font_size_override("font_size", 13)
 
-		row.add_child(name_lbl)
-		row.add_child(elo_lbl)
+		row.add_child(_peer_cell(entry.get("pilot_name", "?"), 138))
+		row.add_child(_peer_cell("[%s]" % "AB"[pref] if pref >= 0 else "", 22))  # T476: the player's team wish
+		row.add_child(_peer_cell("ELO %d" % entry.get("elo", 0), 62))
 		row.add_child(squad_lbl)
 		row.add_child(ready_lbl)
 		_peer_list.add_child(row)
