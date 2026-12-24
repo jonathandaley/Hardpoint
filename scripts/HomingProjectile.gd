@@ -106,20 +106,17 @@ func _physics_process_impl(delta: float) -> void:
 
 	var step := _velocity_dir * speed * delta
 
-	if is_ghost:
-		global_position += step
-		if _velocity_dir != Vector3.ZERO:
-			look_at(global_position + _velocity_dir, Vector3.UP)
-		return
-
 	var space := get_world_3d().direct_space_state
 	var query := PhysicsRayQueryParameters3D.create(global_position, global_position + step)
 	if not _exclude_rids.is_empty():
 		query.exclude = _exclude_rids
 	var result := space.intersect_ray(query)
-	if near_miss >= 0.0 and is_instance_valid(source_weapon):  # T605: lands on a visible body it passed
-		result = source_weapon.near_miss_hit(get_tree(), global_position, global_position + step, result, team, near_miss)
+	if near_miss >= 0.0:  # T605: lands on a visible body it passed
+		result = WeaponBase.near_miss_hit(get_tree(), global_position, global_position + step, result, team, near_miss)
 
+	if result and is_ghost:  # it ends where the real one does (no RPC says so): it used to circle its target till its lifetime ran out
+		queue_free()
+		return
 	if result:
 		if result.collider.has_method("take_damage"):
 			var target_team: int = result.collider.get("team") if "team" in result.collider else -1

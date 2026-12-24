@@ -91,6 +91,7 @@ func _rpc_spawn_ghost(pos: Vector3, basis: Basis, speed: float, lifetime: float,
 	ghost.speed = speed
 	ghost.lifetime = lifetime
 	ghost.team = team
+	ghost.near_miss = near_miss  # ends on what the real one hits
 	ghost.arc_time = p_arc_time
 	ghost.arc_up_blend = p_arc_up
 	ghost.turn_rate = p_turn
