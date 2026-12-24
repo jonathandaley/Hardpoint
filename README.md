@@ -75,7 +75,7 @@ has its numbers and lore.
 | Mouse wheel / up, down | mortar range; scope zoom (pilot skill) |
 | T | tracer rounds on / off (pilot skill) |
 | Space | ability |
-| V | swap shoulder (shoulder view) |
+| V | cycle the view: center, right shoulder, left shoulder, first person |
 | Tab | spectate the next mech |
 | Esc | pause |
 

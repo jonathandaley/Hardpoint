@@ -76,5 +76,13 @@ func _ready() -> void:
 	if not get_tree().get_nodes_in_group("mechs").all(func(m): return _blob(m) != null):
 		_fail("an old saved FULL setting dropped the blob shadows")
 	Game.settings.erase("shadows")
+	# the title reel's hand-over (AttractReel): out with the old arena and in with the next in one frame
+	get_tree().root.remove_child(arena)
+	arena.queue_free()
+	arena = await _arena()
+	var drawn := arena.find_children("*", "MultiMeshInstance3D", true, false).filter(
+			func(n): return n == preload("res://scripts/BlobShadow.gd")._mmi and (n as MultiMeshInstance3D).multimesh.visible_instance_count > 0)
+	if drawn.size() != 1:
+		_fail("no blob shadows in an arena built the frame the last one was freed")
 	print("[probe] blob_shadow done (%d mechs with discs)" % checked)
 	get_tree().quit(0)

@@ -101,7 +101,7 @@ const DRILL_HOW := {
 	"MORTAR": "Roll the mouse wheel to put the landing ring on the target, then fire {fire_primary}. It lobs over walls.",
 	"ORBITAL": "Fire {fire_primary}: the map opens -- click the target on it. The strike lands 10 s later and hits everything in the ring.",
 	"SWARM": "Lock the target, then fire {fire_primary}: the rockets home in and loop back if they miss.",
-	"PATIENCE": "Hold {fire_primary} to charge it (the longer, the harder: up to 12 s), then let go with the crosshair on the target.",
+	"PATIENCE": "It charges by itself (the longer, the harder: up to 12 s). Wait, then fire {fire_primary} with the crosshair on the target.",
 }
 
 static func drill_weapon(cat: Dictionary) -> Dictionary:

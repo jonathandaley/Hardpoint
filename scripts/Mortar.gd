@@ -76,7 +76,7 @@ func _do_fire() -> void:
 
 ## Server: one shell from the muzzle onto `to`.
 func launch_at(to: Vector3) -> void:
-	var from := _muzzle()
+	var from := _muzzle()  # not shot_origin: it lobs over the wall it stands behind (T458), pressed to it too
 	var v := launch_velocity(from, to)
 	var team_i: int = owner_mech.get("team") if owner_mech.get("team") != null else 0
 	var proj := PROJECTILE_SCENE.instantiate() as Projectile

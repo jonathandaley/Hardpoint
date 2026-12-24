@@ -101,8 +101,11 @@ var _shake_len := _SHAKE_DURATION  # T478: this shake's length (a stomp shakes l
 var walk_speed: float:
 	# T682: RIME's slow by its frost level. T775 (user 2026-12-16: "Stomp's additional slow should not apply to
 	# avalanche."): the avalanche's freeze (T774) is its only slow -- slow_s now carries just the weakening
-	get: return base_walk_speed * _modifiers.get("walk_speed", 1.0) * terrain_speed * lerpf(1.0, FROST_SLOW_K, frost_lv)
+	get: return _unfrosted_speed() * lerpf(1.0, FROST_SLOW_K, frost_lv)
 var terrain_speed := 1.0  # T225: set by the map each tick (swamp water slows wading mechs)
+
+func _unfrosted_speed() -> float:
+	return base_walk_speed * _modifiers.get("walk_speed", 1.0) * terrain_speed
 
 # ---- T462: respawned mechs and unreliable RPCs ----
 # Net sweep 2026-11-17 (bot_lock@bad, 3 in ~8 runs): "Node not found: Arena/Mech_r2_s1/Torso/
@@ -461,6 +464,12 @@ func apply_pilot_skills() -> void:
 		if not is_instance_valid(weapon):
 			continue
 		weapon.damage *= 1.0 + dmg_eff
+		if weapon is Shotgun:  # these two don't deal `damage`: the skill did nothing for them
+			weapon.damage_close *= 1.0 + dmg_eff
+			weapon.damage_far *= 1.0 + dmg_eff
+		elif weapon is Patience:
+			weapon.min_damage *= 1.0 + dmg_eff
+			weapon.max_damage *= 1.0 + dmg_eff
 		if weapon is ProjectileGun:
 			weapon.projectile_speed *= 1.0 + spd_eff
 			weapon.reload_time       = maxf(0.1, weapon.reload_time * (1.0 - rl_eff))
@@ -661,6 +670,8 @@ static func _owning_mech(n: Node) -> Node:
 
 # T96: damage chokepoint; T103 will add server-side validation here.
 func request_damage(amount: float, source: Node3D = null) -> void:
+	if get_meta("staged", false):
+		return  # T754: in its drop pod it isn't in play -- blasts reach mechs by distance, not by collision (self-destruct and the fall go straight to _apply_damage)
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server() and source != null:
 		# T412: a weapon whose hits vary (arc by range, Patience by charge) states its max_damage
 		var max_dmg: float = source.get("max_damage") if "max_damage" in source else (source.get("damage") if "damage" in source else amount)
@@ -921,6 +932,7 @@ func _die_impl() -> void:
 	for w in _weapons:
 		if is_instance_valid(w):
 			w.on_fire_release()
+	_ability_loop_stop()  # the anchor / charge / repair hum: _process, which ends it, has just stopped for good
 	$CollisionShape3D.disabled = true
 	_drop_walls()  # T663: its walls fall with it (every peer: the death RPC runs this on clients)
 	_launch_cockpit_pod()  # T267: every mech, on every peer (the death RPC runs this on clients)
@@ -1582,8 +1594,9 @@ func _handle_movement(delta: float) -> void:
 		return
 	if dir2d == Vector2.ZERO:
 		_desired_move_dir = Vector3.ZERO
-		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 8.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 8.0 * delta)
+		var brake := _unfrosted_speed() * 8.0 * delta  # not walk_speed: frozen solid that is 0 (T771), and it slid on
+		velocity.x = move_toward(velocity.x, 0.0, brake)
+		velocity.z = move_toward(velocity.z, 0.0, brake)
 		return
 	var aim := torso.global_transform.basis
 	var forward := -aim.z
@@ -1976,7 +1989,7 @@ var _burn_sync_frame := -1000
 var _burn_fx: CPUParticles3D
 
 func ignite(secs: float, dps: float, source: Node3D) -> void:
-	if health <= 0.0 or is_dead:
+	if health <= 0.0 or is_dead or get_meta("staged", false):
 		return
 	_burn_dps = dps if burn_s <= 0.0 else maxf(_burn_dps, dps)
 	_burn_src = source
@@ -2054,7 +2067,7 @@ static var _frost_rng := RandomNumberGenerator.new()  # cosmetic; keeps the glob
 
 ## Server: a RIME tick reached this mech -- `add` more frost (capped at 1), held `hold` s before it thaws.
 func frost(add: float, hold: float) -> void:
-	if health <= 0.0 or is_dead:
+	if health <= 0.0 or is_dead or get_meta("staged", false):
 		return
 	if _energy_shield != null and _energy_shield.get("_active") and float(_energy_shield.get("shield_hp")) > 0.0:
 		return  # T682: the shield takes it
@@ -2173,7 +2186,7 @@ func _stomp_land() -> void:
 	if is_dead or health <= 0.0:
 		return
 	for m in get_tree().get_nodes_in_group("mechs"):
-		if m == self or m.get("team") == team or m.get("is_dead") or float(m.get("health")) <= 0.0:
+		if m == self or m.get("team") == team or m.get("is_dead") or float(m.get("health")) <= 0.0 or m.get_meta("staged", false):
 			continue
 		var d: float = m.global_position.distance_to(global_position)
 		if d > STOMP_R:
@@ -2275,16 +2288,34 @@ const WALL_TRIES := [WALL_AHEAD, WALL_AHEAD + 2.0, WALL_AHEAD + 4.0]
 
 ## T668: would a slab here hold any mech (ours included) inside it? T674: or stand inside another wall?
 func _wall_blocked(at: Vector3, yaw: float, h: float) -> bool:
-	var box := BoxShape3D.new()
-	box.size = Vector3(WALL_W, h, WALL_T + 0.2)
-	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = box
-	q.transform = Transform3D(Basis(Vector3.UP, yaw), at)
-	q.collide_with_areas = false
-	for hit in get_world_3d().direct_space_state.intersect_shape(q, 8):
-		if (hit.collider as Node).is_in_group("mechs") or (hit.collider as Node).is_in_group("walls"):
+	# measured against each mech and wall, not a physics query: terrain gives one box many hits, which filled the
+	# query's 8 slots before the mech was listed -- and a mech in its drop pod is on no collision layer at all
+	var half := Vector2(WALL_W, WALL_T + 0.2) * 0.5
+	for m in get_tree().get_nodes_in_group("mechs"):
+		var cs := m.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		if m.get("is_dead") or cs == null or not (cs.shape is CapsuleShape3D):
+			continue
+		var cap := cs.shape as CapsuleShape3D
+		var k := cs.global_basis.get_scale().x
+		var p := (cs.global_position - at).rotated(Vector3.UP, -yaw)
+		var out := Vector2(maxf(absf(p.x) - half.x, 0.0), maxf(absf(p.z) - half.y, 0.0))
+		if out.length() < cap.radius * k and absf(p.y) < 0.5 * (h + cap.height * k):
+			return true
+	var foot := _wall_foot(at, yaw, half)
+	for w in get_tree().get_nodes_in_group("walls"):
+		var size: Vector3 = w.get("wall_size")
+		if absf(w.global_position.y - at.y) < 0.5 * (h + size.y) and not Geometry2D.intersect_polygons(foot,
+				_wall_foot(w.global_position, w.global_rotation.y, Vector2(size.x, size.z) * 0.5)).is_empty():
 			return true
 	return false
+
+## A slab's outline on the ground, `half` its width and thickness.
+static func _wall_foot(at: Vector3, yaw: float, half: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var p := at + Vector3(c.x * half.x, 0.0, c.y * half.y).rotated(Vector3.UP, yaw)
+		out.append(Vector2(p.x, p.z))
+	return out
 
 ## The ground under `p` (the world only: mechs and other walls don't count); NAN if none within reach (T668).
 func _wall_ground_y(p: Vector3) -> float:
@@ -2363,6 +2394,7 @@ func _drop_walls() -> void:
 	walls.clear()
 
 func _exit_tree() -> void:
+	_ability_loop_stop()
 	for w in walls:
 		if is_instance_valid(w) and not w.is_queued_for_deletion():
 			w.queue_free()  # T663: a freed mech takes its walls (no remove_child: the arena may be mid-teardown)
@@ -3092,8 +3124,18 @@ func _ability_edge(edge: String, now: bool, on_key: String, off_key: String) -> 
 	if k != "":
 		_ability_sfx(k)
 
+func _ability_loop_stop() -> void:
+	_ab_loop_key = ""
+	if _ab_loop != null:
+		_ab_loop.stop()
+		_ab_loop.queue_free()
+		_ab_loop = null
+
 func _ability_sounds() -> void:
 	if Game.dedicated:
+		return
+	if get_meta("staged", false):  # Arena._stage hides a mech in its pod as stealthy: no cloak went on, so none comes off
+		_ab_seen.clear()
 		return
 	_ability_edge("stealth", is_stealthy, "cloak_on", "cloak_off")
 	_ability_edge("anchor", anchored, "anchor_lock", "anchor_release")
@@ -3104,10 +3146,8 @@ func _ability_sounds() -> void:
 	if not is_dead and not is_stealthy:
 		want = "charge_loop" if charging() else "repair_loop" if field_repair else "anchor_loop" if anchored else ""  # T780
 	if want != _ab_loop_key:
+		_ability_loop_stop()
 		_ab_loop_key = want
-		if _ab_loop != null:
-			_ab_loop.queue_free()
-			_ab_loop = null
 		var st := SoundManager._load_sfx(want) as AudioStreamWAV if want != "" else null
 		if st != null:
 			st = st.duplicate()

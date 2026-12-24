@@ -200,12 +200,38 @@ func _hit(result: Dictionary, amount: float) -> void:
 ## and whatever it meets first on that line takes it instead (a wall the camera, ~6 m back and up, saw over; a mech
 ## in front of the muzzle). Projectile guns already fly from the gun.
 func muzzle_trace(aim: Dictionary, aim_pos: Vector3) -> Dictionary:
-	var q := PhysicsRayQueryParameters3D.create(global_position, aim_pos)
+	var q := PhysicsRayQueryParameters3D.create(shot_origin(), aim_pos)
 	q.exclude = owner_mech.get_exclude_rids()
 	var h := get_world_3d().direct_space_state.intersect_ray(q)
 	if h.is_empty() or (not aim.is_empty() and h.collider == aim.collider) or (h.position as Vector3).distance_to(aim_pos) < 0.05:
 		return aim  # a clear line to the aim point (or to its own surface)
 	return h
+
+## Where a shot starts: `at` (the gun, unless given), or just short of whatever solid is between the mech and it. Guns
+## sit outside the hit capsule, so against a wall they are inside it -- and a ray that starts inside a body never hits
+## that body, so the shot went through any thickness (T801 only covered a gun standing clear of the wall). Followed
+## out to the shoulder, then forward along the barrel, so a gun past the wall's edge or over its top still fires
+## clear, and one in a wall at the mech's side fires along it. Teammates don't count: a shot passes the one it is in.
+func shot_origin(at := Vector3.INF) -> Vector3:
+	if at == Vector3.INF:
+		at = global_position
+	var mid := Vector3(owner_mech.global_position.x, at.y, owner_mech.global_position.z)
+	var fwd: Vector3 = -(owner_mech.call("get_aim_basis") as Basis).z
+	fwd = Vector3(fwd.x, 0.0, fwd.z).normalized()
+	var shoulder := at - fwd * fwd.dot(at - mid)
+	var ex: Array = []
+	for m in get_tree().get_nodes_in_group("mechs"):
+		if m.has_method("get_exclude_rids") and (m == owner_mech or m.get("team") == owner_mech.get("team")):
+			ex.append_array(m.call("get_exclude_rids"))
+	for leg: Array in [[mid, shoulder], [shoulder, at]]:
+		var q := PhysicsRayQueryParameters3D.create(leg[0], leg[1])
+		q.exclude = ex
+		var h := get_world_3d().direct_space_state.intersect_ray(q)
+		if not h.is_empty():
+			return (h.position as Vector3).move_toward(leg[0], SHOT_BACK_M)
+	return at
+
+const SHOT_BACK_M := 0.02  # m short of the wall, so the shot's own ray meets it
 
 ## T596 (user 2026-12-02: near-misses "Fit to visible, lasers are fine to be a bit wider but not much, and don't
 ## ever count weapons in hitbox"): a shot whose ray met nothing damageable still lands on an enemy whose VISIBLE BODY

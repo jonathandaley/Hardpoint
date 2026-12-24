@@ -30,8 +30,9 @@ func _do_fire() -> void:
 	var aim_result := space.intersect_ray(aim_query)
 	var aim_point: Vector3 = aim_result.position if aim_result \
 		else cam.global_position + cam_fwd * range
-	if (aim_point - global_position).dot(cam_fwd) <= 0.0:
-		aim_point = global_position + cam_fwd * range
+	var from := shot_origin()
+	if (aim_point - from).dot(cam_fwd) <= 0.0:
+		aim_point = from + cam_fwd * range
 
 	var proj := PROJECTILE_SCENE.instantiate() as Projectile
 	proj.damage = damage
@@ -46,12 +47,12 @@ func _do_fire() -> void:
 	proj.on_hit = func(body, pos): _emit_hit_if_visible(body, pos, true)
 	get_tree().current_scene.add_child(proj)
 	# looking_at() orients -Z toward aim_point, matching Projectile's movement axis
-	proj.global_transform = Transform3D(Basis(), global_position).looking_at(aim_point)
+	proj.global_transform = Transform3D(Basis(), from).looking_at(aim_point)
 
 	VFX.casing(self)  # T263 (rifle, sniper; missiles have their own _do_fire)
 	# T100: broadcast ghost to clients when server in MP.
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
-		rpc_fx(&"_rpc_spawn_ghost", [global_position, proj.global_transform.basis,
+		rpc_fx(&"_rpc_spawn_ghost", [from, proj.global_transform.basis,
 			proj.speed, proj.lifetime, proj.team, proj.tracer])  # T462, T551
 
 # Audit #16: unreliable -- ghosts are cosmetic and per-bullet (MG ~14/s/mech);
@@ -67,11 +68,11 @@ func _rpc_spawn_ghost(pos: Vector3, basis: Basis, speed: float, lifetime: float,
 	ghost.team = team
 	ghost.tracer = tracer  # T551
 	ghost.missile_look = get("missile_look") == true  # T692
+	if owner_mech != null:
+		ghost._exclude_rids = owner_mech.get_exclude_rids()
 	if get("splash_radius") != null:  # T258: missile ghosts burst where they hit
 		ghost.explode = true
 		ghost.splash_radius = get("splash_radius")
-		if owner_mech != null:
-			ghost._exclude_rids = owner_mech.get_exclude_rids()
 	get_tree().current_scene.add_child(ghost)
 	if get("splash_radius") == null:  # T263: a bullet's casing on this client too (missiles have none)
 		VFX.casing(self)
