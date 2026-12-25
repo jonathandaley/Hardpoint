@@ -2139,9 +2139,7 @@ func _aval_flurry_stop() -> void:
 	if _aval_flurry != null and is_instance_valid(_aval_flurry):
 		var f := _aval_flurry
 		f.emitting = false
-		get_tree().create_timer(f.lifetime + 0.2).timeout.connect(func() -> void:
-			if is_instance_valid(f):
-				f.queue_free())
+		get_tree().create_timer(f.lifetime + 0.2).timeout.connect(f.queue_free)  # no lambda: the mech may go first, f with it
 	_aval_flurry = null
 
 ## Owner client, at its own press: start the windup now, on the input tick the server will run it on (records are

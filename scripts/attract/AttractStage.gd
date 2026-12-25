@@ -26,6 +26,7 @@ static func make(tree: SceneTree, st: Dictionary) -> Node:
 		e["personality"] = (BotNames.ELITE_KIT[p[0]]["personality"] as Dictionary).duplicate()
 	var arena: Node = (load("res://scenes/arena/Arena.tscn") as PackedScene).instantiate()
 	tree.root.add_child(arena)
+	arena.get("hud").visible = false  # before a frame draws: its pickers sit over the reel's frozen frame (T800)
 	tree.current_scene = arena
 	return arena
 
@@ -44,4 +45,3 @@ static func settle(tree: SceneTree, arena: Node) -> void:
 	if not is_instance_valid(arena):
 		return
 	arena.call("_bot_ify_disconnected_mech", arena.get("player_mech"), 1)
-	arena.get("hud").visible = false

@@ -94,6 +94,10 @@ func _ready() -> void:
 		var flipped := false
 		var owners := {}
 		while reel.playing:
+			var ar := get_tree().root.get_node_or_null("Arena")
+			if ar != null and ar.get("hud") != null and ar.get("hud").visible:
+				_fail("%s: the arena's HUD (the spawn picker) shows over the reel" % want["map"])  # T800
+				return
 			for m in get_tree().get_nodes_in_group("mechs"):
 				if m.get("is_dead"):
 					dead[String(m.name)] = true
