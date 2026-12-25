@@ -32,6 +32,7 @@ const RIDER_SHAKE_S := 0.4
 const RIDE_BACK := 30.0
 const RIDE_UP := 12.0
 const RIDE_AHEAD := 40.0
+const RIDE_DOWN := 28.0  # T810 (user: "a little more downwards ... I don't need to be able to see the other team's pods"): 30 deg down, was 16 (8 m)
 const HANDOVER_S := 0.6
 const BAY_FADE_S := 0.35
 # HUMAN_FOUND 2026-12: "Drop pods should fade instead of vanishing." -- and at impact the cap is blown off (it lies with
@@ -299,7 +300,7 @@ func _step(t: float) -> void:
 			_toward = _ride_toward()
 		var k := smoothstep(_impact_t - 0.6, _impact_t + 0.15, t)  # the ride's framing -> behind the landed mech
 		_cam.global_position = p - _toward * lerpf(RIDE_BACK, 10.0, k) + Vector3.UP * lerpf(RIDE_UP, 6.0, k)
-		_cam.look_at((p + _toward * RIDE_AHEAD + Vector3.DOWN * 8.0).lerp(p + Vector3.UP * 1.5, k))
+		_cam.look_at((p + _toward * RIDE_AHEAD + Vector3.DOWN * RIDE_DOWN).lerp(p + Vector3.UP * 1.5, k))
 		var s := _shake
 		if not _landed and u > 0.0:
 			s = maxf(s, 0.004 + 0.01 * heat)  # the ride rattles, hardest in the hot middle

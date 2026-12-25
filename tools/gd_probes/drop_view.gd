@@ -76,13 +76,17 @@ func _ready() -> void:
 	me.set("_input_source", src)
 	var shown := Vector3.FORWARD
 	var k := 0
+	var down := 0.0  # T810: how far down the ride looks, deg
 	while me.get_meta("staged", false) and k < 400:
 		if k == 60:
 			src.set("_look_delta", Vector2(400, 0))  # mouse movement mid-ride
+			down = -rad_to_deg((pod.get("_cam") as Camera3D).global_rotation.x)
 		shown = _flat(-(pod.get("_cam") as Camera3D).global_basis.z)
 		k += 1
 		await get_tree().process_frame
 	var faces := rad_to_deg(shown.angle_to(_flat(-me.global_basis.z)))
+	if down < 24.0 or down > 45.0:  # 16 before; past ~45 the way ahead is gone
+		_fail("the ride looks %.0f deg down" % down)
 	if faces > 10.0:
 		_fail("the ride looked %.0f deg off the way the landed mech faces" % faces)
 	for i in 3:
@@ -93,7 +97,8 @@ func _ready() -> void:
 		_fail("mouse movement during the ride was applied at the landing (%.0f deg, %s left)" % [turned, left])
 	# ---- the landed pod
 	var cap := (pod.get("_pod") as Dictionary)["cap"] as Node3D
-	if not cap.visible or cap.position.length() < 5.0:
+	var flew := await _until(func() -> bool: return not is_instance_valid(cap) or not cap.visible or cap.position.length() >= 5.0, 1.0)
+	if not flew or not is_instance_valid(cap) or not cap.visible:  # by the clock, not at one frame: 5 m took longer in some runs
 		_fail("the pod's cap vanished at impact")
 	if pod.get("_trail").visible and pod.get("_trail").scale.y > 20.0:
 		_fail("the fire trail didn't burn down")
