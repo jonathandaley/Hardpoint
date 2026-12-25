@@ -2093,6 +2093,7 @@ func _create_nav_region() -> void:
 	# bot path came back empty and bots steered straight into walls. Bake from the
 	# arena's static colliders instead (mechs are CharacterBody3D, not parsed).
 	nav_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	nav_mesh.geometry_collision_mask = 1  # T803: the map's layer; an Everest's shield (layer 2) baked in as a wall at its spawn
 	nav_mesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
 	nav_mesh.geometry_source_group_name = &"nav_source"
 	add_to_group(&"nav_source")
