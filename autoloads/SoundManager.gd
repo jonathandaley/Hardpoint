@@ -42,6 +42,7 @@ const _SFX_PATHS: Dictionary = {
 	"step_soft_0": "res://audio/sfx/mech/step_soft_0.wav", "step_soft_1": "res://audio/sfx/mech/step_soft_1.wav", "step_soft_2": "res://audio/sfx/mech/step_soft_2.wav", "step_soft_3": "res://audio/sfx/mech/step_soft_3.wav", "step_soft_4": "res://audio/sfx/mech/step_soft_4.wav",
 	"step_ice_0": "res://audio/sfx/mech/step_ice_0.wav", "step_ice_1": "res://audio/sfx/mech/step_ice_1.wav", "step_ice_2": "res://audio/sfx/mech/step_ice_2.wav", "step_ice_3": "res://audio/sfx/mech/step_ice_3.wav", "step_ice_4": "res://audio/sfx/mech/step_ice_4.wav",
 	"step_wet_0": "res://audio/sfx/mech/step_wet_0.wav", "step_wet_1": "res://audio/sfx/mech/step_wet_1.wav", "step_wet_2": "res://audio/sfx/mech/step_wet_2.wav", "step_wet_3": "res://audio/sfx/mech/step_wet_3.wav", "step_wet_4": "res://audio/sfx/mech/step_wet_4.wav",
+	"step_splash_0": "res://audio/sfx/mech/step_splash_0.wav", "step_splash_1": "res://audio/sfx/mech/step_splash_1.wav", "step_splash_2": "res://audio/sfx/mech/step_splash_2.wav", "step_splash_3": "res://audio/sfx/mech/step_splash_3.wav", "step_splash_4": "res://audio/sfx/mech/step_splash_4.wav",
 	"servo_whir_0": "res://audio/sfx/mech/servo_whir_0.wav", "servo_whir_1": "res://audio/sfx/mech/servo_whir_1.wav",
 	"ui_click":        "res://audio/sfx/ui/click.wav",
 	"reload_done":     "res://audio/sfx/mech/reload_done.wav",  # T717: synthesized

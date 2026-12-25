@@ -3286,7 +3286,7 @@ const STEP_SOUND := {"light": [1.0, -14.0, 0.0],  # T726: quieter (they step oft
 # (1.12) and its clang layer ran at full pitch -- now 0.92 and the layer at 0.7 (the optional 4th: layer pitch).
 const FLOOR_STEP := {"metal": [0.92, 2.0, "metal", 0.7], "concrete": [1.04, 0.0, "grit"], "rock": [1.0, 0.0, "grit"],
 	"dirt": [0.95, -1.5, "dirt"], "sand": [0.9, -4.0, "soft"], "snow": [0.88, -4.0, "soft"], "mud": [0.82, -2.0, "wet"],
-	"ice": [1.15, 0.0, "ice"], "water": [0.75, 0.0, "wet"]}  # pitch, dB, surface layer[, layer pitch]
+	"ice": [1.15, 0.0, "ice"], "water": [0.75, 0.0, "splash"]}  # pitch, dB, surface layer[, layer pitch]
 const STEP_LAYER_DB := -6.0
 const STEP_LAYER_TAKES := 5  # tools/audio/footstep_sounds.py LAYER_TAKES
 var _layer_take := 0

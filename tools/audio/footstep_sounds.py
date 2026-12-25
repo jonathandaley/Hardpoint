@@ -4,7 +4,7 @@ A falling thud (light 150 Hz / 60 ms .. heavy 55 Hz / 180 ms) + a metal foot cli
 and a longer rumble tail. Mech.gd picks one at random, nudges its pitch and sets the floor's pitch / level.
 Sound from the first sample (no leading silence).
 T747: + a quiet surface layer per floor family (step_<family>_{0,1}.wav: metal ring, grit, dirt crumble, soft
-sand / snow hush, ice tick, wet splash) that Mech.gd plays under the thud, and a servo whir (servo_whir_{0,1}.wav)
+sand / snow hush, ice tick, mud squelch, water splash) that Mech.gd plays under the thud, and a servo whir (servo_whir_{0,1}.wav)
 for the leg lift.
     python3 tools/audio/footstep_sounds.py [out_dir]
 """
@@ -122,10 +122,30 @@ def surface(fam, var):
                 ph += 2 * math.pi * bf * (1.0 + 12.0 * u) / RATE
                 out[i] += r.uniform(0.15, 0.35) * math.sin(ph) * env(u, 0.001, 0.012)
         return out
+    if fam == "splash":  # T812 (user: "Muddy ground sound is great, make the actual water more splashy"): the foot slaps
+        # the surface, a sheet of spray goes up and falls back, drops plink down after it -- no suck, unlike the mud
+        n = int(r.uniform(0.6, 0.72) * RATE)
+        slap, spray = bp_noise(r, n, 250, 2600), bp_noise(r, n, r.uniform(1300, 1900), r.uniform(6000, 8000))
+        up = r.uniform(0.05, 0.08)
+        out, wob = [], 0.0
+        for i in range(n):
+            t = i / RATE
+            wob += 0.01 * (r.uniform(-1, 1) - wob)  # the spray breaks up as it falls
+            out.append(0.9 * slap[i] * env(t, 0.003, 0.035) + 1.1 * spray[i] * env(t, up, 0.13) * (0.7 + 5.0 * abs(wob)))
+        for _ in range(r.randint(7, 13)):  # drops: a short chirp up each, smaller (higher) and quieter later on
+            t0 = r.uniform(0.1, 0.52)
+            at, bf, g = int(t0 * RATE), r.uniform(700, 1300) * (1.0 + t0), r.uniform(0.1, 0.28) * (1.1 - t0)
+            ph = 0.0
+            for i in range(at, min(n, at + int(0.045 * RATE))):
+                u = (i - at) / RATE
+                ph += 2 * math.pi * bf * (1.0 + 14.0 * u) / RATE
+                out[i] += g * math.sin(ph) * env(u, 0.001, 0.010)
+        k = int(0.06 * RATE)
+        return [x * min(1.0, (n - i) / k) for i, x in enumerate(out)]
     raise ValueError(fam)
 
 
-SURFACES = ("metal", "grit", "dirt", "soft", "ice", "wet")
+SURFACES = ("metal", "grit", "dirt", "soft", "ice", "wet", "splash")
 LAYER_TAKES = 5  # T776 (was 2); Mech.STEP_LAYER_TAKES
 
 

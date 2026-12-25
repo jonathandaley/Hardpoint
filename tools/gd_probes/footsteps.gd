@@ -131,10 +131,12 @@ func _ready() -> void:
 		_fail("as a Light: %s" % str(_sounds.slice(0, 2)))
 	# T776 (user 2026-12-16: "Floor-specifics are ok, increase the variation."): five takes per floor, never the same
 	# one twice running, all of them used
-	for fam in ["metal", "grit", "dirt", "soft", "ice", "wet"]:
+	for fam in ["metal", "grit", "dirt", "soft", "ice", "wet", "splash"]:
 		for k in Mech.STEP_LAYER_TAKES:
 			if not SoundManager._SFX_PATHS.has("step_%s_%d" % [fam, k]):
 				_fail("no step_%s_%d take" % [fam, k])
+	if Mech.FLOOR_STEP["water"][2] != "splash" or Mech.FLOOR_STEP["mud"][2] != "wet":  # T812: water splashes, mud squelches
+		_fail("water and mud share a footstep")
 	var takes := {}
 	var prev := -1
 	for i in 60:

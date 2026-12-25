@@ -27,10 +27,13 @@ ROLES = [
     (-18.0, ["rifle_fire", "missile_launch", "wall_raise", "anchor_lock", "charge_start", "eject_whoosh"]),
     (-19.0, ["damage_hit", "dash", "jump_heal", "anchor_release", "repair_on",
              "aval_windup", "wall_sink", "orbital_ping"]),
-    (-21.0, ["laser_loop", "arc_loop", "flamer_loop", "rime_loop", "charge_loop", "repair_loop"]),
+    (-21.0, ["laser_loop", "arc_loop", "flamer_loop", "rime_loop"]),
+    (-25.0, ["charge_loop"]),  # T804 (user: "too loud"; was -21)
+    (-33.0, ["repair_loop"]),  # T805: the chirps alone, as loud as they were in the old hum + chirps file
     (-24.0, ["anchor_loop"]),  # T780: an ongoing hum, under the moment-to-moment loops
     (-26.0, ["cloak_on", "cloak_off"]),  # T779 (user: "Cloak sounds should be very subtle.")
     (-22.0, ["hit_impact", "reload_done", "pickup"]),
+    (-14.0, ["step_splash_*"]),  # T812 (user: "more splashy"): water is heard over the thud
     (-18.0, ["footstep_*", "step_*", "servo_whir_*"]),  # quiet in play: Mech.STEP_SOUND / STEP_LAYER_DB / SERVO_SOUND
     (-20.0, ["ui_click"]),
 ]

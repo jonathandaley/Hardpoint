@@ -9,7 +9,7 @@ sound from the first sample, loops with a crossfaded seam, every sound at the sa
   anchor_lock   Denali: pistons squatting (T780): a pneumatic hiss falling as the legs compress, a dull chunk at the bottom
   anchor_release  Denali: pistons extending: the hiss rising, a lighter knock as they top out
   anchor_loop   Denali: a low hum held while anchored (T780)
-  repair_loop   Heron: a soft electric hum with sparkles (under the kept repair_on)
+  repair_loop   Heron: electric sparkles, no hum (T805; under the kept repair_on)
   aval_windup   Kanchenjunga: a wind gust swirling up
   wall_raise    Eiger: a hydraulic ram shoving a steel slab up through the ground, a dead chunk as it locks (T779: no ring)
   wall_sink     Eiger: the slab grinding back down, a thunk
@@ -154,7 +154,7 @@ def _engine(n, freqs, r, throb=0.0, throb_hz=7.0):
 def charge_start():
     r = random.Random("charge")
     n = N(0.75)
-    rev = mul(_engine(n, sweep(n, 42, 110, 0.7), r), [min(1.0, (i / RATE) / 0.25) for i in range(n)])
+    rev = mul(_engine(n, sweep(n, 42, 98, 0.7), r), [min(1.0, (i / RATE) / 0.25) for i in range(n)])
     ignite = mul(biquad(noise(r, n), "bp", sweep(n, 400, 1800), 1.0), env(n, 0.15, 0.25))
     clank = ring(N(0.4), [(190, 1.0), (447, 0.6), (980, 0.35), (1650, 0.2)], 0.12, r)
     return fade(at(n, (rev, 0.8, 0.0), (ignite, 0.5, 0.1), (clank, 0.7, 0.0)), 0.001, 0.06)
@@ -163,7 +163,7 @@ def charge_start():
 def charge_loop():
     r = random.Random("charge_loop")
     n = N(2.4)
-    return seam(_engine(n, [110.0] * n, r, 0.18), 0.4)
+    return seam(_engine(n, [98.0] * n, r, 0.18), 0.4)  # T804 (user: "pitched slightly too high"): 2 semitones under 110
 
 
 def _crinkle(r, n, count, at0, spread):  # a few soft paper creaks: low band, slow little attacks (T786: dense fast
@@ -236,18 +236,16 @@ def anchor_loop():  # T780 ("an ongoing low hum"): the planted frame humming -- 
     return seam([a + 0.25 * b for a, b in zip(hum, air)], 0.4)
 
 
-def repair_loop():
+def repair_loop():  # T805 (user: "ongoing tone should be removed, just keep the chirping"): the sparkles alone, no hum
     r = random.Random("repair_loop")
     n = N(2.4)
-    hum = osc([220.0] * n, (0.6, 0.5, 0.4, 0.3, 0.25, 0.15))
-    hum = [x * (0.8 + 0.2 * math.sin(TAU * 1.25 * i / RATE)) for i, x in enumerate(hum)]  # a slow beat
     sparks = [0.0] * n
     for _ in range(22):
         o, f = N(r.uniform(0, 2.3)), r.uniform(2800, 5200)
         for i in range(o, min(n, o + N(0.06))):
             u = (i - o) / RATE
             sparks[i] += r.uniform(0.3, 1.0) * math.sin(TAU * f * u) * math.exp(-u / 0.012)
-    return seam([0.5 * a + 0.4 * b for a, b in zip(hum, sparks)], 0.4)
+    return seam(sparks, 0.4)
 
 
 def _gust(r, n, f0, f1, peak_at, q=3.0):
