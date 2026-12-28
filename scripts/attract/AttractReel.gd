@@ -239,6 +239,8 @@ func _play_shot(r: Dictionary, k: int, first: bool, gen: int) -> void:
 		var i := mini(int(t * FPS), frames.size() - 1)
 		var j := mini(i + 1, frames.size() - 1)
 		_cam.global_transform = (frames[i][0] as Transform3D).interpolate_with(frames[j][0], t * FPS - float(i))
+		if (frames[i] as Array).size() > 3:  # T794: the frame's field of view (a scoped player camera)
+			_cam.fov = lerpf(float(frames[i][3]), float(frames[j][3]), t * FPS - float(i))
 		_cam.make_current()
 		if is_instance_valid(freeze) and freeze.visible:
 			freeze.modulate.a = clampf(1.0 - t / XFADE_S, 0.0, 1.0)

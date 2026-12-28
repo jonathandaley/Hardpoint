@@ -112,7 +112,14 @@ func _ready() -> void:
 		_fail("stopped, the reel left its arena / the scene / its network behind")
 		return
 	# whole stages: Factory (Taurus's ram) and Glacier (a capture)
-	for stage in [2, 1]:
+	for map in ["Factory", "Glacier"]:  # by name: the reel's order changes (T796)
+		var stage := -1
+		for i in AttractReel._files().size():
+			if AttractReel._files()[i].ends_with("_%s.reel" % map):
+				stage = i
+		if stage < 0:
+			_fail("no %s stage in the reel" % map)
+			return
 		var want := _recorded(stage)
 		reel.stop_at_stage = stage
 		reel.misses = 0
