@@ -100,9 +100,25 @@ var difficulty: int = -1  # T172: per-bot override (bot_eval); -1 = Game.setting
 ## T589: balance runs only (tools/balance): "human" aims like a person -- Elite's play with HUMAN_AIM's
 ## aim. Calibrated on the user's recorded matches (tools/balance/aim_calibrate.py, 2026-11-29: 5795 shots):
 ## a human misses by about 1 m sideways at any range (median 4.9 deg under 25 m, 1.5 deg at 25-50, 0.7
-## at 50+; bots 0.7 / 0.4 / 0.1), and twice as far on a target crossing the line of fire.
+## at 50+; bots 0.7 / 0.4 / 0.1), and twice as far on a target crossing the line of fire. T683 (three people's
+## matches, 2026-12-30): under 80 m they do better than that, so err_m 0.9 -> 0.4 (~0.5 m at 20 m, 0.7 at 55).
 var aim_model := ""
-const HUMAN_AIM := {"err_m": 0.9, "err_per_m": 0.006, "lead": 0.5, "reaction": 0.30, "turn_scale": 3.0}
+const HUMAN_AIM := {"err_m": 0.4, "err_per_m": 0.006, "lead": 0.5, "reaction": 0.30, "turn_scale": 3.0}
+## T835 (user 2026-12-30: mortars are "incredibly difficult for humans to aim, so any balance number either makes them
+## really strong when a bot uses them or lousy when a human does"): a bot's shell lands up to this far (m) off where its
+## target stood -- sized so it does what a person's did in a recorded match, ~45% of a dead-on bot's damage a shell.
+const LOB_MISS_M := 9.5
+## FLAG: ELITE BOTS MISS ON PURPOSE HERE, the only place they do (T282: Elites make no deliberate aiming errors). The user
+## accepted it for the mortar and dislikes the principle: false = Elite mortars land dead on again.
+const ELITE_MORTARS_MISS := true
+const LOB_MISS_ELITE_M := 7.0
+
+func lob_miss() -> Vector3:
+	var r := LOB_MISS_M
+	if _level() >= 4 and aim_model != "human":
+		r = LOB_MISS_ELITE_M if ELITE_MORTARS_MISS else 0.0
+	return Vector3(0, 0, r * sqrt(_rng.randf())).rotated(Vector3.UP, _rng.randf() * TAU)
+
 ## T555: test harness only -- this bot flies a CLIENT's own mech, its input going to the server through
 ## the real path (Mech._maybe_forward_input). The game never sets it: bots are server-side (T40).
 var drives_client := false

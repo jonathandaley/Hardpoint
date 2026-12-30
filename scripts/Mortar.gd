@@ -72,7 +72,8 @@ func aim_point() -> Vector3:
 func _do_fire() -> void:
 	if owner_mech == null:
 		return
-	launch_at(aim_point())
+	var src: Node = owner_mech.get("_input_source")
+	launch_at(aim_point() + (src.lob_miss() if src != null and src.has_method("lob_miss") else Vector3.ZERO))
 
 ## Server: one shell from the muzzle onto `to`.
 func launch_at(to: Vector3) -> void:

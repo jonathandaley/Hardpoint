@@ -152,6 +152,30 @@ func _ready() -> void:
 			break
 	if not fired:
 		bad.append("the bot never lobbed at a target behind a wall")
+	# T835: bots' shells land off the target, Elite's less far (ELITE_MORTARS_MISS false = dead on)
+	var ai: Node = b.get("_input_source")
+	ai.set_physics_process(false)
+	ai.set("_target", tb)
+	for n in get_tree().current_scene.get_children().filter(func(c): return c is Projectile):
+		n.free()  # the shell it just lobbed
+	for lv in [3, 4]:
+		ai.set("difficulty", lv)
+		var most := 0.0
+		var sum := 0.0
+		for k in 40:
+			bgun.call("_do_fire")
+			for n in get_tree().current_scene.get_children().filter(func(c): return c is Projectile):
+				var v: Vector3 = -n.global_transform.basis.z * n.speed
+				var want: Vector3 = Mortar.launch_velocity(n.global_position, tb.global_position)
+				# sideways + along speed x flight time = how far off it comes down (the flight time itself hardly changes)
+				var off := Vector2(v.x - want.x, v.z - want.z).length() * Mortar.flight_time(45.0)
+				most = maxf(most, off)
+				sum += off
+				n.free()
+		var cap: float = ai.LOB_MISS_M if lv == 3 else (ai.LOB_MISS_ELITE_M if ai.ELITE_MORTARS_MISS else 0.0)
+		print("[probe] mortar level %d: shells land %.1f m off on average, %.1f at most (cap %.1f)" % [lv, sum / 40.0, most, cap])
+		if most > cap + 1.5 or sum / 40.0 < cap * 0.4:
+			bad.append("level %d shells land %.1f m off on average, %.1f at most (cap %.1f)" % [lv, sum / 40.0, most, cap])
 	# T532: range by the wheel, direction by horizontal aim
 	var mg := gun as Mortar
 	for c in [[-1.0, 0.0, Mortar.LOB_DEFAULT], [-1.0, 3.0, Mortar.LOB_DEFAULT + 3.0 * Mortar.LOB_STEP],

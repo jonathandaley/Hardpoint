@@ -32,6 +32,10 @@ func _ready() -> void:
 				for p in squad[i]["weapons"]:
 					if not String(p).get_file().to_upper().begins_with(fam.replace("MG", "MACHINEGUN").replace("MISSILE", "MISSILELAUNCHER").replace("ROCKET", "ROCKETLAUNCHER").replace("LASER", "LASERCANNON").replace("ARC", "ARCWEAPON").replace("AERIAL", "AERIALSTRIKE").replace("INFERNO", "FLAMER")):  # T479: INFERNO = FlamerLight/Heavy.tscn
 						bad.append("%s %s: %s slot got %s for %s" % [name, key, kit[key][i][0], String(p).get_file(), fam])
+		# T833 (user 2026-12-30: "none of the first five mechs in the roster have any business in Deathmatch")
+		for e in kit.get("squad_dm", []):
+			if e[0] in ["Slip", "Seeker", "Swift", "Cesh", "Hornet"]:
+				bad.append("%s flies a %s in a death match" % [name, e[0]])
 		if kit.get("squad_dm") == kit["squad"]:
 			bad.append("%s: the death match hangar is the beacons one" % name)
 		if kit.get("squad_rush") == kit["squad"] or kit.get("squad_rush") == kit.get("squad_dm"):
