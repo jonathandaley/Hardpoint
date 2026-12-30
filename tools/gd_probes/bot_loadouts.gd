@@ -46,6 +46,18 @@ func _ready() -> void:
 			bad.append("Cesh drew a sniper (weight 0)")
 		if count.size() < 4:
 			bad.append("%s only ever gets %s (want variety)" % [name, count.keys()])
+	# T833 (user 2026-12-30: "Everest should never have orbital strikes"): not in a random squad, not in an Elite's hangar
+	var everest: Resource = load("res://resources/mechs/Everest.tres")
+	var strikes := 0
+	for i in 400:
+		strikes += int(_family(Lobby.bot_weapon_paths(everest, rng)[0]) == "ORBITAL")
+	if strikes > 0:
+		bad.append("Everest drew ORBITAL %d of 400 times" % strikes)
+	var kits: Dictionary = load("res://scripts/BotNames.gd").ELITE_KIT
+	for pilot in kits:
+		for key in ["squad", "squad_dm", "squad_rush"]:
+			if ["Everest", "ORBITAL"] in kits[pilot][key]:
+				bad.append("%s %s: Everest with ORBITAL" % [pilot, key])
 	if not bad.is_empty():
 		_fail("; ".join(bad))
 		return

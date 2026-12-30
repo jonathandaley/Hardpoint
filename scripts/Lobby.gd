@@ -722,7 +722,7 @@ const BOT_WEAPON_WEIGHTS := {
 	"Hippogriff": {"MISSILE": 4, "MG": 3, "RIFLE": 2, "LASER": 2, "RIME": 0},
 	"Kestrel":    {"LASER": 4, "RIFLE": 3, "RIME": 3, "ARC": 2, "MG": 2},  # T664: the shield holds the frost beam on too
 	"Pegasus":    {"RIFLE": 4, "SHOTGUN": 3, "LASER": 2, "MG": 2, "RIME": 1},
-	"Everest":    {"MG": 4, "LASER": 3, "RIME": 3, "ORBITAL": 2, "SWARM": 2, "PATIENCE": 2, "RIFLE": 2, "MORTAR": 2},  # T664: frost from behind the shield
+	"Everest":    {"MG": 4, "LASER": 3, "RIME": 3, "ORBITAL": 0, "SWARM": 2, "PATIENCE": 2, "RIFLE": 2, "MORTAR": 2},  # T664: frost from behind the shield; T833 (user): never orbital
 	"Vesuvius":   {"MG": 3, "MISSILE": 3, "ORBITAL": 3, "SWARM": 3, "PATIENCE": 2, "RIFLE": 2, "LASER": 2, "MORTAR": 3, "RIME": 0},
 	"Taurus":     {"SHOTGUN": 4, "MG": 3, "INFERNO": 2, "RIME": 2, "RIFLE": 2, "SNIPER": 0},  # T363: rams in, fights up close (T457 flamer; T664 frost holds them for the charge)
 	"Denali":     {"RIFLE": 4, "LASER": 3, "MG": 2, "PATIENCE": 2, "MORTAR": 2, "RIME": 0},  # T430: plants (ANCHOR) and trades shots at range

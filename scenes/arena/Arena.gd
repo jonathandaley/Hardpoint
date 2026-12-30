@@ -142,9 +142,14 @@ func _ready() -> void:
 		_movement_logger.start_session()
 	if not Game.attract:  # the title's theme plays on over its reel
 		SoundManager.play_music("match", true, "combat")  # T719: the combat loop rides along, silent till shots
+	if is_instance_valid(Game.loading) and DisplayServer.get_name() != "headless":
+		var warm := preload("res://scripts/ShaderWarmup.gd").new()  # T829: what drops in is drawn once behind the loading screen
+		warm.name = "ShaderWarmup"
+		warm.setup(_team_mechs[0] + _team_mechs[1])
+		add_child(warm)
 	Game.arena_built(func() -> bool:  # T752: the loading screen waits for the bots' nav (a client has none)
-		return _nav_region == null or not is_instance_valid(_nav_region) \
-				or (not _nav_region.is_baking() and _nav_region.navigation_mesh.get_polygon_count() > 0))
+		return not has_node("ShaderWarmup") and (_nav_region == null or not is_instance_valid(_nav_region) \
+				or (not _nav_region.is_baking() and _nav_region.navigation_mesh.get_polygon_count() > 0)))
 	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer and not Game.attract:
 		Game._session_start()  # T828: RECORD MATCHES recorded hosted / joined games only
 	print("[Arena] Match started. Score to drain: %d" % match_node.score_limit)

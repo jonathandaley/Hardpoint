@@ -119,6 +119,7 @@ func _open_sync_files() -> void:
 const SESSIONS_DIR := "user://sessions"
 const SESSIONS_KEEP := 3
 const SESSION_SHOT_TICKS := 600
+const DEAD_TICKS := 60  # T832
 var _recording: bool = false
 
 # T556: the installed server records to HARDPOINT_SESSIONS (/var/lib/hardpoint-sessions, readable by
@@ -243,6 +244,11 @@ func _physics_process_impl(_delta: float) -> void:
 	var role := _sync_role()
 	var peer := multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
 	for m in mechs:
+		if _recording and m.get("is_dead"):  # T832: wrecks stay in the group: a second of one, not the rest of the match
+			if not m.has_meta("rec_dead"):
+				m.set_meta("rec_dead", tick)
+			if tick - int(m.get_meta("rec_dead")) > DEAD_TICKS:
+				continue
 		_sync_snap_file.store_line(JSON.stringify(_mech_snapshot(m, tick, wall, role, peer)))
 	if _recording and tick % SESSION_SHOT_TICKS == 0 and DisplayServer.get_name() != "headless":
 		_session_shot(tick)

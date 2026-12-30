@@ -6,7 +6,7 @@ halfway is kept up to that point.
 
 - **Where:** `~/.local/share/godot/app_userdata/Hardpoint/sessions/<date_time>/` on Linux
   (`%APPDATA%\Godot\app_userdata\Hardpoint\sessions\` on Windows). One folder per session (single player: per match),
-  newest 3 kept (~15 MB per minute of match per machine).
+  newest 3 kept (~15 MB per minute of a 5 v 5 per machine; a destroyed mech is written for one more second, T832).
 - **What:** per-tick state of every mech (`server.jsonl` on the host, `client_<id>.jsonl` on a
   joiner), events, beacons, and a screenshot every 10 s (`*_<tick>.jpg`). A second match in the
   same session goes to `match2/`.

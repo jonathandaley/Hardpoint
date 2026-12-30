@@ -208,7 +208,7 @@ def _run_probes(args, results):
                 # 180 s: room for the ~110 s map_stuck_big when probes share the CPU
                 # T346: render_* probes need GL (renderer leaks): a virtual display, not --headless
                 # ponytail: xvfb-run -a can race when two start at once; one render_ probe so far
-                head = (["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", godot] if os.path.basename(probe).startswith("render_")
+                head = (["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", godot, "--audio-driver", "Dummy"] if os.path.basename(probe).startswith("render_")
                         else [godot, "--headless"])
                 rc = subprocess.run(head + ["--path", os.path.dirname(HERE),
                                      "res://tools/gd_probes/" + os.path.basename(probe), "--quit-after", "20000",

@@ -2,6 +2,9 @@ extends Node
 # T828 (user 2026-12-30: "you don't get any data from a match that doesn't finish ... I always just quit out"): RECORD MATCHES
 # recorded hosted and joined games only, never single player. Now a single-player match records too, and one quit
 # from the pause menu halfway keeps what was played, shots and scope zoom included; paused time isn't written.
+# T832: a dead mech is written for a second more, not for the rest of the match (they were 78% of a recording).
+
+var _killed := ""
 
 func _lines(path: String) -> Array:
 	return Array(FileAccess.get_file_as_string(path).split("\n", false)).map(func(l): return JSON.parse_string(l))
@@ -28,6 +31,14 @@ func _play(on: bool) -> String:
 	for i in 90:
 		await get_tree().physics_frame
 	get_tree().paused = false
+	var foe: Node = get_tree().get_nodes_in_group("mechs").filter(func(m): return m != me)[0]
+	_killed = foe.name
+	foe.set_meta("staged", false)
+	foe.call("take_damage", 1e6)
+	for i in 150:
+		await get_tree().physics_frame
+	if not foe.get("is_dead"):
+		push_error("[probe] sp_recording FAIL: the test kill didn't kill")
 	var dir: String = Game._sync_dir if Game._recording else ""
 	arena.queue_free()  # what the pause menu's QUIT comes to: the arena goes, the match unfinished
 	for i in 3:
@@ -54,8 +65,11 @@ func _ready() -> void:
 				ticks[r["tick"]] = true
 			else:
 				bad.append("a torn line")
-		if ticks.size() < 40 or ticks.size() > 90:
-			bad.append("%d ticks written (65 played, 90 more paused)" % ticks.size())
+		if ticks.size() < 190 or ticks.size() > 240:
+			bad.append("%d ticks written (215 played, 90 more paused)" % ticks.size())
+		var dead := rows.filter(func(r): return r is Dictionary and r["mech_id"] == _killed and float(r["health"]) <= 0.0).size()
+		if dead < 30 or dead > 70:
+			bad.append("a dead mech has %d rows (want about 60: a second)" % dead)
 		if not rows.any(func(r): return r is Dictionary and int(r["owner"]) == 1):
 			bad.append("the pilot's own mech isn't in it")
 		if fired.is_empty():

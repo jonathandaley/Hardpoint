@@ -216,9 +216,7 @@ static func _speckle() -> ImageTexture:
 		_speckle_tex = ImageTexture.create_from_image(img)
 	return _speckle_tex
 
-func _build_pod() -> void:
-	_body = Node3D.new()
-	add_child(_body)
+static func shell_material() -> StandardMaterial3D:
 	var shell_m := StandardMaterial3D.new()
 	shell_m.albedo_color = Color(0.4, 0.38, 0.34)
 	shell_m.emission_enabled = true
@@ -231,8 +229,20 @@ func _build_pod() -> void:
 	shell_m.albedo_texture = _speckle()
 	shell_m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	shell_m.uv1_scale = Vector3(1.125, 1.25, 1.0)  # ~0.1 m a speck on a panel
-	_shell_m = shell_m
-	_pod = build_pod(_body, shell_m)
+	return shell_m
+
+static func trail_material() -> StandardMaterial3D:
+	var trail_m := StandardMaterial3D.new()
+	trail_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	trail_m.albedo_color = Color(1.0, 0.55, 0.15, 0.45)
+	trail_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return trail_m
+
+func _build_pod() -> void:
+	_body = Node3D.new()
+	add_child(_body)
+	_shell_m = shell_material()
+	_pod = build_pod(_body, _shell_m)
 	_trail = MeshInstance3D.new()
 	var tm := CylinderMesh.new()
 	tm.top_radius = 0.1
@@ -240,12 +250,8 @@ func _build_pod() -> void:
 	tm.height = 1.0
 	tm.radial_segments = 8
 	_trail.mesh = tm
-	var trail_m := StandardMaterial3D.new()
-	trail_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	trail_m.albedo_color = Color(1.0, 0.55, 0.15, 0.45)
-	trail_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_trail.material_override = trail_m
-	_trail_m = trail_m
+	_trail_m = trail_material()
+	_trail.material_override = _trail_m
 	_body.add_child(_trail)
 
 func _process(delta: float) -> void:

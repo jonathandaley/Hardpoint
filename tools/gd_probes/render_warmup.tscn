@@ -1,0 +1,4 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://tools/gd_probes/render_warmup.gd" id="1"]
+[node name="RenderQuitLoading" type="Node"]
+script = ExtResource("1")
