@@ -53,6 +53,21 @@ func _ready() -> void:
 		strikes += int(_family(Lobby.bot_weapon_paths(everest, rng)[0]) == "ORBITAL")
 	if strikes > 0:
 		bad.append("Everest drew ORBITAL %d of 400 times" % strikes)
+	# T836 (user 2026-12-30: "at least in Rush no one should ever pick heavy as their first"): named and random pilots
+	Game.loadout["mode"] = "rush"
+	Game.loadout["team_size"] = 5
+	var heavy_first := {}
+	for d in [1, 2, 3, 4]:
+		Game.settings["bot_difficulty"] = d
+		for i in 12:
+			Game.mp_active_match["roster"] = []
+			Game.setup_sp_match()
+			for e in Game.mp_active_match["roster"]:
+				if int(e["peer_id"]) == 0 and float(load(e["squad"][0]["mech"]).max_health) >= 850.0:
+					heavy_first[d] = int(heavy_first.get(d, 0)) + 1
+	if not heavy_first.is_empty():
+		bad.append("bots opened a rush in a heavy (by difficulty): %s" % heavy_first)
+	Game.loadout["mode"] = "beacons"
 	var kits: Dictionary = load("res://scripts/BotNames.gd").ELITE_KIT
 	for pilot in kits:
 		for key in ["squad", "squad_dm", "squad_rush"]:

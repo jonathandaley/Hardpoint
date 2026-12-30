@@ -80,7 +80,7 @@ static func bot_skills(bot_name: String, difficulty: int) -> Dictionary:
 # is the beacons hangar, "squad_dm" the death match one (no beacons to rush or hold: brawlers,
 # missiles over aerial strikes, Taurus where a pilot rams; T833: none of the first five mechs, too light to trade). T434 (user 2026-11-16: "elites will probably
 # want another new set of hangars for every mode"): "squad_rush" for BEACON RUSH -- held beacons are
-# spawn points, so beacons are taken and held: Denali (ANCHOR) holders, fast capturers. Same personality.
+# spawn points, so beacons are taken and held: Denali (ANCHOR) holders, fast capturers; never a heavy first (T836). Same personality.
 # T658 (user 2026-12-09: "Elite gauntlet is great, have it be maps and modes that favor each elite."): beat
 # each named Elite 1 v 1, in its own hangar and style (ELITE_KIT), on ground that suits it: [map, mode, why].
 # The defenders (Bastion, Obsidian) fight death matches (user 2026-12-09: "In a 1v1, defending beacons is a
@@ -103,7 +103,7 @@ const GAUNTLET := {
 const ELITE_KIT := {
 	"Inexorable": {"squad": [["Hornet", "MG"], ["Pegasus", "SHOTGUN"], ["Hornet", "SHOTGUN"], ["Everest", "MG"], ["Hippogriff", "MG"]],
 		"squad_dm": [["Taurus", "SHOTGUN"], ["Everest", "MG"], ["Taurus", "INFERNO"], ["Kanchenjunga", "SHOTGUN"], ["Hippogriff", "SHOTGUN"]],
-		"squad_rush": [["Denali", "MG"], ["Taurus", "SHOTGUN"], ["Everest", "MG"], ["Hippogriff", "SHOTGUN"], ["Vesuvius", "MG"]],
+		"squad_rush": [["Taurus", "SHOTGUN"], ["Denali", "MG"], ["Everest", "MG"], ["Hippogriff", "SHOTGUN"], ["Vesuvius", "MG"]],
 		"personality": {"role": "attacker", "range_k": 0.7, "retreat_hp": 0.12}},   # health + speed + capture: rushes beacons
 	"Vantablack": {"squad": [["Slip", "SNIPER"], ["Seeker", "SNIPER"], ["Hornet", "SNIPER"], ["Slip", "SNIPER"], ["Seeker", "SNIPER"]],
 		"squad_dm": [["Kestrel", "SNIPER"], ["Hippogriff", "SNIPER"], ["Vesuvius", "SNIPER"], ["Denali", "SNIPER"], ["Eiger", "SNIPER"]],
@@ -115,11 +115,11 @@ const ELITE_KIT := {
 		"personality": {"role": "flanker", "range_k": 1.2, "retreat_hp": 0.3}},     # abilities + lock speed: locks from the side
 	"Deadlock":   {"squad": [["Seeker", "ORBITAL"], ["Hornet", "MISSILE"], ["Pegasus", "MISSILE"], ["Hippogriff", "MISSILE"], ["Vesuvius", "ORBITAL"]],
 		"squad_dm": [["Hippogriff", "MISSILE"], ["Vesuvius", "MORTAR"], ["Kestrel", "ROCKET"], ["Vesuvius", "ORBITAL"], ["Vesuvius", "SWARM"]],
-		"squad_rush": [["Vesuvius", "ORBITAL"], ["Hippogriff", "MISSILE"], ["Vesuvius", "ORBITAL"], ["Denali", "MISSILE"], ["Seeker", "ORBITAL"]],
+		"squad_rush": [["Hippogriff", "MISSILE"], ["Vesuvius", "ORBITAL"], ["Vesuvius", "ORBITAL"], ["Denali", "MISSILE"], ["Seeker", "ORBITAL"]],
 		"personality": {"role": "attacker", "range_k": 1.3, "retreat_hp": 0.3}},    # lock weapons
 	"Bastion":    {"squad": [["Hornet", "LASER"], ["Pegasus", "LASER"], ["Swift", "LASER"], ["Heron", "RIFLE"], ["Kestrel", "LASER"]],
 		"squad_dm": [["Kestrel", "LASER"], ["Everest", "LASER"], ["Kestrel", "MG"], ["Vesuvius", "LASER"], ["Kestrel", "RIFLE"]],
-		"squad_rush": [["Denali", "LASER"], ["Kestrel", "LASER"], ["Everest", "LASER"], ["Eiger", "LASER"], ["Heron", "LASER"]],  # T663: Eiger walls off a held beacon
+		"squad_rush": [["Kestrel", "LASER"], ["Denali", "LASER"], ["Everest", "LASER"], ["Eiger", "LASER"], ["Heron", "LASER"]],  # T663: Eiger walls off a held beacon
 		"personality": {"role": "defender", "range_k": 1.0, "retreat_hp": 0.15}},   # shields + repair: holds what it has
 	"Wraith":     {"squad": [["Cesh", "SHOTGUN"], ["Slip", "SHOTGUN"], ["Cesh", "SHOTGUN"], ["Hornet", "SHOTGUN"], ["Cesh", "MG"]],
 		"squad_dm": [["Pegasus", "SHOTGUN"], ["Taurus", "SHOTGUN"], ["Kanchenjunga", "SHOTGUN"], ["Hippogriff", "SHOTGUN"], ["Kestrel", "SHOTGUN"]],
@@ -143,7 +143,7 @@ const ELITE_KIT := {
 		"personality": {"role": "flanker", "range_k": 0.9, "retreat_hp": 0.3}},     # fast, fast shots
 	"Obsidian":   {"squad": [["Hornet", "MG"], ["Pegasus", "MG"], ["Swift", "MG"], ["Everest", "PATIENCE"], ["Vesuvius", "MG"]],
 		"squad_dm": [["Everest", "PATIENCE"], ["Vesuvius", "MG"], ["Kanchenjunga", "MG"], ["Vesuvius", "PATIENCE"], ["Everest", "MG"]],
-		"squad_rush": [["Denali", "RIFLE"], ["Everest", "PATIENCE"], ["Denali", "MG"], ["Vesuvius", "PATIENCE"], ["Everest", "MG"]],
+		"squad_rush": [["Hippogriff", "MG"], ["Everest", "PATIENCE"], ["Denali", "RIFLE"], ["Vesuvius", "PATIENCE"], ["Everest", "MG"]],
 		"personality": {"role": "defender", "range_k": 1.1, "retreat_hp": 0.12}},   # a wall that hits hard
 	"Corsair":    {"squad": [["Hippogriff", "MISSILE"], ["Pegasus", "SHOTGUN"], ["Hippogriff", "MG"], ["Hornet", "MISSILE"], ["Pegasus", "MG"]],
 		"squad_dm": [["Hippogriff", "MISSILE"], ["Pegasus", "SHOTGUN"], ["Taurus", "SHOTGUN"], ["Hippogriff", "SHOTGUN"], ["Pegasus", "MG"]],

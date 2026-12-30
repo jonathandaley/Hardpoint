@@ -646,9 +646,24 @@ static func _build_roster() -> Array:
 				var key: String = {"deathmatch": "squad_dm", "rush": "squad_rush"}.get(Game.mp_lobby.get("mode", "beacons"), "squad")
 				e["squad"] = kit_squad(kit.get(key, kit["squad"]))
 				e["personality"] = (BotNames.ELITE_KIT[e["name"]]["personality"] as Dictionary).duplicate()
+			if Game.mp_lobby.get("mode", "beacons") == "rush" and Game.fixed_bots == "":
+				_open_light(e["squad"])
 			if not e["name"] in taken:
 				taken.append(e["name"])
 	return roster
+
+## T836 (user 2026-12-30: "at least in Rush no one should ever pick heavy as their first"): a bot's first mech in a rush
+## is its first one under HEAVY_HP; a random squad of five heavies gets a Hippogriff to open in.
+const HEAVY_HP := 850.0
+
+static func _open_light(squad: Array) -> void:
+	for i in squad.size():
+		if float(load(squad[i]["mech"]).max_health) < HEAVY_HP:
+			var first: Dictionary = squad[0]
+			squad[0] = squad[i]
+			squad[i] = first
+			return
+	squad[0] = kit_squad([["Hippogriff", "MISSILE"]])[0]
 
 ## T354 (HUMAN_FOUND 2026-11-08: "remove Cesh from bot rosters at lower difficulties"): Cesh's
 ## camouflage only makes sense with Hard / Elite's stealth tactics (T295); Easy..Medium bots use
