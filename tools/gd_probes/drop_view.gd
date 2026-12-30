@@ -100,7 +100,21 @@ func _ready() -> void:
 	var flew := await _until(func() -> bool: return not is_instance_valid(cap) or not cap.visible or cap.position.length() >= 5.0, 1.0)
 	if not flew or not is_instance_valid(cap) or not cap.visible:  # by the clock, not at one frame: 5 m took longer in some runs
 		_fail("the pod's cap vanished at impact")
-	if pod.get("_trail").visible and pod.get("_trail").scale.y > 20.0:
+	# T819: the walls come off too, not as far as the cap, the one toward the pilot's camera hardly at all, none underground
+	var walls: Array = (pod.get("_pod") as Dictionary)["panels"]
+	var from: Array = [Vector3(1.2, 0, 0), Vector3(-1.2, 0, 0), Vector3(0, 0, 1.2), Vector3(0, 0, -1.2)]
+	var back := _flat(me.global_basis.z)
+	await _until(func() -> bool: return not is_instance_valid(pod) or float(pod.get("_t")) - float(pod.get("_impact_t")) > 1.0, 2.0)
+	for i in walls.size():
+		if not is_instance_valid(pod) or not is_instance_valid(walls[i]):
+			_fail("the pod's walls were gone 1 s after impact")
+			break
+		var at: Vector3 = (walls[i] as Node3D).position
+		var off: float = (at - from[i]).length()
+		var behind: bool = (from[i] as Vector3).normalized().dot(back) > 0.7
+		if off > 6.0 or at.y < -0.01 or (off > 1.5 if behind else off < 2.0):
+			_fail("wall %d lies %.1f m from where it stood (%s, y %.2f)" % [i, off, "behind the mech" if behind else "clear of the camera", at.y])
+	if is_instance_valid(pod) and pod.get("_trail").visible and pod.get("_trail").scale.y > 20.0:
 		_fail("the fire trail didn't burn down")
 	var shell := pod.get("_shell_m") as StandardMaterial3D
 	var gone := 0.0

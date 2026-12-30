@@ -44,6 +44,12 @@ const CAP_UP := 11.0   # m/s
 const CAP_SIDE := 8.0
 const CAP_G := 20.0
 const CAP_DOWN_S := 1.4  # it's on the ground
+# T819 (user 2026-12-30: "make the walls fly apart like the cap does, maybe less vigorously"): each wall hops off its hinge,
+# outward, rolls over once and lies there; the one toward the pilot's camera hardly slides
+const WALL_UP := 7.0    # m/s: 1.4 m at the top, room for its half roll
+const WALL_SIDE := 4.0
+const WALL_DOWN_S := 0.8
+const WALL_SPIN := 0.5  # rad
 
 var mech: Node3D
 var secs := 3.0
@@ -160,9 +166,11 @@ const POD_W := 2.4
 const POD_H := 4.0
 const OPEN_RAD := 1.35  # petals stay tilted up a little: never buried on a slope
 
+const PANEL_YAWS := [0.0, PI, -PI * 0.5, PI * 0.5]  # hinge local +x = outward: +x, -x, +z, -z
+
 static func build_pod(parent: Node3D, mat: Material) -> Dictionary:
 	var panels: Array = []
-	for yaw in [0.0, PI, -PI * 0.5, PI * 0.5]:  # hinge local +x = outward: +x, -x, +z, -z
+	for yaw: float in PANEL_YAWS:
 		var hinge := Node3D.new()
 		hinge.rotation.y = yaw
 		hinge.position = Basis(Vector3.UP, yaw) * Vector3(POD_W * 0.5, 0.0, 0.0)
@@ -270,6 +278,7 @@ func _step(t: float) -> void:
 		_impact()
 	if _landed:  # the shells swing open and the mech is seen inside (still out of play till _rpc_land)
 		set_open(_pod, clampf((t - _impact_t) / BURST_S, 0.0, 1.0))
+		_throw_walls(minf(t - _impact_t, WALL_DOWN_S))
 		var cap := _pod["cap"] as Node3D
 		var a := minf(t - _impact_t, CAP_DOWN_S)
 		cap.visible = true
@@ -314,6 +323,17 @@ func _step(t: float) -> void:
 			if not _cam.is_position_behind(ahead):
 				(_heat.material as ShaderMaterial).set_shader_parameter("focus",
 					_cam.unproject_position(ahead) / _cam.get_viewport().get_visible_rect().size)
+
+func _throw_walls(a: float) -> void:
+	var walls: Array = _pod["panels"]
+	for i in walls.size():
+		var w := walls[i] as Node3D
+		var yaw: float = PANEL_YAWS[i]
+		var out := Basis(Vector3.UP, yaw) * Vector3.RIGHT
+		var k := 1.0 - 0.85 * clampf(out.dot(_cap_side.cross(Vector3.UP)), 0.0, 1.0)  # toward the camera
+		w.position = out * (POD_W * 0.5 + WALL_SIDE * k * a) + Vector3.UP * WALL_UP * k * a * (1.0 - a / WALL_DOWN_S)
+		w.rotation.y = yaw + WALL_SPIN * k * (1.0 if i % 2 == 0 else -1.0) * a / WALL_DOWN_S
+		(w.get_child(0) as Node3D).rotation.y = PI * a / WALL_DOWN_S if k > 0.85 else 0.0
 
 ## Its mech died (a self-destruct works on the way down too): the empty pod fades where it is and never lands -- landing
 ## showed the wreck again -- and its pilot gets the view and the HUD, with the next mech's picker, back at once.
