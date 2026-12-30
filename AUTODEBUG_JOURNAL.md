@@ -419,3 +419,4 @@ The loading screen froze because the arena's _ready did everything in one frame,
 2026-12-30|T827|DONE|92f2821|Released 0.10.0 (Linux, before the suite, user) and 1.0.0 (Linux + Windows, suite 354/354).
 2026-12-30|T820-T823|DONE|fd9d3ce|First-person batch: guns cut off by the edge of the picture (slim mechs), own INFERNO flame see-through, own steps +3 dB, the eject ride from behind. The first eye rule measured gun PARTS and moved the wide mechs too: the before / after sheet showed it, no number did. Suite 355/355.
 2026-12-30|T824-T825|DONE|800c48c|RIME solid at any range; the "laggy starfield" was frozen frames under it: ~0.9 ms per new BoxMesh, ~40 a mech, at every spawn. Three wrong guesses first (vertex math, GPU read-back in mechs, then in the bay); timing each call alone found it in one run. Suite 356/356, 0 VULN. Next: chaos batch, then waits on the user.
+2026-12-30 chaos 99-106: 8/8 clean. Every open row now waits on the user: loop stopped.
