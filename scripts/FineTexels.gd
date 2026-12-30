@@ -1,5 +1,8 @@
 extends RefCounted
-# GRAPHICS > TEXTURE DETAIL: the same chunky pixel textures with texels 2x / 4x smaller (Game.settings.texel_detail,
+# ARCHIVED (T818, user 2026-12-30: "the finer textures can be archived, but disable that setting"): nothing sets
+# Game.settings.texel_detail any more, so k() is 1 and every texture is as designed. To bring it back: a choice row in
+# Settings + the key in Progression's defaults / load / save.
+# Was GRAPHICS > TEXTURE DETAIL: the same chunky pixel textures with texels 2x / 4x smaller (Game.settings.texel_detail,
 # 1 = as designed). User 2026-12-24: "not blurry is the goal, so just smaller sharp pixels instead of smoothing."
 # Each small texel takes the color of a block near it in the original, so the palette and the large pattern stay
 # and nothing is ever blended. Costs a few KB a texture and no draw calls; at 1 nothing here runs.

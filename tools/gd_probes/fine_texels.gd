@@ -1,6 +1,7 @@
 extends Node
 # TEXTURE DETAIL probe: at CHUNKY every tile is the imported texture itself; at FINE / ULTRA it has 2x / 4x the
-# texels, only colors the original has (nothing blended), and still draws nearest-filtered. The setting survives a save.
+# texels, only colors the original has (nothing blended), and still draws nearest-filtered. Archived (T818): the game itself always plays CHUNKY,
+# also for a save that holds ULTRA.
 const FineTexels := preload("res://scripts/FineTexels.gd")
 const TILES := {"res://assets/hardpoint/textures/eiger-armor.png": 12, "res://assets/hardpoint/textures/weapon-steel-armor.png": 22}
 
@@ -18,8 +19,8 @@ func _colors(img: Image) -> Dictionary:
 
 func _ready() -> void:
 	var was = Game.settings.get("texel_detail")
-	if was != 1:
-		_fail("a fresh profile starts at detail %s, not 1" % str(was))
+	if was != null or FineTexels.k() != 1:
+		_fail("TEXTURE DETAIL is still a setting (%s)" % str(was))
 	for path in TILES:
 		var src := load(path) as Texture2D
 		Game.settings["texel_detail"] = 1
@@ -43,13 +44,13 @@ func _ready() -> void:
 			var m: StandardMaterial3D = MechVisuals._mat_tex(path)
 			if m.texture_filter != BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS:
 				_fail("detail %d draws filtered" % n)
-	Game.settings["texel_detail"] = 4
+	Game.settings.erase("texel_detail")
 	Game.save_settings()
-	Game.settings["texel_detail"] = 1
+	var cfg: ConfigFile = Game._open_cfg(Game._SETTINGS_PATH)  # a save from when it was a setting
+	cfg.set_value("settings", "texel_detail", 4)
+	Game._save_cfg(cfg, Game._SETTINGS_PATH)
 	Game._load_settings()
-	if Game.settings["texel_detail"] != 4:
-		_fail("ULTRA came back as %s after a save" % str(Game.settings["texel_detail"]))
-	Game.settings["texel_detail"] = 1
-	Game.save_settings()
+	if FineTexels.k() != 1:
+		_fail("an old save's ULTRA still plays")
 	print("[probe] fine_texels: %s" % ("PASS" if _bad == 0 else "FAIL %d" % _bad))
 	get_tree().quit(1 if _bad else 0)
