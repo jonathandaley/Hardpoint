@@ -19,7 +19,8 @@ const MAX_H := 3.55           # Hangar.LINEUP_MAX_H: a taller mech is shrunk to 
 const SHUTTER_DELAY_S := 0.3
 const SHUTTER_S := 1.2
 const CLOSE_S := 0.45
-const LAUNCH_S := 1.3         # close 0..CLOSE_S, hatch 0.45..0.7, drop 0.7..1.3 (DropPod waits this long to fall)
+const HATCH_S := 0.25         # T817 (user: "a smidge of lag between the pod shutting and the drop"): open as the pod shuts
+const LAUNCH_S := 1.05        # close 0..CLOSE_S, the hatch meanwhile, drop CLOSE_S..1.05 (DropPod waits this long to fall)
 
 var squad: Array = []         # [{mech, weapons}] -- "" mech: an empty bay
 var used: Array = []          # slots already spent: empty bays
@@ -268,12 +269,12 @@ func _process(delta: float) -> void:
 	var m: Node3D = _mechs[_launch_i]
 	m.scale = _mech_scale * _fit_in_pod()
 	m.visible = t < CLOSE_S  # shut: nothing to see
-	var iris := clampf((t - 0.45) / 0.25, 0.0, 1.0)
+	var iris := clampf((t - CLOSE_S + HATCH_S) / HATCH_S, 0.0, 1.0)
 	for leaf in _hatch[_launch_i]:
 		(leaf as MeshInstance3D).position = Vector3(0.6 + iris * 0.9, 0.03, 0.6 + iris * 0.9)
 	_hatch_light.light_energy = 2.5 * iris
-	var fall := maxf(0.0, t - 0.7)
-	_pod_root.position.y = -14.0 * fall * fall  # under the floor by ~1.2 s
+	var fall := maxf(0.0, t - CLOSE_S)
+	_pod_root.position.y = -14.0 * fall * fall  # under the floor by ~1 s
 	# T787 ("the camera transition from looking at the side of the ship to following the pod"): the view closes in on
 	# the launching bay and sinks after its pod (DropPod then fades it into the ride)
 	var k := smoothstep(0.3, LAUNCH_S, t)

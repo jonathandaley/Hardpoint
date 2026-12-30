@@ -23,12 +23,15 @@ func _ready() -> void:
 			var full := m.scale.x
 			var who := "%s%s" % [path.get_file().get_basename(), "" if guns.is_empty() else " (snipers)"]
 			var out_most := 0.0
+			var shut_y := 0.0
 			for i in 20:
 				bay.call("_process", STEP_S)
 				var t := STEP_S * (i + 1)
 				if i == 0 and m.scale.x < full * 0.95:
 					bad.append("%s jumps to %d%% of its size as the pod starts to close" % [who, roundi(100.0 * m.scale.x / full)])
 				if t >= 0.46:
+					if t < 0.56 + STEP_S and t >= 0.56:
+						shut_y = (bay.get("_pod_root") as Node3D).position.y
 					if m.is_visible_in_tree():
 						bad.append("%s still drawn with the pod shut" % who)
 						break
@@ -42,6 +45,8 @@ func _ready() -> void:
 							var p: Vector3 = into * mi.get_aabb().get_endpoint(c)
 							if p.y > 0.6:  # (lower: the feet on the open walls)
 								out_most = maxf(out_most, p.x)
+			if shut_y > -0.1:  # T817: 0.1 s after the walls shut the pod is on its way (it hung there for 0.25 s)
+				bad.append("%s: the shut pod waits (%.2f m down 0.1 s later)" % [who, -shut_y])
 			if out_most > 0.02:
 				bad.append("%s sticks %.2f m out through a wall" % [who, out_most])
 			worst = maxf(worst, out_most)
