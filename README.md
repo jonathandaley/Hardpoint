@@ -34,7 +34,7 @@ then **Run anyway**.
 
 | Mode | Win |
 |---|---|
-| **Beacons** | Both teams start at 1000 points; every beacon you hold drains the enemy's. First to 0 loses -- or run out of mechs. |
+| **Beacons** | Both teams start at 1300 points; every beacon you hold drains the enemy's. First to 0 loses -- or run out of mechs. |
 | **Beacon rush** | Beacons, and your team can also spawn at any beacon it holds (unless it's contested). |
 | **Death match** | No beacons. Most kills when the 15 minute clock runs out; wiping out a team ends it early. |
 
