@@ -38,6 +38,17 @@ func _ready() -> void:
 		if sp.angular_velocity_max <= 0.0 or sp.initial_velocity_min >= sp.initial_velocity_max * 0.9:
 			_fail("%s: no churn / every puff runs the full way (a spray)" % path.get_file())
 			return
+		# T824 (user 2026-12-30: "really good at like 5m, but doesn't look like it sprays properly beyond about twice
+		# that"): how many puffs deep the column is, its length x its width at the end, against 5 m's
+		var deep := {}
+		for m in [5.0, 12.0, 25.0, 38.0]:
+			w.call("_beam_fx", w.global_position + Vector3(0, 0, -m))
+			var puff := base * (sp.scale_amount_min + sp.scale_amount_max) * 0.5
+			deep[m] = sp.amount * puff * puff / (m * maxf(m * tan(deg_to_rad(sp.spread)), puff))
+			var gap: float = m * pow(sp.initial_velocity_min / sp.initial_velocity_max, 2.0)  # where the first puffs stop
+			if deep[m] < 0.25 * deep[5.0] or gap > 5.0:
+				_fail("%s: at %d m the fog is %.2f deep (%.2f at 5 m), starting %.1f m out" % [path.get_file(), m, deep[m], deep[5.0], gap])
+				return
 		var peak := 0.0  # T757 (user: "it doesn't look thick enough/opaque enough"): a puff at its thickest
 		for i in sp.color_ramp.get_point_count():
 			peak = maxf(peak, sp.color_ramp.get_color(i).a)

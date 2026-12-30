@@ -224,7 +224,7 @@ static func _kit(mech: Node3D, k: Dictionary, tex: String) -> void:
 			var at: Node3D = {"knee1": k1, "knee2": k2, "foot": foot}[e[0]]
 			var off := Vector3(e[4], e[5], e[6]) + (pad if e[0] == "foot" else Vector3.ZERO)
 			_paint(_add_box(at, off, _grow(Vector3(e[1], e[2], e[3]), e[7], 0.0)), pick.call(e[7]))
-	_merge_parts(mech)
+	_merge_parts(mech, tex)
 
 # T427 (draw calls: ~40 boxes a mech = ~40 draw calls, ~550 a 5v5 frame): the unnamed kit boxes
 # (_add_box) that share a parent and a material become ONE mesh, so a moving part draws once per
@@ -233,7 +233,13 @@ static func _kit(mech: Node3D, k: Dictionary, tex: String) -> void:
 # slide, so the projection is baked into UVs first: per face, exactly the coordinates Godot's
 # triplanar picks (box faces are axis-aligned, so one plane wins outright), and the merged mesh
 # draws with a copy of the material that reads those UVs. Same texels, same mip level.
-static func _merge_parts(mech: Node3D) -> void:
+#
+# T825 (user 2026-12-30: "Starfield is a little laggy"): merging took 18-37 ms for EVERY mech -- ~1 s of the loading
+# screen's freeze, and a dropped frame or two at each respawn. A design's boxes never change, so its merged meshes are
+# made once and shared (materials stay each mech's own).
+static var _merged := {}  # "denali|3" (design, group) -> ArrayMesh
+
+static func _merge_parts(mech: Node3D, design: String) -> void:
 	var groups := {}  # [parent, material] -> [MeshInstance3D]
 	var torso := mech.get_node_or_null("Torso") as Node3D
 	var shield := torso.get_node_or_null("PhysicalShield") as Node3D if torso != null else null
@@ -249,7 +255,9 @@ static func _merge_parts(mech: Node3D) -> void:
 			groups[key] = []
 		groups[key].append(mi)
 	var baked := {}  # triplanar material -> its UV copy
+	var gi := -1
 	for key in groups:
+		gi += 1
 		var parts: Array = groups[key]
 		if parts.size() < 2:
 			continue
@@ -259,23 +267,22 @@ static func _merge_parts(mech: Node3D) -> void:
 		if key[2]:
 			for mi in parts:
 				at += (mi as Node3D).position / float(parts.size())
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for mi in parts:
-			var arr: Array = (mi as MeshInstance3D).mesh.surface_get_arrays(0)
-			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-			var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
-			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-			var xf: Transform3D = (mi as MeshInstance3D).transform
-			for i in idx:
-				var v := verts[i]
-				var nm := norms[i]
-				st.set_normal((xf.basis * nm).normalized())
-				st.set_uv(_triplanar_uv(v, nm, mat.uv1_scale, mat.uv1_offset) if tri else uvs[i])
-				st.add_vertex(xf * v - at)
+		var ck := "%s|%d" % [design, gi]
+		if not _merged.has(ck):
+			var boxes: Array = []
+			for mi: MeshInstance3D in parts:
+				var arr := box_arrays((mi.mesh as BoxMesh).size)
+				if tri:
+					var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+					var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+					var uv := PackedVector2Array()
+					for i in v.size():
+						uv.append(_triplanar_uv(v[i], n[i], mat.uv1_scale, mat.uv1_offset))
+					arr[Mesh.ARRAY_TEX_UV] = uv
+				boxes.append([arr, Transform3D(mi.transform.basis, mi.transform.origin - at)])
+			_merged[ck] = merge_boxes(boxes)
 		var out := MeshInstance3D.new()
-		out.mesh = st.commit()
+		out.mesh = _merged[ck]
 		out.position = at
 		if tri:
 			if not baked.has(mat):
@@ -290,6 +297,38 @@ static func _merge_parts(mech: Node3D) -> void:
 		(key[0] as Node).add_child(out)
 		for mi in parts:
 			(mi as Node).free()
+
+## T825: a BoxMesh's arrays without making it -- the engine takes ~0.9 ms for each new one (measured: BoxMesh's first
+## get_mesh_arrays), and a mech is ~40 boxes, a map up to 2700. The unit cube's, stretched; UVs don't depend on size.
+static var _cube: Array = BoxMesh.new().get_mesh_arrays()
+static func box_arrays(size: Vector3) -> Array:
+	var a := _cube.duplicate()
+	a[Mesh.ARRAY_VERTEX] = Transform3D(Basis.from_scale(size), Vector3.ZERO) * (_cube[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+	return a
+
+## One mesh of many (mechs, guns, maps): `boxes` = [mesh arrays, transform (scaled evenly at most)]; no tangents.
+static func merge_boxes(boxes: Array) -> ArrayMesh:
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	var vs := PackedVector3Array()
+	var ns := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for b in boxes:
+		var arr: Array = b[0]
+		var xf: Transform3D = b[1]
+		for i: int in arr[Mesh.ARRAY_INDEX]:
+			idx.append(vs.size() + i)
+		vs.append_array(xf * (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+		ns.append_array(Transform3D(xf.basis, Vector3.ZERO) * (arr[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+		uvs.append_array(arr[Mesh.ARRAY_TEX_UV])
+	out[Mesh.ARRAY_VERTEX] = vs
+	out[Mesh.ARRAY_NORMAL] = ns
+	out[Mesh.ARRAY_TEX_UV] = uvs
+	out[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	return am
 
 ## Godot's triplanar lookup (BaseMaterial3D, object space): pos = (VERTEX * scale + offset) with
 ## y flipped; z faces read pos.xy, y faces pos.xz, x faces pos.zy * (-1, 1).

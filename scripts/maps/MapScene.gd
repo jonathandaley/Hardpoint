@@ -227,25 +227,25 @@ func merge_static_meshes() -> void:
 ## T784: the same fold under any root (LaunchBay's bay); how many meshes it folded. Static parts only: what's merged
 ## no longer moves with its old parent.
 static func merge_under(root: Node3D) -> int:
-	var groups := {}  # [material, cast_shadow, layers] -> SurfaceTool
+	var groups := {}  # [material, cast_shadow, layers] -> its meshes' [arrays, transform]
 	var count := 0
 	for node in root.find_children("*", "MeshInstance3D", true, false):
 		var n := node as MeshInstance3D
 		if not _mergeable_in(root, n):
 			continue
 		var mats := surface_materials(n)
-		var xf := xform_in(root, n)
-		for s in n.mesh.get_surface_count():
-			var key := [mats[s], n.cast_shadow, n.layers]
-			if not groups.has(key):
-				groups[key] = SurfaceTool.new()
-			(groups[key] as SurfaceTool).append_from(n.mesh, s, xf)
+		var key := [mats[0], n.cast_shadow, n.layers]  # (_MERGE_TYPES: primitives, one surface)
+		if not groups.has(key):
+			groups[key] = []
+		var box := n.mesh as BoxMesh
+		var plain := box != null and box.subdivide_width + box.subdivide_height + box.subdivide_depth == 0
+		groups[key].append([MechVisuals.box_arrays(box.size) if plain else (n.mesh as PrimitiveMesh).get_mesh_arrays(), xform_in(root, n)])
 		count += 1
 		n.free()
 	for key in groups:
 		var out := MeshInstance3D.new()
 		out.name = "Merged"
-		out.mesh = (groups[key] as SurfaceTool).commit()
+		out.mesh = MechVisuals.merge_boxes(groups[key])
 		out.material_override = key[0]
 		out.cast_shadow = key[1]
 		out.layers = key[2]

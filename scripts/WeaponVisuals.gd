@@ -105,30 +105,25 @@ static func _parts(key: String, s: float) -> Array:
 	ck += "|%d" % preload("res://scripts/FineTexels.gd").k()  # TEXTURE DETAIL changes the steel
 	if _meshes.has(ck):
 		return _meshes[ck]
-	var tools := {}
+	var tools := {}  # material key -> its boxes
 	for i in WeaponKit.DATA[key].size():
 		var b: Array = WeaponKit.DATA[key][i]
-		var st: SurfaceTool = tools.get(b[10])
-		if st == null:
-			st = SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			tools[b[10]] = st
+		if not tools.has(b[10]):
+			tools[b[10]] = []
 		# golden-ratio offsets: neighbouring boxes don't show the same texel pattern (kit randomises)
 		var off := Vector2(fposmod(i * 0.618, 1.0), fposmod(i * 0.382, 1.0))
 		var g: float = 2.0 * GROW * float(_RANK.get("E" if String(b[10]).begins_with("E#") else b[10], 0))
-		st.append_from(_box((Vector3(b[0], b[1], b[2]) + Vector3.ONE * g) * s, off), 0, Transform3D(Basis(Quaternion(b[6], b[7], b[8], b[9])), Vector3(b[3], b[4], b[5]) * s))
+		tools[b[10]].append([_box((Vector3(b[0], b[1], b[2]) + Vector3.ONE * g) * s, off), Transform3D(Basis(Quaternion(b[6], b[7], b[8], b[9])), Vector3(b[3], b[4], b[5]) * s)])
 	var parts: Array = []
 	for mk in tools:
-		parts.append([(tools[mk] as SurfaceTool).commit(), _material(mk)])
+		parts.append([MechVisuals.merge_boxes(tools[mk]), _material(mk)])
 	_meshes[ck] = parts
 	return parts
 
 # T182: merged boxes can't use box-local triplanar, so bake each face's planar UVs
 # (meters / TEX_M, the kit's constant texel size) before the box is transformed.
-static func _box(size: Vector3, off: Vector2) -> ArrayMesh:
-	var bm := BoxMesh.new()
-	bm.size = size
-	var a := bm.get_mesh_arrays()
+static func _box(size: Vector3, off: Vector2) -> Array:  # mesh arrays
+	var a := MechVisuals.box_arrays(size)
 	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var uv := PackedVector2Array()
@@ -138,9 +133,7 @@ static func _box(size: Vector3, off: Vector2) -> ArrayMesh:
 		var p := Vector2(v.z, v.y) if n.x > 0.5 else (Vector2(v.x, v.z) if n.y > 0.5 else Vector2(v.x, v.y))
 		uv.append(p / MechVisuals.TEX_M + off)
 	a[Mesh.ARRAY_TEX_UV] = uv
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return am
+	return a
 
 static func _material(mk: String) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

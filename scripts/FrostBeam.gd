@@ -26,6 +26,12 @@ const SPRAY_LIFE := 0.95    # s a puff lives (it hangs at the end for the rest)
 const SPRAY_PUFF := 0.07    # m, a puff at the muzzle (x SPRAY_GROW at the end: ~0.3 m; was 0.3 all the way)
 const SPRAY_GROW := 4.5
 const SPRAY_SLOWEST := 0.6  # the slowest puff's speed / the fastest's: stops at 0.36 of the way
+# T824 (user 2026-12-30: "really good at like 5m, but doesn't look like it sprays properly beyond about twice that"): the
+# same puffs over 40 m of a 5-degree cone came out as specks 7 m apart. Past FULL_M the column keeps its width there
+# and the puffs grow with the distance: as thick a bank, same particles, same one draw.
+const SPRAY_SPREAD := 5.0
+const SPRAY_FULL_M := 8.0
+const SPRAY_FAR_GROW := 3.0  # x a puff at most
 const SPRAY_COLOR := Color(0.82, 0.91, 0.98, 0.62)  # T757: thicker (was 0.26)
 
 var _beam_pivot: Node3D   # T682: aimed at the end; the spray follows it
@@ -46,7 +52,7 @@ func _ready() -> void:
 	_spray.lifetime = SPRAY_LIFE
 	_spray.local_coords = false  # puffs stay where they were blown as the mech turns
 	_spray.direction = Vector3(0, 0, -1)
-	_spray.spread = 5.0
+	_spray.spread = SPRAY_SPREAD
 	_spray.gravity = Vector3(0, 0.5, 0)  # mist lifts a little (damped too, so it rises slowly)
 	_spray.angle_min = 0.0
 	_spray.angle_max = 360.0
@@ -158,6 +164,11 @@ func _beam_fx(end: Vector3) -> void:
 	_spray.initial_velocity_max = v
 	_spray.damping_min = v / SPRAY_REACH_S
 	_spray.damping_max = v / SPRAY_REACH_S
+	var far := maxf(dist / SPRAY_FULL_M, 1.0)
+	_spray.spread = SPRAY_SPREAD / far
+	_spray.initial_velocity_min = SPRAY_SLOWEST * v / minf(far, 2.5)  # some stop near the gun: no gap at the muzzle
+	_spray.scale_amount_max = SPRAY_GROW * minf(far, SPRAY_FAR_GROW)
+	_spray.scale_amount_min = 0.55 * _spray.scale_amount_max
 	_spray_end = end
 	_beam_age = 0.0
 	if not _spraying:

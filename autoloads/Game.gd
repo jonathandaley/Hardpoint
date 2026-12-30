@@ -1002,6 +1002,10 @@ func load_arena() -> void:
 	await _prebuild_map(my_load)
 	if my_load != _arena_loads:
 		return
+	if DisplayServer.get_name() != "headless":
+		await _prebuild_looks(my_load)
+	if my_load != _arena_loads:
+		return
 	if is_instance_valid(loading):
 		loading.call("set_step", 0.75, "BUILDING THE MAP")
 	await get_tree().process_frame  # draw that before the build's long frame
@@ -1028,6 +1032,42 @@ func _arena_map_path() -> String:  # the map Arena._ready will load (SP: setup_s
 	var md = loadout.get("sp_map_def", loadout.get("map_def")) if mp_active_match.get("roster", []).is_empty() \
 			else loadout.get("map_def")
 	return String(md.scene_path) if md != null and md.get("scene_path") else "res://scenes/maps/MathTemple.tscn"
+
+## T825 (user 2026-12-30: "Starfield is a little laggy"): the squads' mech and gun models, made one a frame while the
+## stars move -- the arena made them all in its one long frame. Both are kept for the session (MechVisuals._merged,
+## WeaponVisuals._meshes), so a pilot's second mech doesn't drop frames mid-match either.
+func _prebuild_looks(my_load: int) -> void:
+	var done := {}
+	for e in mp_active_match.get("roster", []):
+		for sq in e.get("squad", []):
+			var path = sq.get("mech", "")
+			var md: Resource = load(path) if path is String and safe_res(path, "res://resources/mechs/", ".tres") else null
+			if md == null or not md.get("scene"):
+				continue
+			var guns: Array = Array(sq.get("weapons", [])).map(func(g): return str(g))
+			for i in md.weapon_slots.size():
+				if i >= guns.size():
+					guns.append("")
+				if guns[i] == "" and md.weapon_slots[i].weapon_scene != null:
+					guns[i] = md.weapon_slots[i].weapon_scene.resource_path
+			for p in [path] + guns:
+				var key := "%s@%s" % [p, md.weapon_scale if p != path else 0.0]
+				if done.has(key) or (p != path and not safe_res(p, "res://scenes/weapons/", ".tscn")):
+					continue
+				done[key] = true
+				var t0 := Time.get_ticks_usec()
+				if p == path:
+					var m: Node = md.scene.instantiate()
+					MechVisuals.apply(m, md.display_name)
+					m.free()
+				else:
+					var w: Node = (load(p) as PackedScene).instantiate()
+					load("res://scripts/WeaponVisuals.gd").apply(w, md.weapon_scale)
+					w.free()
+				if Time.get_ticks_usec() - t0 > 3000:  # it wasn't made already
+					await get_tree().process_frame
+					if my_load != _arena_loads:
+						return
 
 var _build_task := -1    # the worker building it, -1: none
 var _building: Node = null  # ... and what it builds
