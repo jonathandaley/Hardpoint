@@ -11,6 +11,13 @@ extends "res://scripts/WeaponBase.gd"
 @export var burn_dps: float = 6.0
 @export var burn_s: float = 2.0
 
+# T820 (user 2026-12-30, first person: "Inferno animation blocks a significant part of the view"): seen from the pilot's
+# own eye the flame fades in with distance -- nothing at NEAR, all of it at FAR -- and burns thinner. Others see it whole.
+const OWN_FADE_NEAR := 0.5  # m from the eye
+const OWN_FADE_FAR := 5.0
+const OWN_ALPHA := 0.12
+var _flame_mat: StandardMaterial3D
+
 const FLAME_HOLD_S := 0.25  # the flame shows this long after the last fire tick (a lost packet)
 var _flame: CPUParticles3D
 var _flame_age := 9.0
@@ -46,6 +53,9 @@ func _ready() -> void:
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # on from the start: no shader to compile at the first V
+	_flame_mat = m
+	_own_view(false)
 	q.material = m
 	_flame.mesh = q
 	_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -60,9 +70,15 @@ func _physics_process_impl(delta: float) -> void:
 			if _loop_player != null:
 				_loop_player.stop()
 
+func _own_view(on: bool) -> void:
+	_flame_mat.distance_fade_min_distance = OWN_FADE_NEAR if on else 0.0
+	_flame_mat.distance_fade_max_distance = OWN_FADE_FAR if on else 0.01
+	_flame_mat.albedo_color.a = OWN_ALPHA if on else 1.0
+
 func _show_flame() -> void:
 	if _flame == null:
 		return
+	_own_view(owner_mech != null and owner_mech.has_method("first_person") and owner_mech.call("first_person"))
 	_flame.position = muzzle_local if muzzle_local != Vector3.ZERO else Vector3(0, 0, -0.6)
 	_flame_age = 0.0
 	if not _flame.emitting:

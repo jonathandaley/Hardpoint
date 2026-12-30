@@ -157,6 +157,7 @@ var _shoulder_x := 0.0
 const FIRST := 2.0
 const VIEWS := [[0.0, "center"], [1.0, "right"], [-1.0, "left"], [FIRST, "first"]]
 const EYE_BACK := 1.0  # m behind the guns' mean (torso-local): side guns frame the view instead of sitting beside the eye
+const EYE_CUT := 0.06  # m of the gun's back end past the edge of the picture
 var _arm_len := -1.0
 var _eye := Vector3.INF
 
@@ -167,6 +168,9 @@ const BODY_HIDE_M := 1.0  # camera arm shorter than this: the camera is about at
 const BODY_GONE_M := 0.35  # going in, the body stays till here
 var _body_hidden := false
 var glide_at_eye := false  # DropPod: its camera, gliding into ours, is about there too
+
+func first_person() -> bool:  # our own eyes, now
+	return _body_hidden
 
 func _hide_own_body(hide: bool) -> void:
 	if hide == _body_hidden:
@@ -192,7 +196,30 @@ func _eye_local() -> Vector3:
 				sum += (hp as Node3D).position
 				n += 1
 		_eye = Vector3(0.0, sum.y / n, sum.z / n + EYE_BACK) if n > 0 else Vector3(0.0, _arm_y, EYE_BACK)
+		_eye.z -= _guns_whole_by(_eye.z)
 	return _eye
+
+## T823 (user 2026-12-30: "Cesh holding a shotgun the whole gun including the stock is in the frame and it's floating"):
+## how far forward the eye goes for the edge of the picture to cut every side gun off before its back end, as it does on
+## the wide mechs: a slim one's guns sit nearer the middle.
+func _guns_whole_by(eye_z: float) -> float:
+	var view := get_viewport().get_visible_rect().size
+	var edge := tan(deg_to_rad(_base_fov if _base_fov > 0.0 else camera.fov) * 0.5) * maxf(view.x / maxf(view.y, 1.0), 16.0 / 9.0)
+	var into := torso.global_transform.affine_inverse()
+	var forward := 0.0
+	for hp in torso.get_children():
+		if not String(hp.name).begins_with("Hardpoint") or absf((hp as Node3D).position.x) <= 0.5:
+			continue
+		var gun := AABB()  # the whole of it
+		for mi: MeshInstance3D in hp.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh == null or not mi.visible:
+				continue
+			var b: AABB = into * mi.global_transform * mi.get_aabb()
+			gun = b if gun.size == Vector3.ZERO else gun.merge(b)
+		if gun.size != Vector3.ZERO:
+			var inner := gun.position.x if (hp as Node3D).position.x > 0.0 else -gun.end.x
+			forward = maxf(forward, eye_z - gun.end.z - maxf(inner, 0.0) / edge + EYE_CUT)
+	return forward
 
 # T237 (user 2026-11-04: "Vesuvius crosshair is obstructed by his giant shoulder"): the
 # camera sits beside the widest part of this mech (body + guns, torso-local) instead of a
@@ -3300,6 +3327,19 @@ const STEP_HEAR_M := 40.0
 const STEP_SHAKE_M := 20.0
 var step_weight := "medium"
 
+## T821 (user 2026-12-30: "Spatial sound makes the footsteps way louder when in first person, somewhat louder might be
+## fine"): the listener is the camera, so in first person our own feet are much nearer: 7 dB on a Denali, more on a small mech. This keeps them
+## OWN_STEP_DB over the behind view's.
+const OWN_STEP_DB := 3.0
+func _own_step_db(d: float) -> float:
+	if shoulder != FIRST or not camera.current or _arm_len <= 0.0:
+		return 0.0
+	# as SoundManager plays them: 20 log10(unit 10 m / distance)
+	# where the center view's camera would be: _arm_len back from its raised pivot, at this pitch
+	var pivot := torso.global_transform * Vector3(0.0, maxf(_arm_y, _center_pivot_y()), 0.0)
+	var behind := (pivot + camera_arm.global_basis.z * _arm_len).distance_to(global_position)
+	return minf(0.0, 20.0 * log(maxf(d, 0.1) / behind) / log(10.0) + OWN_STEP_DB)
+
 func _on_step(_side: int) -> void:
 	if Game.dedicated or is_stealthy:
 		return
@@ -3308,17 +3348,18 @@ func _on_step(_side: int) -> void:
 	if d > STEP_HEAR_M:
 		return
 	var w: Array = STEP_SOUND[step_weight]
+	var own_db := _own_step_db(d)
 	var map := get_tree().get_first_node_in_group("map_scene")
 	var ex: Array[RID] = []
 	ex.assign(get_exclude_rids())
 	var f: Array = FLOOR_STEP.get(map.floor_at(global_position, 2.0, ex) if map != null else "", [1.0, 0.0, ""])
 	SoundManager.play_sfx("footstep_%s_%d" % [step_weight, randi() % 3], global_position, false,
-		w[0] * f[0] * randf_range(0.94, 1.06), w[1] + f[1])
+		w[0] * f[0] * randf_range(0.94, 1.06), w[1] + f[1] + own_db)
 	if f[2] != "":
 		# T776 (user: "Floor-specifics are ok, increase the variation."): one of STEP_LAYER_TAKES, never the last
 		# one again, pitched wider
 		SoundManager.play_sfx("step_%s_%d" % [f[2], next_layer_take()], global_position, false,
-			(float(f[3]) if f.size() > 3 else 1.0) * randf_range(0.88, 1.12), w[1] + STEP_LAYER_DB)
+			(float(f[3]) if f.size() > 3 else 1.0) * randf_range(0.88, 1.12), w[1] + STEP_LAYER_DB + own_db)
 	if w[2] > 0.0 and cam != null and d < STEP_SHAKE_M:
 		var n: Node = cam
 		while n != null and not n.has_method("apply_camera_shake"):
@@ -3330,7 +3371,8 @@ func _on_lift(_side: int) -> void:
 	if Game.dedicated or is_stealthy:
 		return
 	var cam := get_viewport().get_camera_3d()
-	if cam != null and cam.global_position.distance_to(global_position) > SERVO_HEAR_M:
+	var d := cam.global_position.distance_to(global_position) if cam != null else 0.0
+	if d > SERVO_HEAR_M:
 		return
 	var s: Array = SERVO_SOUND[step_weight]
-	SoundManager.play_sfx("servo_whir_%d" % (randi() % 2), global_position, false, s[0] * randf_range(0.96, 1.04), s[1])
+	SoundManager.play_sfx("servo_whir_%d" % (randi() % 2), global_position, false, s[0] * randf_range(0.96, 1.04), s[1] + _own_step_db(d))

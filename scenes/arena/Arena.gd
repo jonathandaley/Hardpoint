@@ -1329,11 +1329,24 @@ func _ride_pod(pod: Node3D) -> void:
 	if from != null:
 		_ride_cam.global_transform = from.global_transform
 		_ride_cam.fov = from.fov
+		if player_mech.call("first_person"):
+			_ride_cam.global_position += _behind_first_person(from)
 	_ride_from = _ride_cam.global_basis.get_rotation_quaternion()
 	_ride_cam.current = true
 	_ride_of = pod
 	_ride_last = pod.global_position
 	_ride_left = POD_RIDE_S
+
+## T822 (user 2026-12-30: "Eject pod in first-person looks silly."): the canister starts where the pilot's eye was, so its
+## ride is seen from the usual place behind the mech -- closer if a wall is in the way.
+const RIDE_BEHIND := Vector3(0.0, 1.2, 5.0)
+func _behind_first_person(from: Camera3D) -> Vector3:
+	var level := Basis(Vector3.UP, from.global_rotation.y)
+	var back := level * RIDE_BEHIND * player_mech.scale.y
+	var q := PhysicsRayQueryParameters3D.create(from.global_position, from.global_position + back, 1)
+	q.exclude = [player_mech.get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return back if hit.is_empty() else (hit.position - from.global_position) * 0.85
 
 func _ride_step(delta: float) -> void:
 	_ride_left -= delta
