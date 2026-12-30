@@ -1030,6 +1030,7 @@ func _arena_map_path() -> String:  # the map Arena._ready will load (SP: setup_s
 	return String(md.scene_path) if md != null and md.get("scene_path") else "res://scenes/maps/MathTemple.tscn"
 
 var _build_task := -1    # the worker building it, -1: none
+var _building: Node = null  # ... and what it builds
 
 ## T826: the game closed mid-build never ended -- the worker waits for this thread to serve its rendering calls, the
 ## engine's exit for the worker. So the build is seen through first (a second or two at most).
@@ -1040,6 +1041,7 @@ func _exit_tree() -> void:
 		RenderingServer.force_sync()
 	WorkerThreadPool.wait_for_task_completion(_build_task)
 	_build_task = -1
+	_building.free()  # its _prebuild_map never resumes
 
 func _prebuild_map(my_load: int, path := "") -> void:  # T792: the title reel names its next map
 	if is_instance_valid(_prebuilt_map):
@@ -1057,6 +1059,7 @@ func _prebuild_map(my_load: int, path := "") -> void:  # T792: the title reel na
 		map.add_surface_detail()
 		map.merge_static_meshes())
 	_build_task = task
+	_building = map
 	# the worker's mesh / texture calls queue for the main thread, which serves them only when it flushes the
 	# RenderingServer queue (once a frame by itself: ~1000 calls = ~1000 frames). So it flushes nonstop for most of
 	# each frame, then lets the frame (the loading screen) draw.
