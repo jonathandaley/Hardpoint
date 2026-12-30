@@ -14,7 +14,6 @@ extends Node3D
 
 const LaunchBay := preload("res://scripts/LaunchBay.gd")
 const IMPACT_BEFORE_S := 0.25  # impact -> control
-const BURST_S := 0.15  # the panels slam open
 const FULL_H := 420.0
 const SHORT_H := 160.0
 const NEAR_SHAKE_M := 40.0
@@ -37,19 +36,22 @@ const HANDOVER_S := 0.6
 const BAY_FADE_S := 0.35
 # HUMAN_FOUND 2026-12: "Drop pods should fade instead of vanishing." -- and at impact the cap is blown off (it lies with
 # the petals till they fade) and the fire trail burns out: both were gone in one frame
-const REST_S := 1.0  # the open pod lies there this long after control
+const REST_S := 2.6  # the open pod lies there this long after control
 const FADE_S := 0.6
 const TRAIL_END_S := 0.25
 const CAP_UP := 11.0   # m/s
 const CAP_SIDE := 8.0
-const CAP_G := 20.0
-const CAP_DOWN_S := 1.4  # it's on the ground
 # T819 (user 2026-12-30: "make the walls fly apart like the cap does, maybe less vigorously"): each wall hops off its hinge,
-# outward, rolls over once and lies there; the one toward the pilot's camera hardly slides
-const WALL_UP := 7.0    # m/s: 1.4 m at the top, room for its half roll
+# outward, and rolls over once; the one toward the pilot's camera hardly slides
+const WALL_UP := 5.0
 const WALL_SIDE := 4.0
-const WALL_DOWN_S := 0.8
-const WALL_SPIN := 0.5  # rad
+const WALL_SPIN := 0.65  # rad/s
+# T831 (user 2026-12-30: "the drop pod pieces fall naturally, but then freeze. Make them fall like how bullet casings do."):
+# Casings' motion: two bounces that keep BOUNCE_KEEP of the fall's speed, sideways speed x0.6 and half the spin at each,
+# a short slide, then flat on the ground there
+const PIECE_G := 20.0
+const BOUNCE_KEEP := 0.45
+const SLIDE_S := 0.35
 
 var mech: Node3D
 var secs := 3.0
@@ -277,13 +279,9 @@ func _step(t: float) -> void:
 		_landed = true
 		_impact()
 	if _landed:  # the shells swing open and the mech is seen inside (still out of play till _rpc_land)
-		set_open(_pod, clampf((t - _impact_t) / BURST_S, 0.0, 1.0))
-		_throw_walls(minf(t - _impact_t, WALL_DOWN_S))
-		var cap := _pod["cap"] as Node3D
-		var a := minf(t - _impact_t, CAP_DOWN_S)
-		cap.visible = true
-		cap.position = Vector3(0, maxf(POD_H + 0.55 + CAP_UP * a - 0.5 * CAP_G * a * a, 0.55), 0) + _cap_side * CAP_SIDE * a
-		cap.rotation = Vector3(TAU * a / CAP_DOWN_S, PI * 0.25, 0.0)  # one flip, flat again at rest
+		(_pod["cap"] as Node3D).visible = true
+		for piece in _pieces:
+			_pose(piece, t - _impact_t)
 	if _landed or _lost:
 		var gone := clampf((t - _clear_t) / FADE_S, 0.0, 1.0)
 		_shell_m.alpha_scissor_threshold = gone
@@ -324,16 +322,77 @@ func _step(t: float) -> void:
 				(_heat.material as ShaderMaterial).set_shader_parameter("focus",
 					_cam.unproject_position(ahead) / _cam.get_viewport().get_visible_rect().size)
 
-func _throw_walls(a: float) -> void:
-	var walls: Array = _pod["panels"]
-	for i in walls.size():
-		var w := walls[i] as Node3D
-		var yaw: float = PANEL_YAWS[i]
-		var out := Basis(Vector3.UP, yaw) * Vector3.RIGHT
+var _pieces: Array = []  # {node, legs, yaw, spin, half: its half height lying down, reach: middle to edge, wall, roll}
+
+## Where the burst pod's pieces go, planned at the impact: per piece its flight, two bounces and a slide ("legs": start
+## time, length s, from, to, the ground's normal at both ends), each landing on the ground really there.
+func _throw_pieces() -> void:
+	_pieces.clear()
+	for i in PANEL_YAWS.size():
+		var out := Basis(Vector3.UP, PANEL_YAWS[i]) * Vector3.RIGHT
 		var k := 1.0 - 0.85 * clampf(out.dot(_cap_side.cross(Vector3.UP)), 0.0, 1.0)  # toward the camera
-		w.position = out * (POD_W * 0.5 + WALL_SIDE * k * a) + Vector3.UP * WALL_UP * k * a * (1.0 - a / WALL_DOWN_S)
-		w.rotation.y = yaw + WALL_SPIN * k * (1.0 if i % 2 == 0 else -1.0) * a / WALL_DOWN_S
-		(w.get_child(0) as Node3D).rotation.y = PI * a / WALL_DOWN_S if k > 0.85 else 0.0
+		_pieces.append({"node": (_pod["panels"][i] as Node3D).get_child(0), "wall": true, "roll": PI if k > 0.85 else 0.0,
+			"yaw": PANEL_YAWS[i], "spin": WALL_SPIN * k * (1.0 if i % 2 == 0 else -1.0), "half": 0.09, "reach": POD_H * 0.5,
+			"legs": _legs(_land + out * (POD_W * 0.5 - 0.09) + Vector3.UP * POD_H * 0.5, out * WALL_SIDE * k, WALL_UP * k, 0.09)})
+	_pieces.append({"node": _pod["cap"], "wall": false, "roll": 0.0, "yaw": PI * 0.25, "spin": 1.2, "half": 0.55, "reach": POD_W * 0.72,
+		"legs": _legs(_land + Vector3.UP * (POD_H + 0.55), _cap_side * CAP_SIDE, CAP_UP, 0.55)})
+
+func _legs(from: Vector3, side: Vector3, up: float, half: float) -> Array:
+	var legs: Array = []
+	var t := 0.0
+	var n := Vector3.UP
+	for i in 4:
+		var secs_ := SLIDE_S
+		var to := from + side * SLIDE_S * 0.5  # the slide: to a stop
+		if i < 3:
+			var drop := from.y - _land.y - half if i == 0 else 0.0
+			secs_ = (up + sqrt(up * up + 2.0 * PIECE_G * maxf(drop, 0.0))) / PIECE_G
+			to = from + side * secs_
+		var g := _ground(to)
+		to = g[0] + g[1] * half
+		legs.append({"t": t, "s": secs_, "from": from, "to": to, "n0": n, "n1": g[1], "air": i < 3})
+		t += secs_
+		up = maxf(PIECE_G * secs_ - up, 0.0) * BOUNCE_KEEP
+		side *= 0.6
+		from = to
+		n = g[1]
+	return legs
+
+## The floor at p and its normal, never a mech (Casings, T415); none there: level with the pod.
+func _ground(p: Vector3) -> Array:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, _land.y + 3.0, p.z), Vector3(p.x, _land.y - 12.0, p.z))
+	var ex: Array = []
+	for m in get_tree().get_nodes_in_group("mechs"):
+		if m.has_method("get_exclude_rids"):
+			ex.append_array(m.get_exclude_rids())
+	q.exclude = ex
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty() or hit.normal.y < 0.5:
+		return [Vector3(p.x, _land.y if hit.is_empty() else hit.position.y, p.z), Vector3.UP]
+	return [hit.position, hit.normal]
+
+func _pose(p: Dictionary, t: float) -> void:
+	var legs: Array = p["legs"]
+	var yaw: float = p["yaw"]
+	var i := 0
+	while i < 3 and t >= legs[i]["t"] + legs[i]["s"]:
+		yaw += p["spin"] * pow(0.5, i) * legs[i]["s"]
+		i += 1
+	var leg: Dictionary = legs[i]
+	var k := clampf((t - leg["t"]) / leg["s"], 0.0, 1.0)
+	if not leg["air"]:
+		k = 1.0 - (1.0 - k) * (1.0 - k)  # sliding to a stop
+	yaw += p["spin"] * pow(0.5, i) * leg["s"] * k * (1.0 if leg["air"] else 0.5)
+	var high: float = 0.5 * PIECE_G * leg["s"] * leg["s"] * k * (1.0 - k) if leg["air"] else 0.0
+	var b := Basis(Vector3.UP, yaw)
+	if p["wall"]:  # falling outward onto its face, rolling about its length on the way
+		b *= Basis(Vector3.BACK, -PI * 0.5 * (k if i == 0 else 1.0)) * Basis(Vector3.UP, p["roll"] * (k if i == 0 else 1.0))
+	elif i == 0:
+		b = Basis(Vector3.RIGHT, TAU * k) * b  # one flip
+	if i > 0:  # in a bounce one edge hangs, the other lifts: as far as there's room under it
+		b = Basis((Basis(Vector3.UP, yaw) * Vector3.BACK), asin(minf(high / p["reach"], 0.5)) * (0.9 if i == 1 else -0.9)) * b
+	b = Basis(Quaternion(Vector3.UP, (leg["n0"] as Vector3).lerp(leg["n1"], k).normalized())) * b
+	(p["node"] as Node3D).global_transform = Transform3D(b, (leg["from"] as Vector3).lerp(leg["to"], k) + Vector3.UP * high)
 
 ## Its mech died (a self-destruct works on the way down too): the empty pod fades where it is and never lands -- landing
 ## showed the wreck again -- and its pilot gets the view and the HUD, with the next mech's picker, back at once.
@@ -353,6 +412,7 @@ func _on_mech_died() -> void:
 
 func _impact() -> void:
 	_cap_side = _ride_toward().cross(Vector3.UP)  # off to the side, out of its pilot's way
+	_throw_pieces()
 	mech.visible = true  # seen in the opening pod; still staged (no collision, not a target) till _rpc_land
 	SoundManager.play_sfx("pod_land", _land, false, lerpf(1.25, 0.65, _weight), 2.0)
 	if local:
