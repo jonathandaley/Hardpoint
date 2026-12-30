@@ -60,7 +60,8 @@ const ELITE := {
 
 # T737 (HUMAN_FOUND 2026-12-12: three humans "beat a team of 5 elites on rush and deathmatch, both pretty soundly ...
 # for preliminary: hard get the current elite pilot bonuses, and elites get the whole tree, maxed, doubled."): a HARD
-# bot flies one of the ELITE builds above (by its name: the same pilot, the same build); an ELITE bot every skill at
+# bot flies its ELITE build above (T834, user 2026-12-30: "Hard should stay at the old Elite, so those should have set
+# hangars+names as well": the same pilots, hangars, styles and play at both levels); an ELITE bot every skill at
 # twice its top level (Progression.skill_effect_in reads bots up to 2x; a player's skills stay sanitized to 1x).
 static func bot_skills(bot_name: String, difficulty: int) -> Dictionary:
 	if difficulty >= 4:
@@ -68,10 +69,7 @@ static func bot_skills(bot_name: String, difficulty: int) -> Dictionary:
 		for k in Game.SKILL_TREE:
 			out[k] = 2 * Game.skill_max(k)
 		return out
-	if difficulty == 3:
-		var builds: Array = ELITE.values()
-		return (builds[absi(hash(bot_name)) % builds.size()] as Dictionary).duplicate()
-	return {}
+	return (ELITE.get(bot_name, {}) as Dictionary).duplicate() if difficulty == 3 else {}
 
 # T350 (HUMAN_FOUND 2026-11-08: "Elites definitely should have preset hangars ... modified AI with
 # personality ... a hangar that makes sense with their abilities and playstyles"): each Elite's
@@ -90,7 +88,7 @@ static func bot_skills(bot_name: String, difficulty: int) -> Dictionary:
 const GAUNTLET := {
 	"Vantablack": ["Glacier", "deathmatch", "snipers across open ice"],
 	"Nocturne":   ["Giza", "beacons", "a flanking sniper among the monuments"],
-	"Wraith":     ["Corvette", "deathmatch", "cloaked shotguns round corridor corners"],
+	"Wraith":     ["Corvette", "beacons", "cloaked shotguns round corridor corners"],
 	"Tempest":    ["Forest", "beacons", "fast machine guns between the trunks"],
 	"Inexorable": ["Factory", "rush", "heavy brawlers spawning on the deck's beacons"],
 	"Obsidian":   ["Caldera", "deathmatch", "a wall of heavies on the terraces"],
@@ -116,8 +114,8 @@ const ELITE_KIT := {
 		"squad_rush": [["Cesh", "ROCKET"], ["Pegasus", "ARC"], ["Cesh", "ARC"], ["Pegasus", "ROCKET"], ["Hornet", "ROCKET"]],
 		"personality": {"role": "flanker", "range_k": 1.2, "retreat_hp": 0.3}},     # abilities + lock speed: locks from the side
 	"Deadlock":   {"squad": [["Seeker", "ORBITAL"], ["Hornet", "MISSILE"], ["Pegasus", "MISSILE"], ["Hippogriff", "MISSILE"], ["Vesuvius", "ORBITAL"]],
-		"squad_dm": [["Hippogriff", "MISSILE"], ["Vesuvius", "MORTAR"], ["Kestrel", "MISSILE"], ["Everest", "SWARM"], ["Hornet", "MISSILE"]],
-		"squad_rush": [["Vesuvius", "ORBITAL"], ["Hippogriff", "MISSILE"], ["Everest", "SWARM"], ["Denali", "MISSILE"], ["Seeker", "ORBITAL"]],
+		"squad_dm": [["Hippogriff", "MISSILE"], ["Vesuvius", "MORTAR"], ["Kestrel", "MISSILE"], ["Vesuvius", "ORBITAL"], ["Hornet", "MISSILE"]],
+		"squad_rush": [["Vesuvius", "ORBITAL"], ["Hippogriff", "MISSILE"], ["Vesuvius", "ORBITAL"], ["Denali", "MISSILE"], ["Seeker", "ORBITAL"]],
 		"personality": {"role": "attacker", "range_k": 1.3, "retreat_hp": 0.3}},    # lock weapons
 	"Bastion":    {"squad": [["Hornet", "LASER"], ["Pegasus", "LASER"], ["Swift", "LASER"], ["Heron", "RIFLE"], ["Kestrel", "LASER"]],
 		"squad_dm": [["Kestrel", "LASER"], ["Everest", "LASER"], ["Kestrel", "MG"], ["Vesuvius", "LASER"], ["Kestrel", "RIFLE"]],

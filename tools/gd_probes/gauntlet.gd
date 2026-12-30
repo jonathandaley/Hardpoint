@@ -25,8 +25,8 @@ func _ready() -> void:
 	Game.profile["gauntlet"] = []
 	Game.setup_sp_match("Wraith")
 	var m: Dictionary = Game.mp_active_match
-	if m["map_path"] != "res://resources/maps/Corvette.tres" or m["mode"] != "deathmatch" or m.get("gauntlet") != "Wraith":
-		_fail("Wraith's match is %s / %s (want Corvette, death match)" % [m["map_path"], m["mode"]])
+	if m["map_path"] != "res://resources/maps/Corvette.tres" or m["mode"] != "beacons" or m.get("gauntlet") != "Wraith":
+		_fail("Wraith's match is %s / %s (want Corvette, beacons)" % [m["map_path"], m["mode"]])
 		return
 	var bots: Array = (m["roster"] as Array).filter(func(e): return int(e["peer_id"]) == 0)
 	var me: Array = (m["roster"] as Array).filter(func(e): return int(e["peer_id"]) != 0)
@@ -34,9 +34,10 @@ func _ready() -> void:
 			or int(bots[0]["team"]) == int(me[0]["team"]):
 		_fail("the gauntlet roster isn't you against Wraith alone: %s" % str(bots.map(func(e): return [e.get("name"), e.get("team")])))
 		return
-	var dm_kit: Array = load("res://scripts/Lobby.gd").kit_squad(BotNames.ELITE_KIT["Wraith"]["squad_dm"])
-	if (bots[0]["squad"] as Array).map(func(s): return s["mech"]) != dm_kit.map(func(s): return s["mech"]):
-		_fail("Wraith didn't bring its death match hangar")
+	# T833 (user 2026-12-30: "Wraith's gauntlet makes no sense as a deathmatch.")
+	var own_kit: Array = load("res://scripts/Lobby.gd").kit_squad(BotNames.ELITE_KIT["Wraith"]["squad"])
+	if (bots[0]["squad"] as Array).map(func(s): return s["mech"]) != own_kit.map(func(s): return s["mech"]):
+		_fail("Wraith didn't bring its beacons hangar")
 		return
 	var t: int = int(me[0]["team"])
 	var lost: Dictionary = Game._apply_match_to(Game.profile, t, 1 - t, [], 1)

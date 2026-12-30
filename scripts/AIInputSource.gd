@@ -212,7 +212,7 @@ func _is_live_enemy(m) -> bool:
 # enemy within NOTICE_RANGE has a NOTICE_RATE[difficulty] x noise x closeness chance of being spotted;
 # spotted, this bot can target it for NOTICE_HOLD_S. Noise: 1, +3 if it fired in the last second, +1 if
 # it's moving at over half its walk speed. Calibration knobs (NEEDS_HUMAN).
-const NOTICE_RATE := [0.0, 0.02, 0.05, 0.1, 0.15]  # per second, point blank, quiet -- Easy never
+const NOTICE_RATE := [0.0, 0.02, 0.05, 0.15, 0.15]  # per second, point blank, quiet -- Easy never
 const NOTICE_RANGE := 40.0
 const NOTICE_HOLD_S := 4.0
 var _spotted := {}  # stealthed mech -> seconds this bot still sees it
@@ -302,7 +302,7 @@ var _dodge_vec := Vector2.ZERO
 # straight shot in flight (group "shots"; homing skipped) on a collision course is sidestepped when the mech can
 # get clear in the time left (_reach: its walk speed + acceleration) -- Elite always, lower tiers by DODGE_CHANCE,
 # rolled once per shot. A beam on the bot (laser / arc / flamer damage) -> it jinks: a new side every ~JINK_S.
-const DODGE_CHANCE := [0.0, 0.15, 0.3, 0.55, 1.0]  # Easy .. Elite. ponytail: my numbers, tune here
+const DODGE_CHANCE := [0.0, 0.15, 0.3, 1.0, 1.0]  # Easy .. Elite. ponytail: my numbers, tune here
 const DODGE_CLEAR_M := 1.6  # a shot passing farther than this (x the mech's scale) off its center misses
 const JINK_S := 0.3
 const JINK_HOLD_S := 0.35  # each beam damage tick keeps the jink going this long
@@ -390,7 +390,7 @@ func _level() -> int:
 	return difficulty if difficulty >= 0 else int(Game.settings.get("bot_difficulty", 1))
 
 func _plus() -> bool:
-	return _level() >= 4
+	return _level() >= 3  # T834: Hard is the old Elite; only the skills differ
 
 func _dodge_chance() -> float:
 	return float(DODGE_CHANCE[clampi(_level(), 0, DODGE_CHANCE.size() - 1)])

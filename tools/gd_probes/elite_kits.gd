@@ -96,13 +96,25 @@ func _ready() -> void:
 		if int(e["peer_id"]) == 0 and not kit.is_empty() and (e["squad"] as Array).map(func(s): return s["mech"]) != (kit["squad_rush"] as Array).map(func(k): return "res://resources/mechs/%s.tres" % k[0]):
 			bad.append("%s flies %s in a rush match, not its rush kit" % [e["name"], (e["squad"] as Array).map(func(s): return String(s["mech"]).get_file())])
 	Game.loadout["mode"] = "beacons"
-	# below Elite: no kits
-	Game.settings["bot_difficulty"] = 3
-	Game.mp_active_match["roster"] = []
-	Game.setup_sp_match()
-	for e in Game.mp_active_match["roster"]:
-		if int(e["peer_id"]) == 0 and e.has("personality"):
-			bad.append("a Hard bot (%s) got an Elite personality" % e["name"])
+	# T834 (user 2026-12-30: "Hard should stay at the old Elite, so those should have set hangars+names as well"): the same
+	# pilots with their own builds; below Hard none
+	Game.fixed_bots = ""  # the real draw
+	for d in [3, 2]:
+		Game.settings["bot_difficulty"] = d
+		Game.mp_active_match["roster"] = []
+		Game.setup_sp_match()
+		for e in Game.mp_active_match["roster"]:
+			if int(e["peer_id"]) != 0:
+				continue
+			var kit: Dictionary = BotNames.ELITE_KIT.get(e["name"], {})
+			if d == 2:
+				if not kit.is_empty() or e.has("personality"):
+					bad.append("a Skilled bot (%s) is one of the named pilots" % e["name"])
+			elif kit.is_empty():
+				bad.append("a Hard bot is called %s, not one of the 12 pilots" % e["name"])
+			elif e.get("personality", {}) != kit["personality"] or e.get("skills", {}) != BotNames.ELITE[e["name"]] \
+					or (e["squad"] as Array).map(func(s): return s["mech"]) != (kit["squad"] as Array).map(func(k): return "res://resources/mechs/%s.tres" % k[0]):
+				bad.append("Hard's %s doesn't fly its own hangar, build and style" % e["name"])
 	if named == 0:
 		bad.append("no named Elite bots in an Elite match")
 	# T520(a) (user: "Beacon hangars should focus more on fast mechs than holders."): every named Elite's

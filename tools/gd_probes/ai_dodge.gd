@@ -65,7 +65,7 @@ func _ready() -> void:
 	homing.free()
 	await get_tree().process_frame
 	# tiers: Easy never; Hard about its chance, rolled once per shot
-	for c in [[0, 0.0, 0.0], [3, 0.35, 0.75]]:
+	for c in [[0, 0.0, 0.0], [2, 0.15, 0.45], [3, 1.0, 1.0]]:
 		ai.set("difficulty", c[0])
 		var n := 0
 		for i in 200:

@@ -67,13 +67,13 @@ func _ready() -> void:
 	arena.queue_free()
 	for i in 3:
 		await get_tree().process_frame
-	# T737: Hard bots fly a named Elite build (by name), normal names
+	# T737 / T834: Hard bots are the named pilots, each with its own build
 	arena = await _arena(3)
 	roster = Game.mp_active_match["roster"]
 	for m in arena.get("_team_mechs")[1]:
 		var e: Dictionary = roster[int(m.roster_idx)]
-		if not BotNames.ELITE.values().has(e.get("skills", {})) or BotNames.ELITE.has(str(e.get("name", ""))):
-			_fail("Hard bot '%s' flies %s, want one of the ELITE builds under a normal name" % [e.get("name"), e.get("skills")])
+		if BotNames.ELITE.get(str(e.get("name", "")), null) != e.get("skills", {}):
+			_fail("Hard bot '%s' flies %s, want a named pilot with its own build" % [e.get("name"), e.get("skills")])
 			return
 		var base: float = float(load(m.get_meta("spawn")[0]).get("max_health"))
 		var want: float = base * (1.0 + Game.skill_effect_in(e["skills"], "health"))

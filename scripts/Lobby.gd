@@ -636,11 +636,12 @@ static func _build_roster() -> Array:
 				e["name"] = e["elite"]
 				e["difficulty"] = 4  # a named Elite flies as an Elite
 				diff = 4
-			var e_elite := diff >= 4
+			var named := diff >= 3  # T834: Hard is the old Elite, the same 12 pilots
 			if not e.has("elite"):
-				e["name"] = BotNames.next_name(taken, e_elite)
+				e["name"] = BotNames.next_name(taken, named)
 			e["skills"] = BotNames.bot_skills(e["name"], diff)  # T737
-			if e_elite and BotNames.ELITE_KIT.has(e["name"]):  # T350: the pilot's own hangar and style
+			# T350: the pilot's own hangar and style (T376: probes pin a regular bot's mech, and Hard is one)
+			if (diff >= 4 or named and Game.fixed_bots == "") and BotNames.ELITE_KIT.has(e["name"]):
 				var kit: Dictionary = BotNames.ELITE_KIT[e["name"]]  # T377/T434: a hangar per mode
 				var key: String = {"deathmatch": "squad_dm", "rush": "squad_rush"}.get(Game.mp_lobby.get("mode", "beacons"), "squad")
 				e["squad"] = kit_squad(kit.get(key, kit["squad"]))

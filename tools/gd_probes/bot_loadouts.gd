@@ -58,6 +58,9 @@ func _ready() -> void:
 		for key in ["squad", "squad_dm", "squad_rush"]:
 			if ["Everest", "ORBITAL"] in kits[pilot][key]:
 				bad.append("%s %s: Everest with ORBITAL" % [pilot, key])
+	for key in ["squad_dm", "squad_rush"]:  # "so it should be a Vesuvius instead"
+		if not ["Vesuvius", "ORBITAL"] in kits["Deadlock"][key]:
+			bad.append("Deadlock %s: no Vesuvius with ORBITAL" % key)
 	if not bad.is_empty():
 		_fail("; ".join(bad))
 		return
