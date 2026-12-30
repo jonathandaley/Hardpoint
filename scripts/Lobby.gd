@@ -646,13 +646,14 @@ static func _build_roster() -> Array:
 				var key: String = {"deathmatch": "squad_dm", "rush": "squad_rush"}.get(Game.mp_lobby.get("mode", "beacons"), "squad")
 				e["squad"] = kit_squad(kit.get(key, kit["squad"]))
 				e["personality"] = (BotNames.ELITE_KIT[e["name"]]["personality"] as Dictionary).duplicate()
-			if Game.mp_lobby.get("mode", "beacons") == "rush" and Game.fixed_bots == "":
+			if Game.mp_lobby.get("mode", "beacons") != "deathmatch" and Game.fixed_bots == "":
 				_open_light(e["squad"])
 			if not e["name"] in taken:
 				taken.append(e["name"])
 	return roster
 
-## T836 (user 2026-12-30: "at least in Rush no one should ever pick heavy as their first"): a bot's first mech in a rush
+## T836 (user 2026-12-30: "at least in Rush no one should ever pick heavy as their first"; beacons too: heavy first won 21 of 60 bot
+## matches there, tools/balance/heavy_first.py): a bot's first mech in a rush or on beacons
 ## is its first one under HEAVY_HP; a random squad of five heavies gets a Hippogriff to open in.
 const HEAVY_HP := 850.0
 

@@ -6,6 +6,7 @@ extends Node
 # T589 (balance suite v3): aim=elite|human (AIInputSource.HUMAN_AIM: calibrated on recorded human play);
 # team0= / team1= a SETUP for every mech of that side: "random" (seeded random mech + one-family picks from
 # the live catalogs, as T209) or "<Mech>:<FAMILY>" (that weapon family in every slot) or "<Mech>:STOCK".
+# T836: "heavyfirst" / "heavylater" (see _order_squad; tools/balance/heavy_first.py).
 # Prints one line per mech life, then the match:
 #   [bal] {"mech", "wpn", "setup", "team", "dealt", "taken", "kills", "assists", "alive_s", "won", "shots",
 #          "hits", "abil", "beacon_s", "caps", "band" {range band m: damage dealt}, ...}
@@ -117,6 +118,23 @@ func _on_captured(team: int, b: Node) -> void:
 		if _st.has(body):
 			_st[body]["caps"] += 1
 
+## T836: "heavyfirst" / "heavylater": the same seeded hangar (2 heavies, 3 others) for the n-th bot of either side, opening
+## in a heavy or in another mech; the rest of the order is the same.
+var _nth := [0, 0]
+
+func _order_squad(spec: String, team: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(_arg["seed"]) * 100 + int(_nth[team])
+	_nth[team] += 1
+	var out: Array = []
+	for heavy in [true, false, false, true, false]:
+		var pool: Array = Lobby.ROSTER.filter(func(p) -> bool: return (float(load(p).max_health) >= Lobby.HEAVY_HP) == heavy)
+		var md: Resource = load(pool[rng.randi() % pool.size()])
+		out.append({"mech": md.resource_path, "weapons": Lobby.bot_weapon_paths(md, rng)})
+	if spec == "heavylater":
+		out.push_front(out.pop_at(1))
+	return out
+
 func _squad(spec: String, rng: RandomNumberGenerator) -> Array:
 	var squad: Array = []
 	for _i in 5:
@@ -165,7 +183,7 @@ func _ready() -> void:
 		if spec.ends_with("+random"):
 			spec = spec.trim_suffix("+random") if not first.has(int(e.get("team", 0))) else "random"
 			first[int(e.get("team", 0))] = true
-		e["squad"] = _squad(spec, rng)
+		e["squad"] = _order_squad(spec, int(e.get("team", 0))) if spec.begins_with("heavy") else _squad(spec, rng)
 	var arena: Node = load("res://scenes/arena/Arena.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(arena)
 	await get_tree().physics_frame
@@ -228,7 +246,7 @@ func _ready() -> void:
 		v.sort()
 		aim[str(i)] = [v.size()] + ([0.5, 0.75, 0.9].map(func(q): return snappedf(v[mini(v.size() - 1, int(q * v.size()))], 0.01)) if not v.is_empty() else [])
 	print("[bal-aim] " + JSON.stringify(aim))
-	print("[bal-match] " + JSON.stringify({"winner": won[0], "t": snappedf(t / 60.0, 0.1), "map": _map_name,
+	print("[bal-match] " + JSON.stringify({"winner": won[0], "scores": arena.match_node.scores, "t": snappedf(t / 60.0, 0.1), "map": _map_name,
 		"size": int(_arg["size"]), "mode": _arg["mode"], "aim": _arg["aim"], "team0": _arg["team0"], "team1": _arg["team1"]}))
 	get_tree().quit(0)
 
