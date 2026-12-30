@@ -2818,6 +2818,8 @@ func _lunge_facing() -> Vector3:
 	return f.normalized() if f.length_squared() > 0.0001 else Vector3.FORWARD
 
 var _lunge_hit := false  # T404: a ram / wall: stands in place
+var lunge_wall_at := Vector3.INF  # T837: where a wall last stopped a charge, and which way it ran (bots read it)
+var lunge_wall_dir := Vector3.ZERO
 var _lunge_hit_t := 0.0   # T404: the clock at that impact (the owner's sync compares with it)
 
 var _lunge_begin_ms := -100000  # T454: when this peer last started a charge / dash
@@ -2923,6 +2925,8 @@ func _lunge_contacts() -> void:
 			_lunge_impact()
 			return
 		if col.get_normal().dot(-_lunge_dir) > 0.6 and _step_up_remaining <= 0.0:  # a step lifts it instead
+			lunge_wall_at = global_position  # T837
+			lunge_wall_dir = _lunge_dir
 			_lunge_impact()
 			return
 

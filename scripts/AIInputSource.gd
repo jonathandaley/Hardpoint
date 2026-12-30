@@ -1503,10 +1503,19 @@ func _tactical_move(bot_mech: Node3D, has_target: bool, dist: float, fire_range:
 			radial = -0.6
 		elif dist > pref * 1.15 and beacon == null:
 			radial = 1.0
-		var move := to_t * radial + side * 0.9
+		var ahead := to_t
+		var to_own: bool = not retreat and beacon != null and beacon.get("owner_team") != _own_team
+		if radial > 0.0 and to_own:
+			radial = 0.0  # T837: on to the beacon, round the wall (one path a think: T425)
+		elif radial > 0.0:  # T837: closing in goes round what's in the way, not into it
+			var step := _nav_next(bot_mech, _target.global_position)
+			step.y = pos.y
+			if step != Vector3(0.0, pos.y, 0.0) and step.distance_to(pos) > 0.3:
+				ahead = pos.direction_to(step)
+		var move := ahead * radial + side * 0.9
 		# T189: fight on the way to your own objective. Everyone shares the focus target, so
 		# range-keeping on it alone pulled the whole team into one clump.
-		if not retreat and beacon != null and beacon.get("owner_team") != _own_team:
+		if to_own:
 			var nxt := _nav_next(bot_mech, beacon.global_position)  # around walls, not into them
 			var to_obj: Vector3 = (nxt if nxt != Vector3.ZERO else beacon.global_position) - pos
 			to_obj.y = 0.0
@@ -1756,6 +1765,10 @@ var _last_dash_frame := -100000
 
 ## Presses spaced CHARGE_GAP_TICKS (T769: the charge stays on, see charge_wanted).
 const CHARGE_GAP_TICKS := 60
+## T837 (user 2026-12-30: "Taurus got stuck while charging on Quarry."): no charge the same way again (within ~45 deg)
+## this close to where a wall stopped the last one -- it walks round first.
+const CHARGE_WALL_M := 4.0
+const CHARGE_WALL_DOT := 0.7
 var _last_charge_frame := -100000
 
 ## T520(b) (user: Elites "Should be using jump to get to beacons faster" -- "ignore ledges"): a
@@ -1786,6 +1799,9 @@ func charge_wanted(bot_mech: Node3D, has_target: bool, _dist: float) -> bool:
 	if Engine.get_physics_frames() - _last_charge_frame < CHARGE_GAP_TICKS:
 		return false
 	if bot_mech.get("lunging"):  # on (or still rolling to a stop from an impact): never the pull-up press
+		return false
+	if bot_mech.global_position.distance_to(bot_mech.get("lunge_wall_at")) < CHARGE_WALL_M \
+			and (bot_mech.call("_lunge_facing") as Vector3).dot(bot_mech.get("lunge_wall_dir")) > CHARGE_WALL_DOT:
 		return false
 	var want := has_target or _move_dir.length() > 0.5
 	if want:
