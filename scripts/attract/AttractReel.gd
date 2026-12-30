@@ -33,6 +33,11 @@ var _net: AttractNet
 var _saved := {}
 var _muted: Array[int] = []
 var _stop := false
+# T816 (user 2026-12-30: "Title reel is longer than the music."): the picture stands still while a stage builds (1-3 s, seven
+# times: 102 s of a 91 s reel) and the theme plays on, so the next shot starts as far in as it is late. At most
+# SKIP_MAX_S at once -- every stage's first kill comes later than that; the shots after make up the rest.
+const SKIP_MAX_S := 2.5
+var _due := -1.0      # wall s: the next shot should start (-1: the first sets the clock)
 var _shot_end := 0.0  # wall s: the shot on screen ends
 var _later := 0.0     # s of the shots after it
 var _gen := 0  # each play(); a stopped play's coroutine notices a newer one and bows out
@@ -49,7 +54,7 @@ static func _files() -> PackedStringArray:
 	out.sort()
 	return out
 
-## What's left to show, s (a stage's build between shots holds the clock: the title fades out on this, not the theme).
+## What's left to show, s (the title fades out on this).
 func remaining_s() -> float:
 	return maxf(_shot_end - Time.get_ticks_msec() * 0.001, 0.0) + _later
 
@@ -96,6 +101,7 @@ func play() -> void:
 	playing = true
 	Game.attract = true
 	_stop = false
+	_due = -1.0
 	_gen += 1
 	var gen := _gen
 	_saved = {"loadout": Game.loadout.duplicate(true), "match": Game.mp_active_match.duplicate(true),
@@ -209,7 +215,9 @@ func _play_shot(r: Dictionary, k: int, first: bool, gen: int) -> void:
 	shots_played.append([r["stage"]["map"], k, alive])
 	var frames: Array = sh["f"]
 	var len := float(sh["len"])
-	var t0 := Time.get_ticks_msec() * 0.001
+	var up := Time.get_ticks_msec() * 0.001  # on screen from here
+	var t0 := up - (clampf(up - _due, 0.0, SKIP_MAX_S) if _due >= 0.0 else 0.0)
+	_due = (_due if _due >= 0.0 else up) + len
 	_shot_end = t0 + len
 	_later = 0.0
 	var past := false
@@ -243,8 +251,8 @@ func _play_shot(r: Dictionary, k: int, first: bool, gen: int) -> void:
 			_cam.fov = lerpf(float(frames[i][3]), float(frames[j][3]), t * FPS - float(i))
 		_cam.make_current()
 		if is_instance_valid(freeze) and freeze.visible:
-			freeze.modulate.a = clampf(1.0 - t / XFADE_S, 0.0, 1.0)
-			if t >= XFADE_S:
+			freeze.modulate.a = clampf(1.0 - (now - up) / XFADE_S, 0.0, 1.0)
+			if now - up >= XFADE_S:
 				freeze.visible = false
 		await get_tree().process_frame
 	# the last frame stays over the next shot while it starts (and the next arena builds), then fades

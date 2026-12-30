@@ -112,6 +112,7 @@ func _ready() -> void:
 		_fail("stopped, the reel left its arena / the scene / its network behind")
 		return
 	# whole stages: Factory (Taurus's ram) and Glacier (a capture)
+	var stalled := false
 	for map in ["Factory", "Glacier"]:  # by name: the reel's order changes (T796)
 		var stage := -1
 		for i in AttractReel._files().size():
@@ -128,7 +129,13 @@ func _ready() -> void:
 		var dead := {}
 		var flipped := false
 		var owners := {}
+		var shown_at := [0.0]
+		reel.started.connect(func() -> void: shown_at[0] = Time.get_ticks_msec() * 0.001, CONNECT_ONE_SHOT)
 		while reel.playing:
+			# T816: a 1.5 s stall as the first shot ends (a map build): the next one starts that far in, the music never waits
+			if map == "Factory" and not stalled and shown_at[0] > 0.0 and float(reel.get("_shot_end")) - Time.get_ticks_msec() * 0.001 < 0.1:
+				stalled = true
+				OS.delay_msec(1600)
 			var ar := get_tree().root.get_node_or_null("Arena")
 			if ar != null and ar.get("hud") != null and ar.get("hud").visible:
 				_fail("%s: the arena's HUD (the spawn picker) shows over the reel" % want["map"])  # T800
@@ -142,6 +149,14 @@ func _ready() -> void:
 					flipped = true
 				owners[b.get_instance_id()] = o
 			await get_tree().process_frame
+		if map == "Factory":
+			var took: float = Time.get_ticks_msec() * 0.001 - shown_at[0]
+			var want_s := 0.0
+			for sh in reel.get("_reels")[stage]["shots"]:
+				want_s += float(sh["len"])
+			if not stalled or absf(took - want_s) > 0.6:
+				_fail("Factory with a 1.6 s stall between its shots took %.1f s, its music is %.1f s" % [took, want_s])  # T816
+				return
 		if reel.misses > 0:
 			_fail("%s: %d recorded events found no node (re-record: tools/attract/record.sh)" % [want["map"], reel.misses])
 			return
