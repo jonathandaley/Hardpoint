@@ -1,10 +1,11 @@
 # Session recordings (T157)
 
-Every real multiplayer session records itself so a problem you noticed can be checked
-afterwards. Nothing to switch on.
+With Settings > RECORD MATCHES on, every multiplayer session and every single-player match (T828) records
+itself so a problem you noticed can be checked afterwards. It is written as you play: a match you quit
+halfway is kept up to that point.
 
 - **Where:** `~/.local/share/godot/app_userdata/Hardpoint/sessions/<date_time>/` on Linux
-  (`%APPDATA%\Godot\app_userdata\Hardpoint\sessions\` on Windows). One folder per session,
+  (`%APPDATA%\Godot\app_userdata\Hardpoint\sessions\` on Windows). One folder per session (single player: per match),
   newest 3 kept (~15 MB per minute of match per machine).
 - **What:** per-tick state of every mech (`server.jsonl` on the host, `client_<id>.jsonl` on a
   joiner), events, beacons, and a screenshot every 10 s (`*_<tick>.jpg`). A second match in the

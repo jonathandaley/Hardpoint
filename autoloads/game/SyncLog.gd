@@ -107,7 +107,7 @@ func _open_sync_files() -> void:
 	_sync_files_open = true
 
 # ---- T157: session recorder ----
-# A real MP session (no --sync-log, i.e. not a harness run) records the same logs to
+# A real MP session or single-player match (T828; no --sync-log, i.e. not a harness run) records the same logs to
 # user://sessions/<date_time>/ plus a half-size JPG every 10 s on a rendered peer, so
 # "it was weird at minute 3" can go through the oracles (tools/session_window.py,
 # then sync_compare.py tools/sessions/real_session.json; docs/SESSION_RECORDING.md).
@@ -227,7 +227,7 @@ func _physics_process(_delta: float) -> void:
 	prof_add("synclog", Time.get_ticks_usec() - t0)
 
 func _physics_process_impl(_delta: float) -> void:
-	if not sync_logging_enabled:
+	if not sync_logging_enabled or (_recording and get_tree().paused):  # (single player pauses)
 		return
 	var mechs := get_tree().get_nodes_in_group("mechs")
 	if mechs.is_empty():

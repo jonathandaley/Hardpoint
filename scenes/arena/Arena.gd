@@ -145,6 +145,8 @@ func _ready() -> void:
 	Game.arena_built(func() -> bool:  # T752: the loading screen waits for the bots' nav (a client has none)
 		return _nav_region == null or not is_instance_valid(_nav_region) \
 				or (not _nav_region.is_baking() and _nav_region.navigation_mesh.get_polygon_count() > 0))
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer and not Game.attract:
+		Game._session_start()  # T828: RECORD MATCHES recorded hosted / joined games only
 	print("[Arena] Match started. Score to drain: %d" % match_node.score_limit)
 
 
@@ -152,6 +154,8 @@ func _ready() -> void:
 var _overhead_cam: Camera3D
 
 func _exit_tree() -> void:
+	if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+		Game._session_stop()  # T828: however the match was left
 	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP  # T328: menus letterbox
 	get_viewport().scaling_3d_scale = 1.0  # T428: the hangar stays full resolution
 

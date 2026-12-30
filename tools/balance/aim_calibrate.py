@@ -35,19 +35,26 @@ def sessions(paths):
                 yield root
 
 
+def _row(ln):
+    try:
+        return json.loads(ln)
+    except ValueError:  # the last line of a game that was killed
+        return {}
+
+
 def errors(d):
     fires = {}
     with open(os.path.join(d, "server.events.jsonl")) as f:
         for ln in f:
             if '"fired"' not in ln:
                 continue
-            e = json.loads(ln)
+            e = _row(ln)
             if e.get("type") == "fired":
                 fires.setdefault(e["tick"], {})[e["mech_id"]] = float(e.get("payload", {}).get("zoom", 1.0))
     snaps = {}
     with open(os.path.join(d, "server.jsonl")) as f:
         for ln in f:
-            r = json.loads(ln)
+            r = _row(ln)
             if r.get("tick") in fires and "mech_id" in r:
                 snaps.setdefault(r["tick"], {})[r["mech_id"]] = r
     out = []  # (who, err deg, dist, cross speed)
