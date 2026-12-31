@@ -1509,9 +1509,8 @@ func _tactical_move(bot_mech: Node3D, has_target: bool, dist: float, fire_range:
 			radial = 0.0  # T837: on to the beacon, round the wall (one path a think: T425)
 		elif radial > 0.0:  # T837: closing in goes round what's in the way, not into it
 			var step := _nav_next(bot_mech, _target.global_position)
-			step.y = pos.y
-			if step != Vector3(0.0, pos.y, 0.0) and step.distance_to(pos) > 0.3:
-				ahead = pos.direction_to(step)
+			if step != Vector3.ZERO and absf(step.y - pos.y) < 4.0:  # not while it's off the navmesh (a jump)
+				ahead = pos.direction_to(Vector3(step.x, pos.y, step.z))
 		var move := ahead * radial + side * 0.9
 		# T189: fight on the way to your own objective. Everyone shares the focus target, so
 		# range-keeping on it alone pulled the whole team into one clump.
