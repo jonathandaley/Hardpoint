@@ -31,6 +31,12 @@ ALLOWED_ERRORS = (
 )
 
 
+# T842 (chaos_108; the probe side is T839): the no-display renderer freeing materials as the engine quits. Only once the
+# harness has said it's quitting -- the same line mid-match is still an error.
+QUITTING = "[Harness] duration reached, quitting"
+QUIT_NOISE = re.compile(r'^ERROR: Parameter "material" is null\.$')
+
+
 def _allowed(line):
     return any(p.search(line) for p in ALLOWED_ERRORS)
 
@@ -39,8 +45,12 @@ def scan_log(path, expected=None):
     """First (lineno, line) that is an error, or None. `expected` = a regex of engine ERROR
     lines this one log is SUPPOSED to hold (a probe proving a refusal), never a global pass."""
     with open(path, errors="replace") as f:
+        quitting = False
         for i, line in enumerate(f, 1):
             line = line.rstrip()
+            quitting = quitting or line.startswith(QUITTING)
+            if quitting and QUIT_NOISE.match(line):
+                continue
             if any(m in line for m in ERROR_MARKERS):
                 return i, line
             if line.startswith("ERROR:") and not _allowed(line) and not (expected and re.search(expected, line)):

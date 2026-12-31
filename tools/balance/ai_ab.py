@@ -2,7 +2,8 @@
 """T840: one bot behavior against another. Elite bots, identical seeded hangars, every map, both sides of each.
 
     ai_ab.py <run name> <a> <b> [seeds] [jobs]     raw data: build/balance/<run>/raw (resumable); SEED0=<n> other hangars;
-    MODE=deathmatch (judge it by the kill lead: most matches run out the 10 minutes)
+    MODE=deathmatch (judge it by the kill lead: most matches run out the 10 minutes);
+    TEAM=<a balance_match setup>, e.g. Denali:STOCK+random (one bot a side flies nothing but Denalis)
 
 While trying something out, give AIInputSource a `var ab := 0` and branch on it; each team's bots get a or b. Take it
 out again once it's settled. 22 matches, 10 jobs: about 8 minutes; under ~16 of 22 is within luck.
@@ -18,6 +19,7 @@ import run_v3 as R
 
 SEED0 = int(os.environ.get("SEED0", "8400"))
 MODE = os.environ.get("MODE", "beacons")
+TEAM = os.environ.get("TEAM", "heavylater")
 
 run, a, b = sys.argv[1:4]
 seeds, jobs = (int(x) for x in (sys.argv[4:] + ["1", "10"][len(sys.argv) - 4:]))
@@ -29,7 +31,7 @@ for k in range(seeds * len(R.MAPS)):
     for side in (0, 1):
         ai = (a, b) if side == 0 else (b, a)
         j = {"id": "%d_%d" % (k, side), "kind": "ai", "seed": SEED0 + k, "size": 5, "max_s": 600, "mode": MODE,
-             "map": R.MAPS[k % len(R.MAPS)], "aim": "elite", "team0": "heavylater", "team1": "heavylater",
+             "map": R.MAPS[k % len(R.MAPS)], "aim": "elite", "team0": TEAM, "team1": TEAM,
              "ai0": ai[0], "ai1": ai[1]}
         plan.append(j)
 with ThreadPoolExecutor(jobs) as ex:

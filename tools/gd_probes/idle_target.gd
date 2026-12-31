@@ -62,6 +62,7 @@ func _ready() -> void:
 			why.append("%s %s at %s: ray hits %s" % [e.name, String(e.get_meta("spawn", ["?"])[0]).get_file(), e.global_position.snapped(Vector3.ONE * 0.1),
 				(hit["collider"] as Node).name if not hit.is_empty() else "nothing"])
 		_fail("setup: no clear sight line to both enemies (subject %s; %s)" % [String(subj.get_meta("spawn", ["?"])[0]).get_file(), "; ".join(why)])
+	var far_at := far.global_position  # held there: it may be past the floor's edge
 	far.health = far.max_health * 0.4
 	ai.set("_target", far)  # what it had been watching
 	ai.set("_target_refresh", 0.0)
@@ -73,6 +74,24 @@ func _ready() -> void:
 		picked = ai.get("_target")
 	if picked != near:
 		_fail("idle bot stayed on %s, not the closest enemy (25 m) over a hurt one at 60 m" % (picked.name if picked else "nothing"))
+	# T842: the near one plants (ANCHOR: a fifth of the damage) -> the other one, in sight and in range; with him out of
+	# reach the planted one will do
+	near.set("anchored", true)
+	for i in 150:
+		await get_tree().physics_frame
+		far.global_position = far_at
+		far.velocity = Vector3.ZERO
+		subj.global_position = Vector3(5.1, subj.global_position.y, 11.2)
+		picked = ai.get("_target")
+	if picked != far:
+		_fail("shot on at a planted mech with another enemy in sight and in range (target %s)" % (picked.name if picked else "nothing"))
+	far.global_position += Vector3(0, 0, 900)
+	for i in 150:
+		await get_tree().physics_frame
+		subj.global_position = Vector3(5.1, subj.global_position.y, 11.2)
+		picked = ai.get("_target")
+	if picked != near:
+		_fail("left the planted mech, the only one it can shoot, for %s" % (picked.name if picked else "nothing"))
 	print("[probe] idle_target done (target %s, score near %.1f / far %.1f)" % [picked.name if picked else "-",
 		ai._score(subj, near), ai._score(subj, far)])
 	get_tree().quit(0)

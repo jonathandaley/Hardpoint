@@ -532,6 +532,25 @@ func _pick_best_target(from: Node3D) -> Node3D:
 		if score > best_score:
 			best_score = score
 			best = em
+	if best != null and best.get("anchored") and _preset()["team"]:
+		return _unplanted(from, best)
+	return best
+
+## T842: a planted (ANCHOR) mech takes a fifth of the damage (Mech.ANCHOR_DAMAGE_IN), so shoot someone else while
+## there's someone else to shoot: the best one not planted, in sight and in range; else `planted` it is. In the recorded
+## matches planted mechs soaked 25% of the Elites' fire, 5% of the players', nearly all with another enemy in sight.
+func _unplanted(from: Node3D, planted: Node3D) -> Node3D:
+	var reach := _fire_range(from)
+	var best := planted
+	var best_score := -INF
+	for em in get_tree().get_nodes_in_group("mechs"):
+		if not _is_live_enemy(em) or em.get("anchored") or from.global_position.distance_to(em.global_position) > reach \
+				or not _los_to(from, em):
+			continue
+		var score := _score(from, em)
+		if score > best_score:
+			best_score = score
+			best = em
 	return best
 
 ## T189: nearest live teammate (bot or human) when the fight here is clearly lost on
@@ -887,7 +906,8 @@ func _physics_process_impl(delta: float) -> void:
 		if new_target != null and new_target != _target and _is_live_enemy(_target):
 			# Hysteresis: switch only for a clearly better target (+2 score; the old
 			# `* 1.25` made switching easier, not harder, for the usual negative scores).
-			if _score(bot_mech, new_target) <= _score(bot_mech, _target) + 2.0:
+			if _score(bot_mech, new_target) <= _score(bot_mech, _target) + 2.0 \
+					and not (_preset()["team"] and _target.get("anchored") and not new_target.get("anchored")):  # T842
 				new_target = _target
 		_target = new_target
 

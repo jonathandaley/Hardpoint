@@ -87,7 +87,8 @@ func _on_damage(amount: float, source: Node, victim: Node) -> void:
 		if source != null and (source == att or (source.get_script() != null and String(source.get_script().resource_path).contains("Frost"))):
 			_slower[victim] = att
 	# T679: what ANCHOR kept off it (the hit would have been amount / ANCHOR_DAMAGE_IN unplanted)
-	if _st.has(victim) and float((victim.get("_ability_active_timers") as Dictionary).get("anchor", 0.0)) > 0.0:
+	# T842: by `anchored`, which is what cuts the damage; since T703 the timer read here only ran while it wore off
+	if _st.has(victim) and victim.get("anchored"):
 		_st[victim]["soaked"] += amount * (1.0 / MechS.ANCHOR_DAMAGE_IN - 1.0)
 
 func _on_died(victim: Node) -> void:

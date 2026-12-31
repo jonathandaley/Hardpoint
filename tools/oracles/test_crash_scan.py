@@ -30,6 +30,10 @@ def main():
     b_g = ('ERROR: Node not found: "Arena" (relative to "/root").\n'
            "ERROR: Failed to get cached node from peer 1 with cache ID 5.\n") * 30
     assert _run(b_g) == (base.FAIL, base.FAIL), "B-g flood must fail both"
+    quit_line, mat = "[Harness] duration reached, quitting (server)\n", 'ERROR: Parameter "material" is null.\n'
+    assert _run(quit_line + mat)[0] == base.PASS, "T842: the dummy renderer's noise once it's quitting"
+    assert _run(mat + quit_line)[0] == base.FAIL, "T842: the same line mid-match must fail"
+    assert _run(quit_line + 'ERROR: Parameter "mesh" is null.\n')[0] == base.FAIL, "T842: only that line"
     allowed_flood = 'ERROR: Condition "ready_state != STATE_OPEN" is true. Returning: FAILED\n' * 25
     assert _run(allowed_flood) == (base.PASS, base.FAIL), "allowed line, but flooding"
     assert _run("WARNING: rate limit exceeded for peer 7\n" * 25)[1] == base.FAIL, "warning flood"
