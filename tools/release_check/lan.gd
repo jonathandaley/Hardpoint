@@ -44,8 +44,7 @@ func _until(what: String, f: Callable, s: float) -> bool:
 
 ## The lobby's HANGAR button and back, a few mechs tried on.
 func _hangar(k: int) -> bool:
-	Game.set_lobby_hangar(true)
-	get_tree().change_scene_to_file("res://scenes/ui/Hangar.tscn")
+	get_tree().current_scene.get_node("HangarButton").pressed.emit()
 	if not await _until("the hangar", func(): return _scene() == "Hangar", 20.0):
 		return false
 	await _wait(0.4)

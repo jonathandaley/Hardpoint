@@ -169,7 +169,7 @@ func _build_hangar_button() -> void:
 	b.pressed.connect(func() -> void:
 		SoundManager.play_sfx_2d("ui_click")
 		Game.set_lobby_hangar(true)
-		get_tree().change_scene_to_file("res://scenes/ui/Hangar.tscn"))
+		Game.change_scene("res://scenes/ui/Hangar.tscn"))
 	add_child(b)
 
 # T476 (HUMAN_FOUND 2026-11-18/19: "Team selection" / "Multiplayer should allow picking teams. Also named

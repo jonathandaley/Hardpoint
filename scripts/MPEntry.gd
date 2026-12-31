@@ -88,7 +88,7 @@ func _on_host_pressed() -> void:
 	var port := int(_port_edit.text) if _port_edit.text.is_valid_int() else 8910
 	Game.lan_open = _lan_check.button_pressed
 	Game.host(port)
-	get_tree().change_scene_to_file("res://scenes/ui/Lobby.tscn")
+	Game.change_scene("res://scenes/ui/Lobby.tscn")
 
 func _on_join_pressed() -> void:
 	var ip := _ip_edit.text.strip_edges()
@@ -106,7 +106,7 @@ func _on_join_pressed() -> void:
 func _on_mp_connected(id: int) -> void:
 	if id != 1 or not is_inside_tree():
 		return
-	get_tree().change_scene_to_file("res://scenes/ui/Lobby.tscn")
+	Game.change_scene("res://scenes/ui/Lobby.tscn")
 
 func _on_mp_join_failed() -> void:
 	_join_button.disabled = false

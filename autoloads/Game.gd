@@ -672,6 +672,13 @@ func _rpc_sync_lobby(data: Dictionary) -> void:
 	mp_lobby = data
 	lobby_updated.emit()
 
+## T849: every screen change with a connection up goes through here. change_scene_to_file takes the old screen out of the
+## tree at once but frees it only in the next process step, after the network was read: a packet for it (or a signal it
+## listens to) then ran out of the tree, where `multiplayer` is null -- a silent crash in a release. process_frame comes
+## right after that read, and the screen is freed before the next one.
+func change_scene(path: String) -> void:
+	get_tree().process_frame.connect(func() -> void: get_tree().change_scene_to_file(path), CONNECT_ONE_SHOT)
+
 # V40: all coordinated scene transitions go through here (server-origin only).
 # T159/V52: clients only (call_remote) -- they leave first and ack; the server
 # changes after every ack (server_change_scene), so no client RPC is in flight to
@@ -679,7 +686,7 @@ func _rpc_sync_lobby(data: Dictionary) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _rpc_change_scene(path: String) -> void:
 	if safe_res(path, "res://scenes/", ".tscn"):  # V61: only the game's own scenes
-		get_tree().change_scene_to_file(path)
+		change_scene(path)
 	_rpc_transition_ack.rpc_id(1)
 
 # ---- Scene-transition handshake (T159, V52) ----
@@ -791,7 +798,7 @@ func server_change_scene(path: String, to = null) -> void:  # T729: to = these c
 	var peers: Array = Array(multiplayer.get_peers()) if to == null else to
 	server_await_clients(func() -> void:
 		get_tree().create_timer(STREAM_DRAIN_S).timeout.connect(func() -> void:
-			get_tree().change_scene_to_file(path)), peers)
+			change_scene(path)), peers)
 	for p in peers:
 		_rpc_change_scene.rpc_id(p, path)
 
@@ -946,7 +953,7 @@ var threaded_loads := 0  # T758: how many paths the last load_arena loaded on wo
 func load_arena() -> void:
 	arena_drops = true  # T754: a real match drops its mechs in pods
 	if dedicated:
-		get_tree().change_scene_to_file(ARENA_SCENE)
+		change_scene(ARENA_SCENE)
 		return
 	_arena_loads += 1
 	var my_load := _arena_loads
@@ -1498,7 +1505,7 @@ func _server_leave_arena() -> void:
 	mp_live = false
 	_stream_peers.clear()
 	get_tree().create_timer(STREAM_DRAIN_S).timeout.connect(func() -> void:
-		get_tree().change_scene_to_file(LOBBY_SCENE))
+		change_scene(LOBBY_SCENE))
 
 ## Everyone not back yet goes now (all pressed, the 30 s deadline, or the harness).
 func _do_return_to_lobby() -> void:

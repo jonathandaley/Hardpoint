@@ -7,20 +7,23 @@ has host + client pairs play it side by side, both visiting the hangar from the 
 
     release_check.py [--ref HEAD] [--pairs 4] [--matches 5]
 
-A process that crashes, hangs or stops short fails it. Half the clients render (Xvfb), the rest are headless.
+A process that crashes, hangs or stops short fails it, and its core and the binary stay with the logs. T611's rare
+engine crash (audio thread) can turn it red too: see SPEC, and run it again. Half the clients render (Xvfb), the rest are headless.
 Logs: build/release_check/<time>_<commit>/. Exit code 0 = all pairs passed.
 """
 import argparse
 import os
+import random
 import re
 import resource
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
 import time
 
-from run_scenario import DEFAULT_GODOT, REPO, port_free
+from run_scenario import DEFAULT_GODOT, REPO
 
 WALK = os.path.join(REPO, "tools", "release_check")
 CRASH = re.compile(r"\[Walk\] FAIL.*|handle_crash.*|Program crashed.*|.*Segmentation fault.*|.*SCRIPT ERROR.*")
@@ -48,13 +51,29 @@ def export(ref, out):
     return exe
 
 
+def free_ports(n):
+    """Free TCP ports (the game's WebSocket), at random: two checks started together took the same ones."""
+    out = []
+    for p in random.sample(range(9300, 9900), 600):
+        with socket.socket() as s:
+            try:
+                s.bind(("", p))
+                out.append(p)
+            except OSError:
+                pass
+        if len(out) == n:
+            break
+    return out
+
+
 def start(exe, out, name, port, matches, rendered):
     env = dict(os.environ, ROLE=name.split("_")[0], PORT=str(port), MATCHES=str(matches),
                XDG_DATA_HOME=os.path.join(out, "userdata", name))
     head = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", exe] if rendered else [exe, "--headless"]
+    hard = resource.getrlimit(resource.RLIMIT_CORE)[1]  # a crash leaves its core in `out`
     return subprocess.Popen(["timeout", "-k", "5", str(60 + 45 * matches)] + head + ["--audio-driver", "Dummy"], env=env,
                             stdout=open(os.path.join(out, name + ".log"), "w"), stderr=subprocess.STDOUT,
-                            preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_CORE, (0, 0)))
+                            cwd=out, preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_CORE, (hard, hard)))
 
 
 def main():
@@ -69,7 +88,7 @@ def main():
     t0 = time.time()
     exe = export(a.ref, out)
     print("[release_check] %s exported in %d s; %d pairs, %d matches each" % (sha, time.time() - t0, a.pairs, a.matches))
-    ports = [p for p in range(9300 + os.getpid() % 500, 9900) if port_free(p)][:a.pairs]
+    ports = free_ports(a.pairs)
     procs = {}
     for i, port in enumerate(ports):
         for role in ("host", "client"):
@@ -98,7 +117,8 @@ def main():
         if code in (-11, 139, 134, -6):
             found.append("crashed " + ("while quitting" if "[Walk] done" in text else "in play"))
         print("  %-9s %s  exit %d" % (name, "ok  " if ok else "FAIL", code) + "".join("\n      " + x[:300] for x in found[:4]))
-    os.remove(exe)
+    if not bad:
+        os.remove(exe)  # kept beside a core: its addresses mean nothing without it
     print("[release_check] %s in %d s, logs in %s" % ("FAIL: %d of %d" % (bad, len(procs)) if bad else "PASS",
                                                     time.time() - t0, os.path.relpath(out, REPO)))
     return 1 if bad else 0

@@ -118,7 +118,7 @@ func _on_back_to_lobby() -> void:
 	SoundManager.play_sfx_2d("ui_click")
 	Game.save_loadout()
 	Game.set_lobby_hangar(false)
-	get_tree().change_scene_to_file("res://scenes/ui/Lobby.tscn")
+	Game.change_scene("res://scenes/ui/Lobby.tscn")
 
 func _load_squad() -> void:
 	var saved: Array = Game.loadout.get("squad", [])
