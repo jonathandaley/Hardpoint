@@ -13,6 +13,17 @@ func _fail(msg: String) -> void:
 	push_error("[probe] elite_kits FAIL: " + msg)
 	get_tree().quit(1)
 
+## How many of `squad`'s mechs aren't in `kit`.
+func _strangers(squad: Array, kit: Array) -> int:
+	var left: Array = kit.map(func(k): return "res://resources/mechs/%s.tres" % k[0])
+	var n := 0
+	for s in squad:
+		if s["mech"] in left:
+			left.erase(s["mech"])
+		else:
+			n += 1
+	return n
+
 func _ready() -> void:
 	var bad: Array = []
 	for name in BotNames.ELITE.keys():
@@ -36,6 +47,9 @@ func _ready() -> void:
 		for e in kit.get("squad_dm", []):
 			if e[0] in ["Slip", "Seeker", "Swift", "Cesh", "Hornet"]:
 				bad.append("%s flies a %s in a death match" % [name, e[0]])
+		for key in ["squad", "squad_rush"]:  # T838 (user 2026-12-30: "Every pilot should have at least one of those, in beacon modes.")
+			if not (kit[key] as Array).any(func(k): return k[0] in ["Slip", "Seeker", "Swift"]):
+				bad.append("%s %s: none of the fastest three" % [name, key])
 		if kit.get("squad_dm") == kit["squad"]:
 			bad.append("%s: the death match hangar is the beacons one" % name)
 		if kit.get("squad_rush") == kit["squad"] or kit.get("squad_rush") == kit.get("squad_dm"):
@@ -117,7 +131,7 @@ func _ready() -> void:
 			elif kit.is_empty():
 				bad.append("a Hard bot is called %s, not one of the 12 pilots" % e["name"])
 			elif e.get("personality", {}) != kit["personality"] or e.get("skills", {}) != BotNames.ELITE[e["name"]] \
-					or (e["squad"] as Array).map(func(s): return s["mech"]) != (kit["squad"] as Array).map(func(k): return "res://resources/mechs/%s.tres" % k[0]):
+					or _strangers(e["squad"], kit["squad"]) > 0:  # T838: only the order may change
 				bad.append("Hard's %s doesn't fly its own hangar, build and style" % e["name"])
 	if named == 0:
 		bad.append("no named Elite bots in an Elite match")

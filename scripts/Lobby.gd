@@ -650,7 +650,24 @@ static func _build_roster() -> Array:
 				_open_light(e["squad"])
 			if not e["name"] in taken:
 				taken.append(e["name"])
+	if Game.mp_lobby.get("mode", "beacons") != "deathmatch" and Game.fixed_bots == "":
+		for team in 2:
+			_open_fast(roster.filter(func(e): return int(e["peer_id"]) == 0 and e["team"] == team and BotNames.ELITE_KIT.has(e["name"])))
 	return roster
+
+## T838 (user 2026-12-30: "in both beacon modes, at least two players should open with a mech in the fastest three", "Just
+## talking about Hard and Elite"): two of a team's named pilots open in one; each has one in both modes' hangars.
+const FASTEST: Array = ["res://resources/mechs/Slip.tres", "res://resources/mechs/Seeker.tres", "res://resources/mechs/Swift.tres"]
+const FAST_OPENERS := 2
+
+static func _open_fast(pilots: Array) -> void:
+	var slow: Array = pilots.filter(func(e): return not e["squad"][0]["mech"] in FASTEST)
+	for e in slow.slice(0, maxi(0, FAST_OPENERS - (pilots.size() - slow.size()))):
+		var squad: Array = e["squad"]
+		for i in squad.size():
+			if squad[i]["mech"] in FASTEST:
+				squad.push_front(squad.pop_at(i))
+				break
 
 ## T836 (user 2026-12-30: "at least in Rush no one should ever pick heavy as their first"; beacons too: heavy first won 21 of 60 bot
 ## matches there, tools/balance/heavy_first.py): a bot's first mech in a rush or on beacons

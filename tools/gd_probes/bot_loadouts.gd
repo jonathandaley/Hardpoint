@@ -55,17 +55,33 @@ func _ready() -> void:
 		bad.append("Everest drew ORBITAL %d of 400 times" % strikes)
 	# T836 (user 2026-12-30: "at least in Rush no one should ever pick heavy as their first"): named and random pilots
 	Game.loadout["team_size"] = 5
+	var scouts: Array = Lobby.ROSTER.duplicate()  # the fastest three, by the mechs' own speeds
+	scouts.sort_custom(func(a, b): return load(a).walk_speed > load(b).walk_speed)
+	scouts.resize(3)
 	for mode in ["rush", "beacons"]:  # beacons: T836(a)
 		Game.loadout["mode"] = mode
 		var heavy_first := {}
+		var slow_teams := {}  # T838 ("at least two players should open with a mech in the fastest three"): difficulty -> teams short
 		for d in [1, 2, 3, 4]:
 			Game.settings["bot_difficulty"] = d
 			for i in 12:
 				Game.mp_active_match["roster"] = []
 				Game.setup_sp_match()
+				var fast := [0, 0]
+				var bots := [0, 0]
 				for e in Game.mp_active_match["roster"]:
+					if int(e["peer_id"]) == 0:
+						bots[e["team"]] += 1
+						fast[e["team"]] += int(e["squad"][0]["mech"] in scouts)
+						if (e["squad"] as Array).size() != 5:
+							bad.append("a bot's hangar has %d mechs" % e["squad"].size())
 					if int(e["peer_id"]) == 0 and float(load(e["squad"][0]["mech"]).max_health) >= 850.0:
 						heavy_first[d] = int(heavy_first.get(d, 0)) + 1
+				for t in 2:
+					if d >= 3 and fast[t] < mini(2, bots[t]):  # Hard and Elite: the set hangars
+						slow_teams[d] = int(slow_teams.get(d, 0)) + 1
+		if not slow_teams.is_empty():
+			bad.append("%s teams with fewer than two openers in %s (by difficulty, of 24): %s" % [mode, scouts.map(func(p): return p.get_file()), slow_teams])
 		if not heavy_first.is_empty():
 			bad.append("bots opened %s in a heavy (by difficulty): %s" % [mode, heavy_first])
 	Game.loadout["mode"] = "beacons"

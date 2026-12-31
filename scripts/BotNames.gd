@@ -101,33 +101,33 @@ const GAUNTLET := {
 }
 
 const ELITE_KIT := {
-	"Inexorable": {"squad": [["Hornet", "MG"], ["Pegasus", "SHOTGUN"], ["Hornet", "SHOTGUN"], ["Everest", "MG"], ["Hippogriff", "MG"]],
+	"Inexorable": {"squad": [["Hornet", "MG"], ["Pegasus", "SHOTGUN"], ["Slip", "SHOTGUN"], ["Taurus", "SHOTGUN"], ["Hippogriff", "MG"]],
 		"squad_dm": [["Taurus", "SHOTGUN"], ["Everest", "MG"], ["Taurus", "INFERNO"], ["Kanchenjunga", "SHOTGUN"], ["Hippogriff", "SHOTGUN"]],
-		"squad_rush": [["Taurus", "SHOTGUN"], ["Denali", "MG"], ["Everest", "MG"], ["Hippogriff", "SHOTGUN"], ["Vesuvius", "MG"]],
+		"squad_rush": [["Taurus", "SHOTGUN"], ["Denali", "MG"], ["Everest", "MG"], ["Swift", "SHOTGUN"], ["Vesuvius", "MG"]],
 		"personality": {"role": "attacker", "range_k": 0.7, "retreat_hp": 0.12}},   # health + speed + capture: rushes beacons
 	"Vantablack": {"squad": [["Slip", "SNIPER"], ["Seeker", "SNIPER"], ["Hornet", "SNIPER"], ["Slip", "SNIPER"], ["Seeker", "SNIPER"]],
 		"squad_dm": [["Kestrel", "SNIPER"], ["Hippogriff", "SNIPER"], ["Vesuvius", "SNIPER"], ["Denali", "SNIPER"], ["Eiger", "SNIPER"]],
 		"squad_rush": [["Slip", "SNIPER"], ["Seeker", "SNIPER"], ["Denali", "SNIPER"], ["Slip", "SNIPER"], ["Seeker", "SNIPER"]],
 		"personality": {"role": "attacker", "range_k": 1.8, "retreat_hp": 0.4}},    # damage + accuracy: holds range
-	"Sable":      {"squad": [["Cesh", "ROCKET"], ["Pegasus", "ARC"], ["Cesh", "ARC"], ["Pegasus", "ROCKET"], ["Kestrel", "ROCKET"]],
+	"Sable":      {"squad": [["Cesh", "ROCKET"], ["Pegasus", "ARC"], ["Cesh", "ARC"], ["Pegasus", "ROCKET"], ["Swift", "ROCKET"]],
 		"squad_dm": [["Hippogriff", "ROCKET"], ["Pegasus", "ARC"], ["Kestrel", "ARC"], ["Heron", "ROCKET"], ["Hippogriff", "ARC"]],
-		"squad_rush": [["Cesh", "ROCKET"], ["Pegasus", "ARC"], ["Cesh", "ARC"], ["Pegasus", "ROCKET"], ["Hornet", "ROCKET"]],
+		"squad_rush": [["Cesh", "ROCKET"], ["Pegasus", "ARC"], ["Cesh", "ARC"], ["Pegasus", "ROCKET"], ["Slip", "ROCKET"]],
 		"personality": {"role": "flanker", "range_k": 1.2, "retreat_hp": 0.3}},     # abilities + lock speed: locks from the side
-	"Deadlock":   {"squad": [["Seeker", "ORBITAL"], ["Hornet", "MISSILE"], ["Pegasus", "MISSILE"], ["Hippogriff", "MISSILE"], ["Vesuvius", "ORBITAL"]],
+	"Deadlock":   {"squad": [["Seeker", "ORBITAL"], ["Hornet", "MISSILE"], ["Pegasus", "MISSILE"], ["Hippogriff", "MISSILE"], ["Eiger", "MISSILE"]],
 		"squad_dm": [["Hippogriff", "MISSILE"], ["Vesuvius", "MORTAR"], ["Kestrel", "ROCKET"], ["Vesuvius", "ORBITAL"], ["Vesuvius", "SWARM"]],
-		"squad_rush": [["Hippogriff", "MISSILE"], ["Vesuvius", "ORBITAL"], ["Vesuvius", "ORBITAL"], ["Denali", "MISSILE"], ["Seeker", "ORBITAL"]],
+		"squad_rush": [["Hippogriff", "MISSILE"], ["Vesuvius", "ORBITAL"], ["Vesuvius", "SWARM"], ["Denali", "MISSILE"], ["Seeker", "ORBITAL"]],
 		"personality": {"role": "attacker", "range_k": 1.3, "retreat_hp": 0.3}},    # lock weapons
 	"Bastion":    {"squad": [["Hornet", "LASER"], ["Pegasus", "LASER"], ["Swift", "LASER"], ["Heron", "RIFLE"], ["Kestrel", "LASER"]],
 		"squad_dm": [["Kestrel", "LASER"], ["Everest", "LASER"], ["Kestrel", "MG"], ["Vesuvius", "LASER"], ["Kestrel", "RIFLE"]],
-		"squad_rush": [["Kestrel", "LASER"], ["Denali", "LASER"], ["Everest", "LASER"], ["Eiger", "LASER"], ["Heron", "LASER"]],  # T663: Eiger walls off a held beacon
+		"squad_rush": [["Kestrel", "LASER"], ["Denali", "LASER"], ["Everest", "LASER"], ["Eiger", "LASER"], ["Swift", "LASER"]],  # T663: Eiger walls off a held beacon
 		"personality": {"role": "defender", "range_k": 1.0, "retreat_hp": 0.15}},   # shields + repair: holds what it has
 	"Wraith":     {"squad": [["Cesh", "SHOTGUN"], ["Slip", "SHOTGUN"], ["Cesh", "SHOTGUN"], ["Hornet", "SHOTGUN"], ["Cesh", "MG"]],
 		"squad_dm": [["Pegasus", "SHOTGUN"], ["Taurus", "SHOTGUN"], ["Kanchenjunga", "SHOTGUN"], ["Hippogriff", "SHOTGUN"], ["Kestrel", "SHOTGUN"]],
 		"squad_rush": [["Cesh", "SHOTGUN"], ["Slip", "SHOTGUN"], ["Cesh", "SHOTGUN"], ["Hornet", "SHOTGUN"], ["Slip", "MG"]],
 		"personality": {"role": "flanker", "range_k": 0.6, "retreat_hp": 0.25}},    # speed + stealth: ambushes up close
-	"Halcyon":    {"squad": [["Pegasus", "RIFLE"], ["Pegasus", "LASER"], ["Heron", "RIFLE"], ["Pegasus", "RIFLE"], ["Hippogriff", "RIFLE"]],
+	"Halcyon":    {"squad": [["Pegasus", "RIFLE"], ["Pegasus", "LASER"], ["Heron", "RIFLE"], ["Seeker", "RIFLE"], ["Hippogriff", "RIFLE"]],
 		"squad_dm": [["Pegasus", "RIFLE"], ["Pegasus", "LASER"], ["Pegasus", "MG"], ["Heron", "RIFLE"], ["Hippogriff", "LASER"]],
-		"squad_rush": [["Pegasus", "RIFLE"], ["Pegasus", "LASER"], ["Hornet", "RIFLE"], ["Pegasus", "RIFLE"], ["Denali", "LASER"]],
+		"squad_rush": [["Pegasus", "RIFLE"], ["Pegasus", "LASER"], ["Slip", "RIFLE"], ["Pegasus", "RIFLE"], ["Denali", "LASER"]],
 		"personality": {"role": "attacker", "range_k": 1.0, "retreat_hp": 0.45}},   # repair + jump heal: steps out to heal
 	"Nocturne":   {"squad": [["Seeker", "SNIPER"], ["Slip", "RIFLE"], ["Seeker", "SNIPER"], ["Hornet", "SNIPER"], ["Slip", "SNIPER"]],
 		"squad_dm": [["Hippogriff", "SNIPER"], ["Kestrel", "SNIPER"], ["Pegasus", "SNIPER"], ["Heron", "SNIPER"], ["Hippogriff", "SNIPER"]],
@@ -135,19 +135,19 @@ const ELITE_KIT := {
 		"personality": {"role": "flanker", "range_k": 1.6, "retreat_hp": 0.35}},    # a sniper on the flank
 	"Paragon":    {"squad": [["Pegasus", "RIFLE"], ["Hornet", "MG"], ["Swift", "RIFLE"], ["Kestrel", "LASER"], ["Hippogriff", "MISSILE"]],
 		"squad_dm": [["Pegasus", "RIFLE"], ["Hippogriff", "MISSILE"], ["Taurus", "SHOTGUN"], ["Kestrel", "LASER"], ["Vesuvius", "RIFLE"]],
-		"squad_rush": [["Pegasus", "RIFLE"], ["Denali", "RIFLE"], ["Hornet", "MG"], ["Kestrel", "LASER"], ["Hippogriff", "MISSILE"]],
+		"squad_rush": [["Pegasus", "RIFLE"], ["Denali", "RIFLE"], ["Slip", "MG"], ["Kestrel", "LASER"], ["Hippogriff", "MISSILE"]],
 		"personality": {"role": "attacker", "range_k": 1.0, "retreat_hp": 0.3}},    # all-rounder
 	"Tempest":    {"squad": [["Slip", "MG"], ["Seeker", "RIFLE"], ["Swift", "MG"], ["Hornet", "MG"], ["Slip", "MG"]],
 		"squad_dm": [["Heron", "MG"], ["Pegasus", "MG"], ["Hippogriff", "MG"], ["Kestrel", "MG"], ["Pegasus", "RIFLE"]],
 		"squad_rush": [["Slip", "MG"], ["Hornet", "MG"], ["Slip", "RIFLE"], ["Hornet", "RIFLE"], ["Slip", "MG"]],
 		"personality": {"role": "flanker", "range_k": 0.9, "retreat_hp": 0.3}},     # fast, fast shots
-	"Obsidian":   {"squad": [["Hornet", "MG"], ["Pegasus", "MG"], ["Swift", "MG"], ["Everest", "PATIENCE"], ["Vesuvius", "MG"]],
+	"Obsidian":   {"squad": [["Hornet", "MG"], ["Pegasus", "MG"], ["Swift", "MG"], ["Everest", "PATIENCE"], ["Eiger", "MG"]],
 		"squad_dm": [["Everest", "PATIENCE"], ["Vesuvius", "MG"], ["Kanchenjunga", "MG"], ["Vesuvius", "PATIENCE"], ["Everest", "MG"]],
-		"squad_rush": [["Hippogriff", "MG"], ["Everest", "PATIENCE"], ["Denali", "RIFLE"], ["Vesuvius", "PATIENCE"], ["Everest", "MG"]],
+		"squad_rush": [["Hippogriff", "MG"], ["Everest", "PATIENCE"], ["Denali", "RIFLE"], ["Vesuvius", "PATIENCE"], ["Seeker", "PATIENCE"]],
 		"personality": {"role": "defender", "range_k": 1.1, "retreat_hp": 0.12}},   # a wall that hits hard
-	"Corsair":    {"squad": [["Hippogriff", "MISSILE"], ["Pegasus", "SHOTGUN"], ["Hippogriff", "MG"], ["Hornet", "MISSILE"], ["Pegasus", "MG"]],
+	"Corsair":    {"squad": [["Hippogriff", "MISSILE"], ["Pegasus", "SHOTGUN"], ["Hippogriff", "MG"], ["Slip", "MISSILE"], ["Pegasus", "MG"]],
 		"squad_dm": [["Hippogriff", "MISSILE"], ["Pegasus", "SHOTGUN"], ["Taurus", "SHOTGUN"], ["Hippogriff", "SHOTGUN"], ["Pegasus", "MG"]],
-		"squad_rush": [["Hippogriff", "MISSILE"], ["Pegasus", "SHOTGUN"], ["Denali", "MG"], ["Hornet", "MISSILE"], ["Pegasus", "MG"]],
+		"squad_rush": [["Hippogriff", "MISSILE"], ["Pegasus", "SHOTGUN"], ["Denali", "MG"], ["Swift", "MISSILE"], ["Pegasus", "MG"]],
 		"personality": {"role": "attacker", "range_k": 0.9, "retreat_hp": 0.3}},    # reloads fast, presses
 }
 
