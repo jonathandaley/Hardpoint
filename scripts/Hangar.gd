@@ -577,12 +577,11 @@ func _update_mech_panel() -> void:
 static var _mech_bounds := {}
 func _mech_stat_bars(md) -> void:
 	if _mech_bounds.is_empty():
-		for f in DirAccess.get_files_at("res://resources/mechs"):
-			if f.ends_with(".tres") and not f.begins_with("Debug"):
-				var m: Resource = load("res://resources/mechs/" + f)
-				for k in ["walk_speed", "max_health"]:
-					var v := float(m.get(k))
-					_mech_bounds[k] = [minf(_mech_bounds.get(k, [v, v])[0], v), maxf(_mech_bounds.get(k, [v, v])[1], v)]
+		for path in ROSTER:  # T844: not the folder's files -- an exported game lists them as .tres.remap (no bars there)
+			var m: Resource = load(path)
+			for k in ["walk_speed", "max_health"]:
+				var v := float(m.get(k))
+				_mech_bounds[k] = [minf(_mech_bounds.get(k, [v, v])[0], v), maxf(_mech_bounds.get(k, [v, v])[1], v)]
 	for c in mech_stats_label.get_children():
 		if c is StatBar:
 			c.queue_free()

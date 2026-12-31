@@ -370,12 +370,16 @@ static func _local_peer_meta() -> Dictionary:
 # ---- Peer list ----
 
 func _on_peer_disconnected(id: int) -> void:
+	if not is_inside_tree():
+		return  # T843
 	if not multiplayer.is_server():
 		return
 	Game.mp_lobby["peers"].erase(id)
 	Game.broadcast_lobby()
 
 func _on_lobby_updated() -> void:
+	if not is_inside_tree():  # T843: this screen just left (freed next): `multiplayer` is null, a silent crash in a release
+		return
 	_idle_until = Time.get_ticks_msec() + 1000 * int(Game.mp_lobby.get("idle_wait", 0))
 	_update_status()
 	_rebuild_peer_list()

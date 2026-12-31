@@ -855,6 +855,8 @@ func _build_mp_stats() -> Array:
 	return stats
 
 func _on_peer_disconnected_in_match(id: int) -> void:
+	if not is_inside_tree():  # T843: this screen just left (freed next): `multiplayer` is null, a silent crash in a release
+		return
 	if not multiplayer.is_server():
 		return
 	var tok: String = Game.peer_token(id)  # V61: server-private, not in the lobby dict
@@ -947,6 +949,8 @@ func _sync_staged(m: Node, e: Dictionary) -> void:
 ## Server: a client's Arena is in -- it gets what it missed, and its start pick runs from now.
 var _clients_in: Dictionary = {}
 func _on_client_in(id: int) -> void:
+	if not is_inside_tree():
+		return  # T843
 	if _match_over or _clients_in.has(id):  # V61: once a match (the state is a big answer to a tiny packet)
 		return
 	_clients_in[id] = true
@@ -1192,6 +1196,8 @@ func hand_back(pid: int) -> void:
 	print("[Arena] peer %d is back: its mech is its own again" % pid)
 
 func _on_mp_match_ended(winner_team: int, stats: Array) -> void:
+	if not is_inside_tree():
+		return  # T843
 	_last_snapshot_ms = 0  # T214: the stream stops at match end by design
 	# T205/T206: the server froze every mech (_on_match_ended); a predicting client stops too
 	if not multiplayer.is_server() and is_instance_valid(player_mech):
@@ -1599,6 +1605,8 @@ func _send_pick(si: int, sp: int) -> void:
 		_rpc_pick_next_mech.rpc_id(1, si, sp)
 
 func _send_start_pick(my_id: int, si: int, sp: int) -> void:
+	if not is_inside_tree():
+		return  # T843
 	if si == 0 and sp == 0:  # keep the mech you're in, where it stands: the server reveals it (T279)
 		if multiplayer.is_server():
 			_reveal_first(my_id)
@@ -1656,6 +1664,8 @@ var _start_swaps: Dictionary = {}  # peer -> its start pick swapped mechs (the n
 ## Server / single player: every client is in (or had its 5 s) -- the first mechs drop, the start picks run. From the
 ## host's own load (before) a client a few seconds slower saw nothing drop, and could lose its pick.
 func _on_live() -> void:
+	if not is_inside_tree():
+		return  # T843
 	for entry in Game.mp_active_match["roster"]:
 		_pick_clock(int(entry.get("peer_id", 0)))
 	if drops:
