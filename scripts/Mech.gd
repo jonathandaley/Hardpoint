@@ -2700,6 +2700,7 @@ const RAM_MAX := 250.0       # at a full level -- calibration knob
 const CHARGE_DR_FLOOR := 0.1  # calibration knob
 const CHARGE_DR_MAX := 0.6    # calibration knob
 const LUNGE_GLOW_K := 2.5    # extra glow at full speed (x the palette's energy)
+const LUNGE_STALL_TICKS := 15
 var lunging := false  # the charge / dash clock runs
 var bounty := 0  # T364 (server): coins this mech is worth on top of its base -- half of what it killed this life
 var lunge_t := 0.0
@@ -2818,6 +2819,7 @@ func _lunge_facing() -> Vector3:
 	return f.normalized() if f.length_squared() > 0.0001 else Vector3.FORWARD
 
 var _lunge_hit := false  # T404: a ram / wall: stands in place
+var _lunge_stall := 0     # T840: ticks a charge has pushed without moving
 var lunge_wall_at := Vector3.INF  # T837: where a wall last stopped a charge, and which way it ran (bots read it)
 var lunge_wall_dir := Vector3.ZERO
 var _lunge_hit_t := 0.0   # T404: the clock at that impact (the owner's sync compares with it)
@@ -2832,6 +2834,7 @@ func _lunge_begin(dir: Vector3, t0 := 0.0, v0 := 0.0) -> void:
 	lunge_t = t0
 	_lunge_dir = dir
 	_lunge_hit = false
+	_lunge_stall = 0
 	_charge_v0 = v0
 	_charge_end_t = INF
 	_charge_slip = Vector3.ZERO
@@ -2929,6 +2932,14 @@ func _lunge_contacts() -> void:
 			lunge_wall_dir = _lunge_dir
 			_lunge_impact()
 			return
+	# T840 (a recorded Elite Taurus stood in its spawn corner for 90 s): wedged where slanted walls meet, no wall is
+	# head-on and the charge ran on at 0 m/s -- one that has stopped moving has hit something
+	var rv := get_real_velocity()
+	_lunge_stall = _lunge_stall + 1 if _charge and Vector2(rv.x, rv.z).length() < 0.2 and _curve_speed(lunge_t) > 1.0 else 0
+	if _lunge_stall > LUNGE_STALL_TICKS:
+		lunge_wall_at = global_position
+		lunge_wall_dir = _lunge_dir
+		_lunge_impact()
 
 ## Hit something: a dash skips to its end; a charge stands CHARGE_HIT_S where it is (T473).
 func _lunge_impact() -> void:

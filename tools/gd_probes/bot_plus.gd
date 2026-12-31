@@ -1,7 +1,8 @@
 extends Node
 # T520(e) probe -- BOTS+ (Elite bots only; T688: always on, the SMARTER ELITES setting gone): T834: Hard too, it's the old Elite; Skilled no; (dodging: probe ai_dodge); between two neutral beacons
 # the nearer one with 3 enemies on it and nobody of ours headed there loses to the free one (without
-# Bots+ the nearer one wins).
+# Bots+ the nearer one wins). T840: guards count however many mates are on the way, and an unseen enemy doesn't pull a
+# bot off its way to a free beacon.
 
 func _fail(msg: String) -> void:
 	push_error("[probe] bot_plus FAIL: " + msg)
@@ -58,6 +59,27 @@ func _ready() -> void:
 		bad.append("setup: without Bots+ the nearer beacon should win (got %s)" % without)
 	if with_plus != bs[1]:
 		bad.append("Bots+ walked toward the beacon 3 enemies hold (got %s)" % with_plus)
+	# T840 (the recorded matches: 23 of 36 Elites died at a guarded beacon while another stood empty): two guards on b0
+	# and one mate on his way there -- the guards still count, the free one wins
+	ai.set("difficulty", 4)
+	ai.set("_claimed_beacon", null)
+	(foes[2] as Node3D).global_position = (bs[4] as Node3D).global_position
+	var mate = arena.get("_team_mechs")[1][1]
+	(mate as Node3D).global_position = (bs[3] as Node3D).global_position  # on his way, not there yet
+	(Game.get("_bot_intents") as Dictionary).clear()  # the bots' own from the first ticks
+	Game.ai_director_set_intent(mate, bs[0], int(bot_m.get("team")))
+	if Game.ai_director_intent_count(bs[0], int(bot_m.get("team"))) != 1:
+		bad.append("setup: no mate headed for b0")
+	if ai.call("_pick_target_beacon", bot_m) != bs[1]:
+		bad.append("with a mate on his way, it walked to the beacon 2 enemies hold past a free one")
+	# T840: a target out of sight doesn't pull it off the way to a beacon it can take (free, on the other side)
+	ai.set("_target", foes[0])
+	ai.set("_has_clear_shot", false)
+	var mv: Vector2 = ai.call("_tactical_move", bot_m, true, 30.0, 80.0, null, 1.0, 0.03)
+	var ab: Basis = bot_m.call("get_aim_basis")
+	var way := (ab.x * mv.x + ab.z * mv.y)
+	if way.dot(bot_m.global_position.direction_to((foes[0] as Node3D).global_position)) > 0.3:
+		bad.append("chased an unseen enemy instead of taking the free beacon (%s)" % way)
 	if not bad.is_empty():
 		_fail("; ".join(bad))
 		return

@@ -91,7 +91,7 @@ def run_job(job, raw, work):
         return "skip"
     args = ["seed=%d" % job["seed"], "size=%d" % job["size"], "max_s=%d" % job["max_s"], "mode=" + job["mode"],
             "map=res://resources/maps/%s.tres" % job["map"], "aim=" + job["aim"],
-            "team0=" + job["team0"], "team1=" + job["team1"]]
+            "team0=" + job["team0"], "team1=" + job["team1"]] + ["%s=%s" % (k, job[k]) for k in ("ai0", "ai1") if k in job]
     env = dict(os.environ, XDG_DATA_HOME=os.path.abspath(os.path.join(work, job["id"])))  # never the player's profile
     os.makedirs(env["XDG_DATA_HOME"], exist_ok=True)  # T602: Godot uses the real profile if this is missing or relative
     try:

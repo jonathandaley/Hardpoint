@@ -21,7 +21,7 @@ const BANDS := [25.0, 50.0, 100.0, INF]  # damage / aim range bands, upper edges
 const ASSIST_S := 10.0
 
 var _arg := {"seed": "1", "size": "3", "max_s": "420", "mode": "beacons", "map": "", "diff": "4",
-	"aim": "elite", "team0": "random", "team1": "random"}
+	"aim": "elite", "ai0": "0", "ai1": "0", "team0": "random", "team1": "random"}
 var _born: Dictionary = {}  # mech -> tick first seen
 var _gone: Dictionary = {}  # mech -> tick first seen dead
 var _map_name := "?"
@@ -308,6 +308,8 @@ func _census(arena: Node, t: int) -> void:
 				for w in m.get_weapons():
 					w.hit_confirmed.connect(_on_hit.bind(m))
 				var src: Node = m.get("_input_source")
+				if src != null and "ab" in src:  # T840: tools/balance/ai_ab.py
+					src.set("ab", int(_arg["ai%d" % team]))
 				if src != null and _arg["aim"] == "human":
 					src.set("aim_model", "human")
 			if not m.is_dead and _born.has(m):  # stall share: alive, < 0.15 m since the last census

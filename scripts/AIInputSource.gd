@@ -304,7 +304,7 @@ func _score(from: Node3D, em: Node3D) -> float:
 # Uses what a player sees (tags + minimap: every unstealthed enemy's position). Pieces: harder focus fire,
 # beacon judgement (no lone walk into an outnumbered beacon, defend an owned one under threat), re-pathing
 # twice as often. (Its sidestep became T577's dodging, every tier by chance.)
-const PLUS_OUTNUMBERED := 8.0   # beacon score off when more enemies than our bots near it
+const GUARD_COST := 4.0         # T840: beacon score off per enemy near it beyond our mates near it
 const PLUS_DEFEND := 12.0       # beacon score on: ours, enemies near, none of ours headed there
 const PLUS_NEAR_M := 30.0       # "near a beacon"
 const DODGE_LOOK_S := 1.2       # how far ahead an incoming shot is checked
@@ -455,6 +455,13 @@ func _enemies_near(p: Vector3, r: float = PLUS_NEAR_M) -> int:
 	for m in get_tree().get_nodes_in_group("mechs"):
 		if _is_live_enemy(m) and p.distance_to((m as Node3D).global_position) < r:
 			n += 1
+	return n
+
+func _mates_near(bot_mech: Node3D, p: Vector3) -> int:
+	var n := 0
+	for m in get_tree().get_nodes_in_group("mechs"):
+		n += int(m != bot_mech and m.get("team") == _own_team and not m.get("is_dead")
+				and (m as Node3D).global_position.distance_to(p) < PLUS_NEAR_M)
 	return n
 
 ## An incoming straight shot that will pass within DODGE_MISS_M in the next DODGE_LOOK_S, that the mech can
@@ -681,7 +688,7 @@ func _pick_target_beacon(bot_mech: Node3D) -> Node:
 		# bot flip-flopped between beacons; a small bonus keeps a claim unless clearly beaten.
 		var others: int = Game.ai_director_intent_count(b, _own_team) - int(b == _claimed_beacon)
 		# T611: two bots hold a beacon; a third (two teammates already nearer it) looks elsewhere. Elite's
-		# PLUS_OUTNUMBERED (-8 at a guarded enemy beacon) outweighed the crowd penalty, so 3-4 bots piled onto
+		# penalty for a guarded enemy beacon (now GUARD_COST) outweighed the crowd penalty, so 3-4 bots piled onto
 		# one free beacon (bot_spread 2.9-3.1); spare bots now push an enemy beacon or hunt (null = hunt).
 		if others >= MAX_ON_BEACON and Game.ai_director_closer_claimers(b, _own_team, from, get_parent()) >= MAX_ON_BEACON:
 			continue
@@ -689,8 +696,9 @@ func _pick_target_beacon(bot_mech: Node3D) -> Node:
 		var score: float = priority - dist * 0.05 - crowd_penalty + (CLAIM_STICKY if b == _claimed_beacon else 0.0)
 		if _plus():  # T520(e) beacon judgement
 			var foes := _enemies_near(b.global_position)
-			if foes > others + 1:
-				score -= PLUS_OUTNUMBERED
+			# T840: every guard counts, against the mates already there. The old flat -8, off once mates were merely on
+			# their way, fed Elites one by one to a beacon three players sat on while two others stood empty all match
+			score -= GUARD_COST * maxi(0, foes - _mates_near(bot_mech, b.global_position))
 			if owner == _own_team and foes > 0 and others <= 0:
 				score += PLUS_DEFEND
 		if score > best_score:
@@ -1524,7 +1532,9 @@ func _tactical_move(bot_mech: Node3D, has_target: bool, dist: float, fire_range:
 			to_a.y = 0.0
 			move += to_a.normalized() * HEAL_PULL
 		return _to_move(bot_mech, move)
-	if has_target and not _has_clear_shot and dist < CHASE_DIST:
+	# T840: with a beacon to take it goes on there; a target slipping behind a wall used to pull it off after him
+	var to_take: bool = beacon != null and beacon.get("owner_team") != _own_team
+	if has_target and not _has_clear_shot and dist < CHASE_DIST and not to_take:
 		return _steer_to(bot_mech, _target.global_position)
 	var goal: Vector3 = _beacon_goal(bot_mech, beacon) if beacon != null else Vector3(INF, 0.0, INF)  # T750
 	if beacon == null:
