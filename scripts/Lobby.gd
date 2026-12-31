@@ -99,7 +99,8 @@ func _ready() -> void:
 	# the connected peers must NOT be wiped (only a fresh host session starts empty).
 	Game.mp_active_match["roster"] = []
 	Game.prune_lobby()
-	if multiplayer.is_server() and not Game.mp_lobby["peers"].is_empty():
+	if multiplayer.is_server() and (Game.mp_lobby["peers"].has(multiplayer.get_unique_id())
+			or (Game.dedicated and not Game.mp_lobby["peers"].is_empty())):
 		# B62: the match just changed everyone's ELO/level; the lobby copy (match stats'
 		# pre_elo, peer list) was from join time. Refresh own entry, re-ask every client.
 		var me: Dictionary = Game.mp_lobby["peers"].get(multiplayer.get_unique_id(), {})
@@ -112,7 +113,7 @@ func _ready() -> void:
 		pass  # T204: Game.start_dedicated set the lobby up; the server is not a player
 	elif multiplayer.is_server():
 		Game.mp_lobby = {
-			"peers":      {},
+			"peers":      Game.mp_lobby["peers"],  # T848: a client may have connected before this screen was up
 			"bot_fill":   true,
 			"team_size":  Game.loadout.get("team_size", 1),
 			"map_path":   "res://resources/maps/MathTemple.tres",

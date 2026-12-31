@@ -138,7 +138,7 @@ func set_mp_seed(seed: int) -> void:
 	_rng.seed = seed
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(Game):  # T847: at quit Game may be gone first
 		Game.ai_director_clear_intent(get_parent())
 
 func _preset() -> Dictionary:

@@ -52,7 +52,9 @@ ready and returns to the lobby when it ends. Open the game port (TCP) on the hos
 
 1. Gameplay changed (anything beyond menus, HUD, art and sound)? Raise `Game.NET_VERSION` and
    update `NET_SIG` -- [`docs/SECURITY.md`](SECURITY.md) rule 15 says what counts.
-2. Set `config/version` in `project.godot`; full suite green.
+2. Set `config/version` in `project.godot`; full suite green; then, on the committed version,
+   `python3 tools/release_check.py` (about 2 min): LAN matches with hangar visits on a real release build. The
+   suite's debug engine survives calls on null and freed objects; an exported game crashes on them.
 3. Export both builds:
    ```bash
    godot --headless --path . --export-release "Linux"   build/hardpoint_X.Y.Z.x86_64
